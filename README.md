@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # GYMDAYBIGDAY AI
 
 An academic fitness and workout management platform by Rodriguez & Sarol for Applications Development and Emerging Technologies. The Express service serves the Bootstrap dashboard, authenticated fitness API, and Gemini integration from one origin.
@@ -15,3 +16,7 @@ An academic fitness and workout management platform by Rodriguez & Sarol for App
 - [Deployment to Render](docs/DEPLOYMENT.md)
 - [Algorithm and Gemini](docs/AI_INTEGRATION.md)
 - [Test results and live acceptance steps](docs/TESTING.md)
+=======
+# GYMDAYBIGDAY-AI
+gym ai project 
+>>>>>>> b6651207228d2e9feea39b9d3563d41f2da9d8c1

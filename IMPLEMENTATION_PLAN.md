@@ -9,8 +9,8 @@
 | Progress, goals and PDF | Implemented with period-aware analytics and downloadable reports. Calculation and PDF unit tests pass. |
 | Recommendations and assistant | Implemented with source labels, structured Gemini enhancement, and rule-based fallback. Live Gemini checks pending. |
 | Security and automated validation | Local tests cover validation, API authentication with stubbed responses, recommendations, and PDF output. Two-account database tests pending. |
-| GitHub and Render | Native Node start command, lockfile, Blueprint, and deployment instructions prepared. Public deployment pending. |
+| GitHub and Render | Native Node start command, lockfile, Blueprint, and deployment instructions prepared. Public Render URL verified. App shell, health, configuration, and browser scripts returned HTTP 200. |
 
-The workspace has no configured Supabase project, Gemini key, Git repository, or authorized Render service. Apply and verify the migrations and complete the live acceptance tests before recording a deployment as verified.
+All eight local regression tests passed on 2026-12-05. Live signed-out and invalid-token checks returned HTTP 401 as expected. Successful sign-in, authenticated database connectivity, two-account RLS, Gemini and fallback, and authenticated application acceptance remain pending authorized disposable test sessions.
 
 [Database](docs/DATABASE.md) · [Test procedure](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md)

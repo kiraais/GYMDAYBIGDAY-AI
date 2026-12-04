@@ -17,3 +17,12 @@
 - Added bounded Gemini timeout and retry handling, text-only structured enhancement, and an independent rule-based fallback.
 - Passed eight automated tests, syntax and lockfile checks, and a local production health probe. Edge passed the fictional user journey, PDF download, and a 375 px layout check. Initial browser harness retries addressed startup restrictions and asynchronous button lookups. npm reported zero known production dependency vulnerabilities.
 - Prepared Render Free deployment and Supabase redirect instructions. The SQL migration, live email and ownership tests, Gemini connectivity, and public deployment remain unverified.
+
+## Render verification, 2026-12-05
+
+- Deployment, environment variables, and Supabase redirects were reported configured. The supplied URL was a placeholder, and the workspace did not identify the deployed endpoint.
+- Local regression suite passed all eight tests. Render health, live Auth and database connectivity, two-account RLS, Gemini and fallback, and application acceptance remain unverified.
+- Remaining inputs are the actual Render HTTPS URL and authorized disposable test sessions for authenticated checks.
+
+- The supplied Render URL was verified at https://gymdaybigday-ai.onrender.com/. The app shell with CSP, /health with status ok, /api/config, and the app and Supabase scripts returned HTTP 200. The configuration response was checked without recording its values.
+- /health/database returned HTTP 401 with both missing and invalid credentials. /api/fitness returned HTTP 401 while signed out. Successful sign-in, authenticated database access, two-account RLS, Gemini and fallback, and authenticated workflows remain pending authorized test sessions.
