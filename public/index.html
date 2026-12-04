@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Plan workouts, track progress, and find personalized fitness guidance.">
+  <title>GYMDAYBIGDAY AI</title>
+  <link rel="stylesheet" href="/vendor/bootstrap.css">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/vendor/supabase.js" defer></script>
+  <script src="/vendor/chart.js" defer></script>
+  <script src="/vendor/jspdf.js" defer></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="shell" class="shell">
+    <aside class="rail" aria-label="Primary navigation">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">G</span><span>GYMDAY<br>BIGDAY <em>AI</em></span></div>
+      <nav id="navigation" hidden>
+        <button type="button" data-page="overview">Overview</button>
+        <button type="button" data-page="recommendations">Recommendations</button>
+        <button type="button" data-page="catalog">Exercise library</button>
+        <button type="button" data-page="schedule">Schedule</button>
+        <button type="button" data-page="workouts">Workout log</button>
+        <button type="button" data-page="progress">Progress &amp; reports</button>
+        <button type="button" data-page="assistant">Fitness assistant</button>
+        <button type="button" data-page="profile">Profile</button>
+      </nav>
+      <div class="rail-footer">
+        <span>Rodriguez &amp; Sarol</span>
+        <button id="logout" type="button" class="btn btn-outline-light btn-sm" hidden>Sign out</button>
+      </div>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div id="notice" role="status" aria-live="polite" hidden></div>
+      <section id="view" aria-label="Current view"><p class="muted">Loading application…</p></section>
+    </main>
+  </div>
+</body>
+</html>

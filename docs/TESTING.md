@@ -1,0 +1,49 @@
+# Database testing
+
+Workspace checks cover JavaScript syntax and static SQL review. Live PostgreSQL execution requires a Supabase project. Use disposable test accounts and fixture records in a test project.
+
+## Supabase checks
+
+Run [04_validation.sql](../database/04_validation.sql) after applying the migration. Test the following cases using Supabase JavaScript SDK clients through the Data API. Use the project's publishable key and retain separate signed-in sessions for accounts A and B. Use a third client without a session for anonymous tests.
+
+| Scenario | Expected result |
+| --- | --- |
+| A inserts a profile with A's UUID, then tries again | First insert succeeds. The second violates the primary key. |
+| A creates a goal, schedule with an item, completed session with a set, progress record, and recommendation | Valid rows are stored and visible to A. |
+| B queries each private table with A's record key | No rows returned. Use A's `user_id` as the profile key. |
+| B filters an UPDATE and DELETE by each of A's record keys and requests the affected rows | No rows returned. Confirm through A that the rows still exist and are unchanged. |
+| B inserts a private row under A's UUID, or A changes a row's owner to B | RLS rejects the write. |
+| B creates a set for A's session, adds an item to A's plan, or links B's completed session to A's plan, using B's own owner ID | Composite foreign key rejects each write. |
+| A tries a nonexistent exercise, negative load, zero repetitions, negative duration, impossible measurements, an empty measurement, or a reversed session interval | Foreign key or check constraint rejects each invalid write. Test one invalid field at a time. |
+| A inserts two distinct measurements on one date and reads both | Both records remain in history. |
+| A deletes a disposable schedule linked to a completed session | Plan items disappear. The completed session and sets remain, with the session's schedule reference cleared. |
+| A reads catalog rows and attempts to insert, update, or delete them | Reads succeed. Writes are denied. |
+| Anonymous client reads catalog or private tables | Database access is denied. |
+| Express database check receives a valid token, an invalid token, then no token | A valid session with working catalog access returns 200. Invalid and missing credentials return 401. Configuration or upstream availability failures return 503. |
+
+Use fixture-only records for deletion tests. Store exact results and the testing date in the development log after running the checks.
+
+## Application acceptance
+
+Run `npm test` with Node.js 22 or later. Tests use fictional data and a local HTTP server. The Supabase SDK request test uses stubbed upstream responses. The PostgreSQL checks in the local suite review the migration text.
+
+On live Supabase after migrating, register a fictional adult, verify email if configured, sign in, and reload to restore the session. Confirm that a signed-out user cannot access the protected API. Request a reset email, set a different password through the link, and verify the old password no longer works. Then:
+
+1. Complete the profile and verify required field and adult age validation.
+2. Browse the exercise library and apply name, muscle, and equipment filters.
+3. Generate a workout with Gemini disabled, review its source label, and schedule it. Change its date and confirm it appears on the new day.
+4. Complete a schedule through the session form. Submit the same create UUID twice and confirm only one parent and its expected sets exist. Try a second completion with a new UUID and confirm it fails.
+5. Edit set notes and targets. Submit an invalid catalog ID with a valid row and make sure the whole write rolls back. Check schedule cancellation and workout deletion on disposable records.
+6. Add a goal and multiple measurements. Check period filters, chart details, and the downloaded PDF. The report should omit measurements outside the selected dates.
+7. Enable Gemini using a fictional profile and run a recommendation and chat request. Confirm the assistant can clear its conversation. Remove the key in a test environment and confirm rule-based recommendations still work while chat reports unavailability.
+8. Sign out and confirm the UI clears private data. Repeat the ownership tests with two users and repeat the complete journey on the deployed HTTPS service using desktop and mobile widths.
+
+## Application-phase results
+
+| Check | Result |
+| --- | --- |
+| JavaScript syntax, dependency install, lockfile consistency, production entry point, and health probe | Passed locally. |
+| Automated core and HTTP tests | Eight passed. Covered profile and workout validation, recommendation scoring and AI fallback, reporting data, PDF generation, migration structure, security headers, configuration errors, and mocked Supabase token handling. |
+| Edge browser fixture journey | Passed registration confirmation screen, sign-in, onboarding, recommendation, schedule, log, measurement, charts, PDF download, chat, and sign-out against stubbed services. Progress layout passed a 375 px width check. |
+| Production dependency audit | Passed. npm reported zero known vulnerabilities at the time of the check. |
+| Live migration, RLS isolation, email delivery and recovery, Gemini response, and public Render journey | Blocked by missing project configuration and external account access. |

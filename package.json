@@ -1,0 +1,24 @@
+{
+  "name": "gymdaybigday-ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "@supabase/supabase-js": "^2.0.0",
+    "bootstrap": "^5.3.9",
+    "chart.js": "^4.6.2",
+    "dotenv": "^18.0.10",
+    "express": "^5.0.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "jspdf": "^4.2.1"
+  }
+}

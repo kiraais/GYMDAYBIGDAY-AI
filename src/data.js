@@ -1,0 +1,47 @@
+import { InputError } from './validation.js';
+
+export async function result(query) {
+  const response = await query;
+  if (response.error) {
+    const code = response.error.code;
+    if (response.status === 401) throw new InputError('Your session expired. Sign in again.', 401);
+    if (code === 'P0002' || code === 'PGRST116') throw new InputError('Record not found.', 404);
+    if (code === '23505') throw new InputError('That record already exists or the plan is already complete.', 409);
+    if (code === '42501') throw new InputError('You do not have permission for this action.', 403);
+    if (code?.startsWith('22') || code?.startsWith('23')) {
+      throw new InputError('Check the record values and selected exercises.');
+    }
+    throw new InputError('Fitness data is unavailable. Check the database setup or try again.', 503);
+  }
+  return response.data;
+}
+
+async function list(query) {
+  const rows = [];
+  const pageSize = 100;
+  for (let offset = 0; ; offset += pageSize) {
+    const page = await result(query().range(offset, offset + pageSize - 1));
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+}
+
+export const getProfile = (db, userId) => result(db.from('profiles').select('*').eq('user_id', userId).maybeSingle());
+export const getCatalog = db => list(() => db.from('exercises')
+  .select('id, slug, name, instructions, equipment, difficulty, exercise_muscle_groups(is_primary,muscle_groups(slug,name))')
+  .order('name'));
+export function getSessions(db, start, end) {
+  return list(() => {
+    let query = db.from('workout_sessions').select('*, workout_entries(*)')
+      .order('completed_at', { ascending: false }).order('id');
+    if (start) query = query.gte('completed_at', start);
+    if (end) query = query.lt('completed_at', end);
+    return query;
+  });
+}
+export const getSchedules = db => list(() => db.from('workout_schedules')
+  .select('*, workout_schedule_items(*), workout_sessions(id)')
+  .order('scheduled_date').order('id'));
+export const getGoals = db => list(() => db.from('fitness_goals').select('*').order('created_at', { ascending: false }).order('id'));
+export const getProgress = db => list(() => db.from('progress_records').select('*').order('measured_at', { ascending: false }).order('id'));
+export const getPlans = db => list(() => db.from('ai_recommendations').select('*').order('generated_at', { ascending: false }).order('id'));

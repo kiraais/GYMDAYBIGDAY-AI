@@ -1,0 +1,19 @@
+# Development log
+
+## 2026-12-05
+
+- Inspected the supplied workspace. It contained no existing application files, project documents, or environment configuration.
+- Created the PostgreSQL migration, RLS policies, catalog seeds, and read-only SQL validation. Added a muscle-group junction table and ordered workout schedule items.
+- Added the Express project, Supabase SDK configuration, and authenticated database health endpoint. Dependency installation succeeded.
+- Passed JavaScript syntax checks and local Express smoke checks for HTTP 401 without credentials and HTTP 503 when Supabase configuration is missing.
+- Reviewed SQL types, constraints, and ownership rules. Static checks passed for table order, foreign-key references, RLS and policy coverage, timestamp triggers, and the combined migration.
+- Live Supabase deployment, SQL validation, two-account RLS checks, and authenticated connectivity remain pending. No live project was configured for these checks.
+
+## Application development, 2026-12-05
+
+- Audited the existing database phase, dependencies, and documentation. The workspace had no Git history, local environment file, Supabase URL or key, or Gemini key.
+- Added the responsive dashboard, Supabase Auth workflows, exercise library, schedules and workout sets, goals and measurement analytics, PDF report download, and the optional Gemini assistant.
+- Kept the initial database migration and added migration 05 for notes and atomic workout writes. User-authenticated requests keep the existing RLS policies in effect. A unique index guards duplicate planned workout completions.
+- Added bounded Gemini timeout and retry handling, text-only structured enhancement, and an independent rule-based fallback.
+- Passed eight automated tests, syntax and lockfile checks, and a local production health probe. Edge passed the fictional user journey, PDF download, and a 375 px layout check. Initial browser harness retries addressed startup restrictions and asynchronous button lookups. npm reported zero known production dependency vulnerabilities.
+- Prepared Render Free deployment and Supabase redirect instructions. The SQL migration, live email and ownership tests, Gemini connectivity, and public deployment remain unverified.
