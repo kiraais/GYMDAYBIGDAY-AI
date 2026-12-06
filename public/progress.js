@@ -1,5 +1,5 @@
 import { actions, button, dateTime, empty, field, form, grid, h, heading, localValue, numeric, panel, pill, stack, submit, today } from './ui.js';
-import { reportingBounds, summarize, createReport } from './analytics.js';
+import { reportingBounds, summarize } from './analytics.js';
 
 function recordEditor(context, type, record, exit) {
   const target = type === 'goals';
@@ -107,13 +107,7 @@ export function progressPage(context) {
     const muscleValues = [...report.muscles];
     output.replaceChildren(
       actions(pill(bounds.label), pill(report.sessions.length + ' workouts'), pill(report.activeDays + ' training days'),
-        pill(report.minutes + ' minutes'), button('Download PDF report', () => {
-          try {
-            createReport(window.jspdf.jsPDF, context.account, report, bounds.label).save('gymdaybigday-fitness-report.pdf');
-          } catch {
-            context.notify('The PDF could not be generated.', true);
-          }
-        }, 'accent')),
+        pill(report.minutes + ' minutes')),
       grid(
         chart('Body weight (kg)', weight.map(record => dateTime(record.measured_at)), weight.map(record => Number(record.weight_kg)), { type: 'line' }),
         chart('Workout frequency', daily.map(([day]) => day), report.sessions.length ? daily.map(([, value]) => value.sessions) : []),
@@ -140,7 +134,7 @@ export function progressPage(context) {
     },
   });
   draw();
-  return stack(heading('Progress & reports', 'Track measurements and training activity from your saved records.'),
+  return stack(heading('Progress', 'Track measurements and training activity from your saved records.'),
     actions(button('Add measurement', () => showEditor('measurements'), 'accent'), button('Add goal', () => showEditor('goals'))),
     editor, grid(period, custom), output);
 }

@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { jsPDF } from 'jspdf';
 import { recommend, trainingSummary } from '../src/recommendation.js';
 import { enhance, sanitizeChat, validateEnhancement } from '../src/gemini.js';
 import { goal, measurement, profile, workout } from '../src/validation.js';
-import { createReport, reportingBounds, summarize } from '../public/analytics.js';
+import { reportingBounds, summarize } from '../public/analytics.js';
 
 const user = {
   display_name: 'Alex Example', age_years: 25, height_cm: 170, weight_kg: 67,
@@ -84,7 +83,7 @@ test('Gemini enhancements validate structure and fall back on failures or no con
   assert.equal(sanitizeChat('hello me@example.test eyJtest.test.test'), 'hello [email removed] [token removed]');
 });
 
-test('analytics are period-aware and generate a real PDF using supplied records', () => {
+test('analytics use records from the selected period', () => {
   const data = { catalog, sessions: [sampleSession], progress: [
     { measured_at: '2026-12-05T10:00:00.000Z', weight_kg: 67 },
     { measured_at: '2026-11-01T10:00:00.000Z', weight_kg: 68 },
@@ -98,11 +97,6 @@ test('analytics are period-aware and generate a real PDF using supplied records'
   assert.equal(report.measurements.length, 1);
   assert.equal(report.completedGoals, 0);
   assert.deepEqual([...report.performance.get(ids[0]).values()], [{ load: 12, reps: 12, seconds: undefined }]);
-  const pdf = createReport(jsPDF, user, report, bounds.label, new Date(now)).output();
-  assert.ok(pdf.startsWith('%PDF-'));
-  assert.match(pdf, /GYMDAYBIGDAY AI fitness report/);
-  assert.match(pdf, /Train weekly/);
-  assert.doesNotMatch(pdf, /68 kg/);
 });
 
 test('workout migration keeps atomic writes under RLS and guards duplicate completion', () => {

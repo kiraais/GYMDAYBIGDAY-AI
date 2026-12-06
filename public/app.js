@@ -116,12 +116,16 @@ function profilePage() {
     heading(current.display_name ? 'Fitness profile' : 'Set up your fitness profile',
       'Choose the objective, equipment, and schedule that fit your training.'),
     panel(form(async fields => {
+      const minutes = numeric(fields, 'session_hours') * 60 + numeric(fields, 'session_minutes');
+      if (!Number.isInteger(minutes) || minutes < 5 || minutes > 120) {
+        throw new Error('Choose a preferred session between 5 minutes and 2 hours.');
+      }
       account = await request('/profile', 'PUT', {
         display_name: fields.get('display_name'), age_years: numeric(fields, 'age_years'),
         height_cm: numeric(fields, 'height_cm'), weight_kg: numeric(fields, 'weight_kg'),
         experience_level: fields.get('experience_level'),
         workout_preferences: { objective: fields.get('objective'), equipment: fields.has('dumbbell') ? ['dumbbell'] : [],
-          frequency: numeric(fields, 'frequency'), minutes: numeric(fields, 'minutes') },
+          frequency: numeric(fields, 'frequency'), minutes },
       });
       await open('overview', true, 'Profile saved.');
     }, grid(
@@ -132,7 +136,13 @@ function profilePage() {
       field('Experience', 'experience_level', { values: [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']], value: current.experience_level }),
       field('Fitness objective', 'objective', { values: ['General Fitness', 'Weight Management', 'Muscle Building', 'Strength Improvement', 'Endurance Improvement'], value: preferences.objective }),
       field('Workouts per week', 'frequency', { type: 'number', value: preferences.frequency, min: 1, max: 7, required: true }),
-      field('Preferred session (minutes)', 'minutes', { type: 'number', value: preferences.minutes, min: 5, max: 120, required: true }),
+    ), h('fieldset', { 'aria-describedby': 'session-duration-help' },
+      h('legend', { class: 'fs-6' }, 'Preferred session duration'),
+      grid(
+        field('Hours', 'session_hours', { type: 'number', value: Math.floor((preferences.minutes ?? 0) / 60), min: 0, max: 2, required: true }),
+        field('Minutes', 'session_minutes', { type: 'number', value: (preferences.minutes ?? 0) % 60, min: 0, max: 59, required: true }),
+      ),
+      h('p', { id: 'session-duration-help', class: 'muted mb-0 mt-2' }, 'Choose a total between 5 minutes and 2 hours.'),
     ), h('fieldset', {}, h('legend', { class: 'fs-6' }, 'Available equipment'),
       checkbox('Dumbbells', 'dumbbell', preferences.equipment?.includes('dumbbell')),
       empty('Bodyweight exercises are always available.')),

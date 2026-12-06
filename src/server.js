@@ -43,7 +43,6 @@ export function createApp() {
     'bootstrap.css': 'bootstrap/dist/css/bootstrap.min.css',
     'supabase.js': '@supabase/supabase-js/dist/umd/supabase.js',
     'chart.js': 'chart.js/dist/chart.umd.js',
-    'jspdf.js': 'jspdf/dist/jspdf.umd.min.js',
   };
   for (const [asset, file] of Object.entries(vendorFiles)) {
     app.get('/vendor/' + asset, (req, res) => res.sendFile(

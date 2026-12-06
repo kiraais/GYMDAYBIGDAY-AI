@@ -26,3 +26,8 @@
 
 - The supplied Render URL was verified at https://gymdaybigday-ai.onrender.com/. The app shell with CSP, /health with status ok, /api/config, and the app and Supabase scripts returned HTTP 200. The configuration response was checked without recording its values.
 - /health/database returned HTTP 401 with both missing and invalid credentials. /api/fitness returned HTTP 401 while signed out. Successful sign-in, authenticated database access, two-account RLS, Gemini and fallback, and authenticated workflows remain pending authorized test sessions.
+
+## Preferred session and progress export, 2026-12-07
+
+- Preferred session duration uses hours and minutes in the profile and stores the total minutes in the existing format. Removed the PDF download from the Progress page.
+- All eight local tests and syntax checks for the edited browser scripts passed. Signed-in browser verification and Render deployment of this change remain pending.
