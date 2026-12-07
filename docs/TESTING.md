@@ -52,3 +52,8 @@ On live Supabase after migrating, register a fictional adult, verify email if co
 
 - Preferred session duration uses hours and minutes in the profile and stores the total minutes in the existing format. Removed the PDF download from the Progress page.
 - All eight local tests and syntax checks for the edited browser scripts passed. Signed-in browser verification and Render deployment of this change remain pending.
+
+## Workout recommendation options
+
+- Each generation returns up to 12 distinct options that can be scheduled or logged separately. Gemini enhances the set in one request. Rule-based options remain available if Gemini fails.
+- All eight local tests passed, including 12 distinct options with a larger catalog, duration limits, a one-exercise catalog, and rejection of incomplete Gemini batches. Live Gemini and Render verification are pending.

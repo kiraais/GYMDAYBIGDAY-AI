@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { recommend, trainingSummary } from '../src/recommendation.js';
+import { recommendOptions, trainingSummary } from '../src/recommendation.js';
 import { enhance, sanitizeChat, validateEnhancement } from '../src/gemini.js';
 import { goal, measurement, profile, workout } from '../src/validation.js';
 import { reportingBounds, summarize } from '../public/analytics.js';
@@ -51,12 +51,23 @@ test('adult profile, record bounds, and workout payload validation', () => {
 
 test('rule-based plan handles new users, short sessions, and unavailable exercises', () => {
   const newcomer = { ...user, workout_preferences: { ...user.workout_preferences, minutes: 5 } };
-  const plan = recommend(newcomer, [], catalog, now);
+  const options = recommendOptions(newcomer, [], catalog, now);
+  assert.equal(options.length, 3);
+  const expandedCatalog = [...catalog, ...['glutes', 'chest', 'biceps', 'calves'].map((muscle, index) =>
+    exercise('extra-' + index, 'movement-' + index, muscle))];
+  const expanded = recommendOptions(user, [], expandedCatalog, now);
+  assert.equal(expanded.length, 12);
+  assert.equal(new Set(expanded.map(option => option.exercises.map(item => item.exercise_id).sort().join(','))).size, 12);
+  assert.ok(expanded.every(option => option.estimated_minutes <= user.workout_preferences.minutes));
+  assert.equal(new Set(options.map(option => option.exercises.map(item => item.exercise_id).sort().join(','))).size, 3);
+  assert.ok(options.every(option => option.estimated_minutes <= 5));
+  assert.equal(recommendOptions(newcomer, [], catalog.slice(0, 1), now).length, 1);
+  const [plan] = options;
   assert.ok(plan.estimated_minutes <= 5);
   assert.ok(plan.exercises.length > 0);
   assert.ok(plan.exercises.every(item => [ids[0], ids[1]].includes(item.exercise_id)));
-  assert.throws(() => recommend(newcomer, [], catalog.slice(2), now), /No catalog exercises/);
-  assert.throws(() => recommend(null, [], catalog, now), /Complete your fitness profile/);
+  assert.throws(() => recommendOptions(newcomer, [], catalog.slice(2), now), /No catalog exercises/);
+  assert.throws(() => recommendOptions(null, [], catalog, now), /Complete your fitness profile/);
 });
 
 test('recent weighted sets influence ordering and summary', () => {
@@ -64,22 +75,24 @@ test('recent weighted sets influence ordering and summary', () => {
   assert.equal(summary.sessions, 1);
   assert.equal(summary.loadedSets, 2);
   assert.equal(summary.recent.get('quadriceps'), 3);
-  assert.equal(recommend(user, [sampleSession], catalog, now).exercises[0].exercise_id, ids[1]);
+  assert.equal(recommendOptions(user, [sampleSession], catalog, now)[0].exercises[0].exercise_id, ids[1]);
 });
 
 test('Gemini enhancements validate structure and fall back on failures or no consent', async () => {
-  const plan = recommend(user, [], catalog, now);
+  const plans = recommendOptions(user, [], catalog, now);
+  const validBatch = plans.map(() => ({ explanation: "General workout reasoning.", recovery: "Rest when needed." }));
   const valid = { explanation: 'General workout reasoning.', recovery: 'Rest when needed.' };
   assert.equal(validateEnhancement({ ...valid, exercises: [] }), null);
   assert.equal(validateEnhancement({ ...valid, recovery: '<p>HTML</p>' }), null);
-  assert.deepEqual(await enhance(plan, true, async prompt => {
+  assert.deepEqual(await enhance(plans, true, async prompt => {
     assert.ok(!prompt.includes(user.display_name));
     assert.ok(!prompt.includes(ids[0]));
-    return JSON.stringify(valid);
-  }), valid);
-  assert.equal(await enhance(plan, true, async () => 'malformed'), null);
-  assert.equal(await enhance(plan, true, async () => { throw new Error('quota'); }), null);
-  assert.equal(await enhance(plan, false, () => assert.fail('Consent was declined')), null);
+    return JSON.stringify(validBatch);
+  }), validBatch);
+  assert.equal(await enhance(plans, true, async () => JSON.stringify([valid])), null);
+  assert.equal(await enhance(plans, true, async () => 'malformed'), null);
+  assert.equal(await enhance(plans, true, async () => { throw new Error('quota'); }), null);
+  assert.equal(await enhance(plans, false, () => assert.fail('Consent was declined')), null);
   assert.equal(sanitizeChat('hello me@example.test eyJtest.test.test'), 'hello [email removed] [token removed]');
 });
 

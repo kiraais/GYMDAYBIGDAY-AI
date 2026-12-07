@@ -3,7 +3,7 @@ import { rateLimit } from 'express-rate-limit';
 import { createUserClient } from './supabase.js';
 import { getProfile, getCatalog, getSessions, getSchedules, getGoals, getProgress, getPlans, result } from './data.js';
 import { choice, goal, InputError, measurement, profile, requireInput, text, uuid, workout } from './validation.js';
-import { recommend, trainingSummary, VERSION } from './recommendation.js';
+import { recommendOptions, trainingSummary, VERSION } from './recommendation.js';
 import { chat, enhance, modelName } from './gemini.js';
 
 export async function authenticate(req, res, next) {
@@ -88,12 +88,13 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
   const [currentProfile, history, catalog] = await Promise.all([
     getProfile(req.db, req.userId), getSessions(req.db, weekAgo()), getCatalog(req.db),
   ]);
-  const base = recommend(currentProfile, history, catalog);
-  const enhancement = await enhance(base, req.body?.ai === true);
+  const plans = recommendOptions(currentProfile, history, catalog);
+  const enhancement = await enhance(plans, req.body?.ai === true);
+  const options = enhancement ? plans.map((plan, index) => ({ ...plan, ...enhancement[index] })) : plans;
   const saved = await result(req.db.from('ai_recommendations').upsert({
     id, user_id: req.userId, source: enhancement ? 'ai' : 'rule_based',
     generator_version: enhancement ? VERSION + '+' + modelName() : VERSION,
-    content: enhancement ? { ...base, ...enhancement } : base,
+    content: { ...options[0], options },
   }, { onConflict: 'id', ignoreDuplicates: true }).select().maybeSingle());
   return res.json(saved ?? await result(req.db.from('ai_recommendations').select('*').eq('id', id).single()));
 });

@@ -33,8 +33,7 @@ export function catalogPage(context) {
   return stack(heading('Exercise library', 'Browse movements by muscle group, equipment, and experience.'), filters, count, matches);
 }
 
-function recommendationCard(context, record) {
-  const plan = record.content;
+function recommendationCard(context, record, plan) {
   if (!Array.isArray(plan?.exercises) || plan.exercises.length === 0) {
     return panel(h('h2', {}, 'Saved recommendation'), empty('This older plan does not contain structured exercises.'));
   }
@@ -75,16 +74,18 @@ function recommendationCard(context, record) {
 
 export function recommendationPage(context) {
   const id = context.memory.pendingRecommendation ??= crypto.randomUUID();
-  return stack(heading('Workout recommendations', 'Build a workout from your profile, exercise catalog, and recent training.'),
+  return stack(heading('Workout recommendations', 'Get up to 12 workout options based on your profile and recent training.'),
     panel(form(async fields => {
       const record = await context.request('/recommendations/' + id, 'PUT', { ai: fields.has('ai') });
       delete context.memory.pendingRecommendation;
       const fallback = fields.has('ai') && record.source !== 'ai';
-      await context.refresh(fallback ? 'Gemini was unavailable. Your rule-based workout was saved.' : 'Recommendation saved.');
-    }, checkbox('Allow Gemini to enhance the explanation using my workout and summarized training data.', 'ai'),
-    actions(submit('Generate and save workout')))),
+      await context.refresh(fallback ? 'Gemini was unavailable. Your rule-based options were saved.' : 'Workout options saved.');
+    }, checkbox('Allow Gemini to enhance the explanation using my workout options and summarized training data.', 'ai'),
+    actions(submit('Generate workout options')))),
     h('h2', {}, 'Saved recommendations'),
-    context.data.recommendations.length ? stack(context.data.recommendations.map(record => recommendationCard(context, record)))
+    context.data.recommendations.length ? stack(context.data.recommendations.map(record => grid(
+      (record.content?.options ?? [record.content]).map(plan => recommendationCard(context, record, plan)),
+    )))
       : empty('No recommendations saved yet.'));
 }
 
