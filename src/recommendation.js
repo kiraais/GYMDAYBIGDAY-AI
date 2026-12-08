@@ -1,3 +1,5 @@
+import { cardioEquipment, requiredEquipment } from '../public/equipment.js';
+
 import { InputError, levels, profile } from './validation.js';
 
 const prescriptions = {
@@ -8,14 +10,14 @@ const prescriptions = {
   'Endurance Improvement': { sets: 2, reps: 15, seconds: 35, rest: 45 },
 };
 const groupArea = {
-  quadriceps: 'lower', glutes: 'lower', hamstrings: 'lower', calves: 'lower',
-  core: 'core', chest: 'push', triceps: 'push', shoulders: 'push',
+  quadriceps: 'lower', glutes: 'lower', hamstrings: 'lower', calves: 'lower', adductors: 'lower',
+  core: 'core', 'lower-back': 'core', chest: 'push', triceps: 'push', shoulders: 'push',
   'upper-back': 'pull', biceps: 'pull',
 };
 const score = { variety: 5, fresh: 4, recent: 3, strength: 2, endurance: 2 };
-export const VERSION = 'rules-v3';
-const MAX_OPTIONS = 12;
-const MAX_SEARCH_CANDIDATES = 120;
+export const VERSION = 'rules-v4';
+const MAX_OPTIONS = 36;
+const MAX_SEARCH_CANDIDATES = 300;
 
 export function groups(exercise) {
   return [...exercise.exercise_muscle_groups]
@@ -59,13 +61,16 @@ export function recommendOptions(rawProfile, history, catalog, now) {
   const eligible = catalog.filter(exercise => {
     const level = levels.indexOf(exercise.difficulty);
     return level >= 0 && level <= levels.indexOf(current.experience_level) &&
-      equipment.includes(exercise.equipment.toLowerCase().replace(/^dumbbells$/, 'dumbbell'));
+      requiredEquipment(exercise.equipment).every(id => equipment.includes(id));
   });
   if (!eligible.length) throw new InputError('No catalog exercises match your experience and equipment.', 422);
 
   const prescription = prescriptions[objective];
   const conservative = current.experience_level === 'beginner' || sessions >= frequency || loadedSets >= 18;
   const sets = conservative ? Math.min(2, prescription.sets) : prescription.sets;
+  const muscleMap = new Map(eligible.map(exercise => [exercise.id, groups(exercise)]));
+  const recentLoad = new Map(eligible.map(exercise => [exercise.id,
+    muscleMap.get(exercise.id).reduce((sum, muscle) => sum + (recent.get(muscle.slug) ?? 0), 0)]));
   function buildPlan(candidates) {
     const selected = [];
     const areas = new Set();
@@ -73,9 +78,9 @@ export function recommendOptions(rawProfile, history, catalog, now) {
     let secondsUsed = minutes >= 10 ? 180 : 90;
     while (remaining.length && selected.length < 5) {
       const rank = exercise => {
-        const muscles = groups(exercise);
+        const muscles = muscleMap.get(exercise.id);
         const area = groupArea[muscles[0]?.slug];
-        const load = muscles.reduce((sum, muscle) => sum + (recent.get(muscle.slug) ?? 0), 0);
+        const load = recentLoad.get(exercise.id);
         const strength = objective === 'Strength Improvement' || objective === 'Muscle Building';
         const endurance = objective === 'Endurance Improvement' || objective === 'Weight Management';
         return (area && !areas.has(area) ? score.variety : 0) + (load ? 0 : score.fresh) -
@@ -84,28 +89,31 @@ export function recommendOptions(rawProfile, history, catalog, now) {
       };
       remaining.sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name));
       const exercise = remaining.shift();
-      const timed = exercise.slug === 'forearm-plank';
-      const work = timed ? prescription.seconds : prescription.reps * 3;
+      const cardio = requiredEquipment(exercise.equipment).some(id => cardioEquipment.has(id));
+      const timed = cardio || ['forearm-plank', 'side-plank', 'jump-rope-interval', 'battle-rope-waves', 'foam-roll-calves'].includes(exercise.slug);
+      const work = cardio ? 60 : timed ? prescription.seconds : prescription.reps * 3;
       const rest = prescription.rest;
       const budget = minutes * 60 - secondsUsed;
       const possibleSets = Math.min(sets, Math.floor((budget + rest - 15) / (work + rest)));
       if (possibleSets < 1) continue;
       secondsUsed += 15 + work * possibleSets + rest * (possibleSets - 1);
-      const muscles = groups(exercise);
+      const muscles = muscleMap.get(exercise.id);
       areas.add(groupArea[muscles[0]?.slug]);
       selected.push({
-        exercise_id: exercise.id, name: exercise.name, equipment: exercise.equipment,
+        exercise_id: exercise.id, name: exercise.name, equipment: exercise.equipment, difficulty: exercise.difficulty,
         muscles: muscles.map(muscle => muscle.name), sets: possibleSets,
-        reps: timed ? null : prescription.reps, seconds: timed ? prescription.seconds : null, rest_seconds: rest,
+        reps: timed ? null : prescription.reps, seconds: timed ? work : null, rest_seconds: rest,
         alternatives: eligible.filter(candidate => candidate.id !== exercise.id &&
-          groups(candidate).some(muscle => muscles.some(other => muscle.slug === other.slug)))
+          muscleMap.get(candidate.id).some(muscle => muscles.some(other => muscle.slug === other.slug)))
           .slice(0, 2).map(candidate => ({ exercise_id: candidate.id, name: candidate.name })),
       });
     }
     if (!selected.length) return null;
 
     return {
-      title: objective + ' workout', objective, estimated_minutes: Math.ceil(secondsUsed / 60),
+      title: objective + ' workout', objective,
+      difficulty: levels.findLast(level => selected.some(exercise => exercise.difficulty === level)),
+      estimated_minutes: Math.ceil(secondsUsed / 60),
       muscles: [...new Set(selected.flatMap(exercise => exercise.muscles))],
       exercises: selected,
       explanation: 'Exercises match your equipment and experience. The plan favors varied movement and muscles with fewer recent sets. ' +
@@ -119,7 +127,7 @@ export function recommendOptions(rawProfile, history, catalog, now) {
   const first = buildPlan(eligible);
   if (!first) throw new InputError('No suitable workout fits your preferred duration.', 422);
   const plans = [first];
-  const signature = plan => plan.exercises.map(exercise => exercise.exercise_id).sort().join(',');
+  const signature = workoutSignature;
   const seen = new Set([signature(first)]);
   const queue = [{ excluded: [], plan: first }];
   const searched = new Set();
@@ -144,4 +152,32 @@ export function recommendOptions(rawProfile, history, catalog, now) {
     }
   }
   return plans;
+}
+
+export function workoutSignature(plan) {
+  return plan.exercises.map(exercise => exercise.exercise_id).sort().join(',');
+}
+
+export function selectWorkoutBatch(plans, displayed, seen, random = Math.random) {
+  const available = plans.filter(plan => !displayed.has(workoutSignature(plan)));
+  const fresh = available.filter(plan => !seen.has(workoutSignature(plan)));
+  const options = [];
+  const nextSeen = new Set(seen);
+  function take(candidates) {
+    while (options.length < 3 && candidates.length) {
+      const index = Math.floor(random() * Math.min(5, candidates.length));
+      const [plan] = candidates.splice(index, 1);
+      options.push(plan);
+      nextSeen.add(workoutSignature(plan));
+    }
+  }
+  take(fresh);
+  if (options.length < 3 && available.length > options.length) {
+    nextSeen.clear();
+    const chosen = new Set(options.map(workoutSignature));
+    for (const signature of chosen) nextSeen.add(signature);
+    for (const signature of displayed) nextSeen.add(signature);
+    take(available.filter(plan => !nextSeen.has(workoutSignature(plan))));
+  }
+  return { options, seen: [...nextSeen] };
 }

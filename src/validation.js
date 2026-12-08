@@ -1,6 +1,7 @@
+import { equipmentId, equipmentNames } from '../public/equipment.js';
+
 export const objectives = ['Weight Management', 'Muscle Building', 'Strength Improvement', 'General Fitness', 'Endurance Improvement'];
 export const levels = ['beginner', 'intermediate', 'advanced'];
-export const equipment = ['none', 'dumbbell'];
 export class InputError extends Error {
   constructor(message, status = 400) {
     super(message);
@@ -41,7 +42,7 @@ export function timestamp(value) {
 }
 export function profile(body) {
   const preferences = body.workout_preferences ?? {};
-  requireInput(Array.isArray(preferences.equipment) && preferences.equipment.every(value => equipment.includes(value)), 'Choose valid equipment.');
+  requireInput(Array.isArray(preferences.equipment) && preferences.equipment.every(value => equipmentNames.has(equipmentId(value))), 'Choose valid equipment.');
   return {
     display_name: text(body.display_name, 'display name', 80),
     age_years: number(body.age_years, 'adult age', 18, 120, true),
@@ -50,7 +51,7 @@ export function profile(body) {
     experience_level: choice(body.experience_level, 'experience level', levels),
     workout_preferences: {
       objective: choice(preferences.objective, 'objective', objectives),
-      equipment: [...new Set(['none', ...preferences.equipment])],
+      equipment: [...new Set(['none', ...preferences.equipment.map(equipmentId)])],
       frequency: number(preferences.frequency, 'workouts per week', 1, 7, true),
       minutes: number(preferences.minutes, 'workout duration', 5, 120, true),
     },

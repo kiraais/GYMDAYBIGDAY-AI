@@ -59,3 +59,9 @@ The three numbered setup files are the source for the combined migration. The va
 After the initial setup, run [05_workout_operations.sql](../database/05_workout_operations.sql) in a separate SQL Editor query. It adds session and set notes, a unique index for linked schedule completions, and the `save_workout` function. If an older environment contains duplicate completions for one schedule, the index aborts the transaction. Review those duplicates with the data owner before applying the migration.
 
 Express calls the function using the signed-in user's token. The function runs with caller permissions and performs related writes in a PostgreSQL transaction. A client-generated UUID identifies a create request, and a transaction lock serializes saves for the same user and UUID. Retrying the same create returns the existing record. Editing replaces the exercise rows atomically. The unique index protects schedules from duplicate completions. The existing foreign keys preserve completed history when a schedule is cancelled.
+
+## Expanded catalog and recommendation rotation
+
+After migration 05, apply [06_equipment_catalog_and_rotation.sql](../database/06_equipment_catalog_and_rotation.sql). It adds catalog entries without overwriting existing exercises and adds a unique index for recommendation batch transitions. For a new project, run the complete setup, migration 05, and migration 06 in order. Apply this migration to an existing project without rerunning the initial setup.
+
+Exercise equipment uses canonical IDs. A plus sign separates requirements that must all be available. Existing dumbbell aliases remain supported. Recommendation rotation is stored in the existing user-owned JSONB record and protected by its RLS policies.

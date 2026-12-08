@@ -1,10 +1,11 @@
+import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { createUserClient } from './supabase.js';
 import { getProfile, getCatalog, getSessions, getSchedules, getGoals, getProgress, getPlans, result } from './data.js';
 import { choice, goal, InputError, measurement, profile, requireInput, text, uuid, workout } from './validation.js';
-import { recommendOptions, trainingSummary, VERSION } from './recommendation.js';
-import { chat, enhance, modelName } from './gemini.js';
+import { recommendOptions, selectWorkoutBatch, trainingSummary, workoutSignature, VERSION } from './recommendation.js';
+import { chat, enhance, modelName, validateEnhancement } from './gemini.js';
 
 export async function authenticate(req, res, next) {
   res.set('Cache-Control', 'no-store');
@@ -81,22 +82,66 @@ for (const [path, table, validate] of [
   });
 }
 
+const recommendationRequests = new Set();
+
 api.put('/recommendations/:id', aiLimit, async (req, res) => {
   const id = uuid(req.params.id);
-  const prior = await result(req.db.from('ai_recommendations').select('*').eq('user_id', req.userId).eq('id', id).maybeSingle());
-  if (prior) return res.json(prior);
-  const [currentProfile, history, catalog] = await Promise.all([
-    getProfile(req.db, req.userId), getSessions(req.db, weekAgo()), getCatalog(req.db),
-  ]);
-  const plans = recommendOptions(currentProfile, history, catalog);
-  const enhancement = await enhance(plans, req.body?.ai === true);
-  const options = enhancement ? plans.map((plan, index) => ({ ...plan, ...enhancement[index] })) : plans;
-  const saved = await result(req.db.from('ai_recommendations').upsert({
-    id, user_id: req.userId, source: enhancement ? 'ai' : 'rule_based',
-    generator_version: enhancement ? VERSION + '+' + modelName() : VERSION,
-    content: { ...options[0], options },
-  }, { onConflict: 'id', ignoreDuplicates: true }).select().maybeSingle());
-  return res.json(saved ?? await result(req.db.from('ai_recommendations').select('*').eq('id', id).single()));
+  if (recommendationRequests.has(req.userId)) throw new InputError('A recommendation request is already running.', 409);
+  recommendationRequests.add(req.userId);
+  try {
+    const records = req.db.from('ai_recommendations');
+    const prior = await result(records.select('*').eq('user_id', req.userId).eq('id', id).maybeSingle());
+    if (prior) return res.json(prior);
+
+    const [currentProfile, history, catalog, savedBatches] = await Promise.all([
+      getProfile(req.db, req.userId), getSessions(req.db, weekAgo()), getCatalog(req.db),
+      result(records.select('*').eq('user_id', req.userId).order('generated_at', { ascending: false }).order('id').limit(20)),
+    ]);
+    const latest = savedBatches[0];
+    if (Object.hasOwn(req.body ?? {}, 'previousBatch') && req.body.previousBatch !== (latest?.id ?? null)) {
+      throw new InputError('Your recommendations changed. Refresh this page and try again.', 409);
+    }
+
+    const plans = recommendOptions(currentProfile, history, catalog);
+    const poolKey = createHash('sha256').update(JSON.stringify([
+      VERSION, currentProfile.experience_level, currentProfile.workout_preferences, history, plans,
+    ])).digest('hex');
+    const previousOptions = (latest?.content?.options ?? [latest?.content]).slice(0, 3);
+    const displayed = new Set(previousOptions.filter(plan => Array.isArray(plan?.exercises)).map(workoutSignature));
+    const seen = new Set(latest?.content?.pool_key === poolKey ? latest.content.seen : []);
+    const batch = selectWorkoutBatch(plans, displayed, seen);
+    if (!batch.options.length) {
+      return res.json({ noAlternatives: true });
+    }
+
+    const version = VERSION + '+' + modelName();
+    const cached = new Map();
+    if (req.body?.ai === true) {
+      for (const record of savedBatches) {
+        if (record.content?.pool_key !== poolKey || record.generator_version !== version) continue;
+        for (const option of record.content.options) {
+          const guidance = option.source === 'ai' && validateEnhancement({ explanation: option.explanation, recovery: option.recovery });
+          if (guidance) cached.set(workoutSignature(option), guidance);
+        }
+      }
+      const missing = batch.options.filter(plan => !cached.has(workoutSignature(plan)));
+      const enhanced = missing.length && await enhance(missing, true);
+      if (enhanced) missing.forEach((plan, index) => cached.set(workoutSignature(plan), enhanced[index]));
+    }
+    const options = batch.options.map(plan => {
+      const guidance = cached.get(workoutSignature(plan));
+      return guidance ? { ...plan, ...guidance, source: 'ai' } : { ...plan, source: 'rule_based' };
+    });
+    const usesAI = options.some(plan => plan.source === 'ai');
+    const saved = await result(records.upsert({
+      id, user_id: req.userId, source: usesAI ? 'ai' : 'rule_based',
+      generator_version: usesAI ? version : VERSION,
+      content: { ...options[0], options, pool_key: poolKey, seen: batch.seen, previous_batch_id: latest?.id ?? 'initial' },
+    }, { onConflict: 'id', ignoreDuplicates: true }).select().maybeSingle());
+    return res.json(saved ?? await result(records.select('*').eq('user_id', req.userId).eq('id', id).single()));
+  } finally {
+    recommendationRequests.delete(req.userId);
+  }
 });
 api.post('/chat', aiLimit, async (req, res) => {
   const { messages, consent } = req.body ?? {};

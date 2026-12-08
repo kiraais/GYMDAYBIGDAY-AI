@@ -36,3 +36,14 @@
 
 - Each generation returns up to 12 distinct options that can be scheduled or logged separately. Gemini enhances the set in one request. Rule-based options remain available if Gemini fails.
 - All eight local tests passed, including 12 distinct options with a larger catalog, duration limits, a one-exercise catalog, and rejection of incomplete Gemini batches. Live Gemini and Render verification are pending.
+
+## Local live preview, 2026-12-07
+
+- Added a localhost-only development server on port 3001 with backend watch mode, frontend reload, and no-cache responses for app assets. The Render startup command is unchanged.
+- All eight local tests passed. Confirmed the preview responds and reports frontend file changes. Live Supabase workflows were outside this check.
+
+## Master revision V1
+
+- Implemented the athletic palette, equipment presets and catalog migration, and a three-card rotation from a pool of up to 36 eligible workouts.
+- All 10 local tests passed. A static catalog check found 63 unique additions covering all 58 selectable equipment IDs. A full-gym fixture produced at least 30 options, and the rotation test showed ten batches before reuse. The migration, signed-in browser flow, and live Gemini remain pending verification.
+- The attachment ended mid-sentence at Revision 04. Its remaining progress requirements are pending.

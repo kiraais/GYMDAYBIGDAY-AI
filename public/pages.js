@@ -1,3 +1,4 @@
+import { equipmentLabel, equipmentNames, requiredEquipment } from './equipment.js';
 import { actions, button, checkbox, dateTime, empty, field, form, grid, h, heading, panel, pill, stack, submit, today } from './ui.js';
 import { summarize, reportingBounds } from './analytics.js';
 
@@ -9,20 +10,20 @@ export function catalogPage(context) {
   const filters = grid(
     field('Search exercises', 'search', { type: 'search', placeholder: 'Name or equipment' }),
     field('Muscle group', 'muscle', { values: [['', 'All muscle groups'], ...new Set(catalog.flatMap(musclesOf).sort())] }),
-    field('Equipment', 'equipment', { values: [['', 'All equipment'], ...new Set(catalog.map(item => item.equipment).sort())] }),
+    field('Equipment', 'equipment', { values: [['', 'All equipment'], ...[...new Set(catalog.flatMap(item => requiredEquipment(item.equipment)))].sort().map(id => [id, equipmentNames.get(id) ?? id])] }),
     field('Difficulty', 'difficulty', { values: [['', 'All levels'], 'beginner', 'intermediate', 'advanced'] }),
   );
   const draw = () => {
     const get = name => filters.querySelector('[name=' + name + ']').value;
     const search = get('search').trim().toLowerCase();
     const filtered = catalog.filter(exercise =>
-      [exercise.name, exercise.equipment, ...musclesOf(exercise)].join(' ').toLowerCase().includes(search) &&
+      [exercise.name, equipmentLabel(exercise.equipment), ...musclesOf(exercise)].join(' ').toLowerCase().includes(search) &&
       (!get('muscle') || musclesOf(exercise).includes(get('muscle'))) &&
-      (!get('equipment') || exercise.equipment === get('equipment')) &&
+      (!get('equipment') || requiredEquipment(exercise.equipment).includes(get('equipment'))) &&
       (!get('difficulty') || exercise.difficulty === get('difficulty')));
     count.textContent = filtered.length + (filtered.length === 1 ? ' exercise' : ' exercises');
     matches.replaceChildren(...(filtered.length ? filtered.map(exercise => panel(
-      h('h2', {}, exercise.name), actions(pill(exercise.difficulty), pill(exercise.equipment === 'none' ? 'Bodyweight' : exercise.equipment)),
+      h('h2', {}, exercise.name), actions(pill(exercise.difficulty), pill(equipmentLabel(exercise.equipment))),
       h('p', { class: 'muted mb-0' }, musclesOf(exercise).join(', ')),
       h('p', { class: 'mb-0' }, exercise.instructions),
       empty('Start with a manageable effort, move with control, and stop if the movement causes pain.'),
@@ -59,34 +60,45 @@ function recommendationCard(context, record, plan) {
     context.memory.workoutDraft = { kind, record };
     context.open(kind === 'schedule' ? 'schedule' : 'workouts');
   };
-  return panel(h('h2', {}, plan.title || 'Saved workout'),
-    actions(pill(record.source === 'ai' ? 'AI-enhanced' : 'Rule-based'), pill(plan.estimated_minutes + ' minutes'),
-      h('span', { class: 'muted' }, dateTime(record.generated_at))),
-    h('p', { class: 'muted mb-0' }, (plan.muscles ?? []).join(', ')),
+  const difficulty = plan.difficulty ?? 'Not recorded';
+  return h('details', { class: 'panel recommendation' },
+    h('summary', {}, h('span', { class: 'recommendation-title' }, plan.title || 'Saved workout'),
+      h('span', { class: 'actions' }, pill((plan.source ?? record.source) === 'ai' ? 'AI-enhanced' : 'Rule-based'),
+        pill(plan.estimated_minutes + ' min'), pill(difficulty), pill(plan.exercises.length + (plan.exercises.length === 1 ? ' exercise' : ' exercises'))),
+      h('span', { class: 'muted' }, [plan.objective, ...(plan.muscles ?? [])].filter(Boolean).join(' / '))),
+    h('div', { class: 'recommendation-body stack' },
     h('ul', { class: 'mb-0' }, plan.exercises.map(exercise => h('li', {},
       h('strong', {}, exercise.name), ' · ' + exercise.sets + ' sets of ' + (exercise.reps ? exercise.reps + ' reps' : exercise.seconds + ' seconds') +
-      ' · rest ' + exercise.rest_seconds + ' seconds · ' + (exercise.equipment === 'none' ? 'bodyweight' : exercise.equipment),
+      ' · rest ' + exercise.rest_seconds + ' seconds · ' + equipmentLabel(exercise.equipment),
       exercise.alternatives?.length && h('div', { class: 'muted' }, 'Alternatives: ' + exercise.alternatives.map(item => item.name).join(', ')),
     ))),
     h('p', { class: 'mb-0' }, plan.explanation), h('p', { class: 'muted mb-0' }, plan.recovery),
-    actions(button('Schedule workout', () => draft('schedule'), 'accent'), button('Log workout', () => draft('session'))));
+    actions(button('Schedule workout', () => draft('schedule'), 'accent'), button('Log workout', () => draft('session')))));
 }
 
 export function recommendationPage(context) {
+  const latest = context.data.recommendations[0];
+  const options = latest ? (latest.content?.options ?? [latest.content]).slice(0, 3) : [];
   const id = context.memory.pendingRecommendation ??= crypto.randomUUID();
-  return stack(heading('Workout recommendations', 'Get up to 12 workout options based on your profile and recent training.'),
+  return stack(heading('Workout recommendations', 'Explore three personalized workout options at a time.'),
     panel(form(async fields => {
-      const record = await context.request('/recommendations/' + id, 'PUT', { ai: fields.has('ai') });
+      const record = await context.request('/recommendations/' + id, 'PUT', {
+        ai: fields.has('ai'), previousBatch: latest?.id ?? null,
+      });
       delete context.memory.pendingRecommendation;
+      if (record.noAlternatives) {
+        context.notify('No different workouts fit your current profile and session length.');
+        return;
+      }
+      context.memory.recommendationAI = fields.has('ai');
       const fallback = fields.has('ai') && record.source !== 'ai';
-      await context.refresh(fallback ? 'Gemini was unavailable. Your rule-based options were saved.' : 'Workout options saved.');
-    }, checkbox('Allow Gemini to enhance the explanation using my workout options and summarized training data.', 'ai'),
-    actions(submit('Generate workout options')))),
-    h('h2', {}, 'Saved recommendations'),
-    context.data.recommendations.length ? stack(context.data.recommendations.map(record => grid(
-      (record.content?.options ?? [record.content]).map(plan => recommendationCard(context, record, plan)),
-    )))
-      : empty('No recommendations saved yet.'));
+      await context.refresh(fallback ? 'Gemini guidance was unavailable. Your workout options use rule-based guidance.' : 'Workout options updated.');
+    }, checkbox('Use Gemini for explanations and recovery guidance.', 'ai', context.memory.recommendationAI),
+    actions(submit(latest ? 'Reroll recommendations' : 'Generate recommendations')))),
+    options.length ? stack(
+      options.length < 3 && empty('Fewer than three different workouts fit your current profile and session length.'),
+      grid(options.map(plan => recommendationCard(context, latest, plan))),
+    ) : empty('No recommendations generated yet.'));
 }
 
 export function assistantPage(context) {

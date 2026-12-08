@@ -1,4 +1,4 @@
-import { h, button, actions, checkbox, empty, field, form, grid, heading, numeric, panel, submit } from './ui.js';
+import { h, button, actions, equipmentPicker, empty, field, form, grid, heading, numeric, panel, submit } from './ui.js';
 import { catalogPage, recommendationPage, assistantPage, overviewPage } from './pages.js';
 import { workoutPage } from './workouts.js';
 import { progressPage } from './progress.js';
@@ -124,7 +124,7 @@ function profilePage() {
         display_name: fields.get('display_name'), age_years: numeric(fields, 'age_years'),
         height_cm: numeric(fields, 'height_cm'), weight_kg: numeric(fields, 'weight_kg'),
         experience_level: fields.get('experience_level'),
-        workout_preferences: { objective: fields.get('objective'), equipment: fields.has('dumbbell') ? ['dumbbell'] : [],
+        workout_preferences: { objective: fields.get('objective'), equipment: fields.getAll('equipment'),
           frequency: numeric(fields, 'frequency'), minutes },
       });
       await open('overview', true, 'Profile saved.');
@@ -143,9 +143,7 @@ function profilePage() {
         field('Minutes', 'session_minutes', { type: 'number', value: (preferences.minutes ?? 0) % 60, min: 0, max: 59, required: true }),
       ),
       h('p', { id: 'session-duration-help', class: 'muted mb-0 mt-2' }, 'Choose a total between 5 minutes and 2 hours.'),
-    ), h('fieldset', {}, h('legend', { class: 'fs-6' }, 'Available equipment'),
-      checkbox('Dumbbells', 'dumbbell', preferences.equipment?.includes('dumbbell')),
-      empty('Bodyweight exercises are always available.')),
+    ), equipmentPicker(preferences.equipment),
     actions(submit('Save profile')))));
 }
 

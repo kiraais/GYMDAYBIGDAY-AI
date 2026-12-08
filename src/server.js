@@ -7,8 +7,9 @@ import { api, authenticate } from './api.js';
 import { result } from './data.js';
 import { InputError } from './validation.js';
 import { publicConfig } from './supabase.js';
+import { setupLiveReload } from './live-reload.js';
 
-export function createApp() {
+export function createApp({ liveReload = false } = {}) {
   const app = express();
   app.disable('x-powered-by');
   if (process.env.RENDER === 'true') app.set('trust proxy', 1);
@@ -49,7 +50,11 @@ export function createApp() {
       fileURLToPath(new URL('../node_modules/' + file, import.meta.url)),
     ));
   }
-  app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
+  const publicDirectory = new URL('../public/', import.meta.url);
+  if (liveReload) setupLiveReload(app, publicDirectory);
+  app.use(express.static(fileURLToPath(publicDirectory), liveReload ? { etag: false, lastModified: false, cacheControl: false,
+    setHeaders: res => res.setHeader('Cache-Control', 'no-store'),
+  } : undefined));
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
     const status = error instanceof InputError ? error.status
@@ -64,6 +69,14 @@ export function createApp() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const port = Number(process.env.PORT || 3000);
-  createApp().listen(port, '0.0.0.0', () => console.log('Listening on port ' + port));
+  const liveReload = process.argv.includes('--dev');
+  const port = Number(liveReload ? process.env.DEV_PORT || 3001 : process.env.PORT || 3000);
+  createApp({ liveReload }).listen(port, liveReload ? '127.0.0.1' : '0.0.0.0', error => {
+    if (error) {
+      console.error('Unable to listen on port ' + port + ' (' + error.code + ').');
+      process.exitCode = 1;
+      return;
+    }
+    console.log(liveReload ? 'Local preview with live reload at http://localhost:' + port : 'Listening on port ' + port);
+  });
 }

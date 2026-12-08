@@ -3,11 +3,11 @@
 | Milestone | Status |
 | --- | --- |
 | Workspace and schema audit | Complete. Existing database scripts and Express connection reused. |
-| Database operations | Migration 05 prepared for workout notes, atomic saves, and duplicate completion prevention. Live execution pending. |
+| Database operations | Migration 05 prepared for workout notes, atomic saves, and duplicate completion prevention. Migration 06 adds equipment catalog data and guards recommendation transitions. Live execution pending. |
 | Authentication, profile and dashboard | Implemented against Supabase Auth and the user-scoped Express API. Live email and session checks pending. |
 | Exercise library, schedules and workouts | Implemented with filters, daily and weekly planning, session editing, and logging. Live transaction and RLS checks pending. |
 | Progress and goals | On-screen, period-aware analytics. Calculation tests pass. |
-| Recommendations and assistant | Implemented with source labels, structured Gemini enhancement, and rule-based fallback. Live Gemini checks pending. |
+| Recommendations and assistant | Three-card batches, reroll with saved rotation, and Gemini guidance reuse implemented. Live Gemini checks pending. |
 | Security and automated validation | Local tests cover validation, API authentication with stubbed responses, recommendations, and progress analytics. Two-account database tests pending. |
 | GitHub and Render | Native Node start command, lockfile, Blueprint, and deployment instructions prepared. Public Render URL verified. App shell, health, configuration, and browser scripts returned HTTP 200. |
 

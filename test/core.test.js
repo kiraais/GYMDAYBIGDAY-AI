@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { recommendOptions, trainingSummary } from '../src/recommendation.js';
+import { recommendOptions, selectWorkoutBatch, trainingSummary, workoutSignature } from '../src/recommendation.js';
 import { enhance, sanitizeChat, validateEnhancement } from '../src/gemini.js';
 import { goal, measurement, profile, workout } from '../src/validation.js';
 import { reportingBounds, summarize } from '../public/analytics.js';
@@ -56,8 +56,8 @@ test('rule-based plan handles new users, short sessions, and unavailable exercis
   const expandedCatalog = [...catalog, ...['glutes', 'chest', 'biceps', 'calves'].map((muscle, index) =>
     exercise('extra-' + index, 'movement-' + index, muscle))];
   const expanded = recommendOptions(user, [], expandedCatalog, now);
-  assert.equal(expanded.length, 12);
-  assert.equal(new Set(expanded.map(option => option.exercises.map(item => item.exercise_id).sort().join(','))).size, 12);
+  assert.ok(expanded.length >= 30);
+  assert.equal(new Set(expanded.map(option => option.exercises.map(item => item.exercise_id).sort().join(','))).size, expanded.length);
   assert.ok(expanded.every(option => option.estimated_minutes <= user.workout_preferences.minutes));
   assert.equal(new Set(options.map(option => option.exercises.map(item => item.exercise_id).sort().join(','))).size, 3);
   assert.ok(options.every(option => option.estimated_minutes <= 5));
@@ -68,6 +68,34 @@ test('rule-based plan handles new users, short sessions, and unavailable exercis
   assert.ok(plan.exercises.every(item => [ids[0], ids[1]].includes(item.exercise_id)));
   assert.throws(() => recommendOptions(newcomer, [], catalog.slice(2), now), /No catalog exercises/);
   assert.throws(() => recommendOptions(null, [], catalog, now), /Complete your fitness profile/);
+});
+
+test('rotation shows ten unique batches before repeating and handles a small pool', () => {
+  const extended = [...catalog, ...['glutes', 'chest', 'biceps', 'calves'].map((muscle, index) =>
+    exercise('extra-' + index, 'movement-' + index, muscle))];
+  const pool = recommendOptions(user, [], extended, now).slice(0, 30);
+  let seen = [];
+  let displayed = new Set();
+  for (let i = 0; i < 10; i += 1) {
+    const batch = selectWorkoutBatch(pool, displayed, new Set(seen), () => 0.5);
+    assert.equal(batch.options.length, 3);
+    for (const plan of batch.options) assert.ok(!seen.includes(workoutSignature(plan)));
+    seen = JSON.parse(JSON.stringify(batch.seen));
+    displayed = new Set(batch.options.map(workoutSignature));
+  }
+  assert.equal(seen.length, 30);
+  const next = selectWorkoutBatch(pool, displayed, new Set(seen), () => 0.5);
+  assert.equal(next.options.length, 3);
+  assert.ok(next.options.every(plan => !displayed.has(workoutSignature(plan))));
+  assert.equal(selectWorkoutBatch(pool.slice(0, 1), new Set([workoutSignature(pool[0])]), new Set()).options.length, 0);
+});
+
+test('equipment aliases normalize and every required item must be available', () => {
+  const compound = exercise('press', 'bench-press', 'chest', 'flat-bench+dumbbell');
+  const withEquipment = equipment => ({ ...user, workout_preferences: { ...user.workout_preferences, equipment } });
+  assert.deepEqual(profile(withEquipment(['dumbbells', 'flat-bench'])).workout_preferences.equipment, ['none', 'dumbbell', 'flat-bench']);
+  assert.throws(() => recommendOptions(withEquipment(['dumbbell']), [], [compound], now), /No catalog exercises/);
+  assert.equal(recommendOptions(withEquipment(['flat-bench', 'dumbbells']), [], [compound], now)[0].exercises[0].exercise_id, 'press');
 });
 
 test('recent weighted sets influence ordering and summary', () => {

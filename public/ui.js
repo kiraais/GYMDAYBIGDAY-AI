@@ -1,3 +1,5 @@
+import { equipmentGroups, equipmentId, equipmentLabel, equipmentPresets } from './equipment.js';
+
 export function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -71,6 +73,50 @@ export function form(handler, ...children) {
   return element;
 }
 
+export function equipmentPicker(values = []) {
+  const selected = new Set(values.map(equipmentId));
+  const count = h('span', { role: 'status' });
+  const selectedLabels = h('div', { class: 'actions mt-2' });
+  const noMatches = empty('No equipment matches your search.');
+  const preset = field('Equipment preset', 'equipment_preset', {
+    values: [...equipmentPresets].map(([id, [label]]) => [id, label]), value: 'custom',
+  });
+  const presetControl = preset.querySelector('select');
+  const groups = equipmentGroups.map(([title, equipment]) => {
+    const rows = equipment.map(([id, label]) => {
+      const input = h('input', { type: 'checkbox', name: 'equipment', value: id, checked: selected.has(id) });
+      return { id, label, input, node: h('label', { class: 'checkbox' }, input, h('span', {}, label)) };
+    });
+    return { rows, node: h('fieldset', { class: 'equipment-group' }, h('legend', { class: 'fs-6' }, title), rows.map(row => row.node)) };
+  });
+  const rows = groups.flatMap(group => group.rows);
+  const updateCount = () => {
+    const chosen = rows.filter(row => row.input.checked);
+    count.textContent = chosen.length + ' equipment items selected';
+    selectedLabels.replaceChildren(pill('Bodyweight'), ...chosen.map(row => pill(row.label)));
+  };
+  presetControl.addEventListener('change', () => {
+    if (presetControl.value === 'custom') return;
+    const choices = new Set(equipmentPresets.get(presetControl.value)[1]);
+    for (const row of rows) row.input.checked = choices.has(row.id);
+    updateCount();
+  });
+  const search = field('Search equipment', 'equipment_search', { type: 'search', oninput: event => {
+    const query = event.target.value.trim().toLowerCase();
+    for (const group of groups) {
+      for (const row of group.rows) row.node.hidden = !row.label.toLowerCase().includes(query);
+      group.node.hidden = group.rows.every(row => row.node.hidden);
+    }
+    noMatches.hidden = groups.some(group => !group.node.hidden);
+  } });
+  noMatches.hidden = true;
+  updateCount();
+  const list = h('div', { class: 'equipment-list grid' }, groups.map(group => group.node));
+  list.addEventListener('change', () => { presetControl.value = 'custom'; updateCount(); });
+  return h('fieldset', { class: 'stack' }, h('legend', { class: 'fs-6' }, 'Available equipment'),
+    grid(preset, search), h('details', {}, h('summary', {}, count), selectedLabels), list, noMatches);
+}
+
 export const numeric = (fields, name) => fields.get(name) ? Number(fields.get(name)) : null;
 export const shortDate = value => new Date(value).toLocaleDateString();
 export const dateTime = value => new Date(value).toLocaleString();
@@ -82,7 +128,7 @@ export const today = () => localValue().slice(0, 10);
 
 export function exerciseSelect(catalog, selected) {
   return field('Exercise', 'exercise_id', {
-    values: [['', 'Choose an exercise'], ...catalog.map(exercise => [exercise.id, exercise.name])],
+    values: [['', 'Choose an exercise'], ...catalog.map(exercise => [exercise.id, exercise.name + (exercise.equipment === 'none' ? '' : ' / ' + equipmentLabel(exercise.equipment))])],
     value: selected ?? '', required: true,
   });
 }

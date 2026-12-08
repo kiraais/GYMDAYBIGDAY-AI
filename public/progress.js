@@ -71,12 +71,14 @@ export function progressPage(context) {
         h('li', {}, label + ': ' + values[index])))));
     queueMicrotask(() => {
       if (!canvas.isConnected || !window.Chart) return;
+      const theme = getComputedStyle(document.documentElement);
+      const color = name => theme.getPropertyValue(name).trim();
       charts.push(new window.Chart(canvas, {
-        type, data: { labels, datasets: [{ label: title, data: values, borderColor: '#ccf57a',
-          backgroundColor: '#80a94c', pointRadius: 4, borderRadius: 3 }] },
+        type, data: { labels, datasets: [{ label: title, data: values, borderColor: color('--accent'),
+          backgroundColor: color('--chart-fill'), pointRadius: 4, borderRadius: 3 }] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
-          scales: { x: { ticks: { color: '#c9d2c7', maxTicksLimit: 8 } },
-            y: { min: type === 'bar' ? 0 : undefined, max, ticks: { color: '#c9d2c7' }, grid: { color: '#354135' } } } },
+          scales: { x: { ticks: { color: color('--muted'), maxTicksLimit: 8 } },
+            y: { min: type === 'bar' ? 0 : undefined, max, ticks: { color: color('--muted') }, grid: { color: color('--border') } } } },
       }));
     });
     return wrapper;

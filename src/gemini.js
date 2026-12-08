@@ -14,7 +14,7 @@ async function generate(contents, responseSchema) {
       const response = await client.models.generateContent({
         model: modelName(), contents,
         config: {
-          systemInstruction: instruction, maxOutputTokens: responseSchema ? 3000 : 900,
+          systemInstruction: instruction, maxOutputTokens: responseSchema ? 1500 : 900,
           abortSignal: AbortSignal.timeout(responseSchema ? 12000 : 7000),
           ...(responseSchema ? { responseMimeType: 'application/json', responseSchema } : {}),
         },
