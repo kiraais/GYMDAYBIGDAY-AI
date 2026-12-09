@@ -40,10 +40,6 @@ export function field(label, name, options = {}) {
   return h('label', {}, h('span', { class: 'form-label d-block' }, label), control);
 }
 
-export function checkbox(label, name, checked = false) {
-  return h('label', { class: 'checkbox' }, h('input', { type: 'checkbox', name, checked }), h('span', {}, label));
-}
-
 export function form(handler, ...children) {
   const feedback = h('p', { role: 'status', class: 'error mb-0', hidden: true });
   const element = h('form', { class: 'stack' }, children, feedback);
@@ -130,5 +126,18 @@ export function exerciseSelect(catalog, selected) {
   return field('Exercise', 'exercise_id', {
     values: [['', 'Choose an exercise'], ...catalog.map(exercise => [exercise.id, exercise.name + (exercise.equipment === 'none' ? '' : ' / ' + equipmentLabel(exercise.equipment))])],
     value: selected ?? '', required: true,
+  });
+}
+
+export function createFitnessChart(canvas, title, labels, values, { type = 'bar', max } = {}) {
+  if (!window.Chart) return null;
+  const theme = getComputedStyle(document.documentElement);
+  const color = name => theme.getPropertyValue(name).trim();
+  return new window.Chart(canvas, {
+    type, data: { labels, datasets: [{ label: title, data: values, borderColor: color('--accent'),
+      backgroundColor: color('--chart-fill'), pointRadius: 3, borderRadius: 3 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: color('--muted'), maxTicksLimit: 6 } },
+        y: { min: type === 'bar' ? 0 : undefined, max, ticks: { color: color('--muted') }, grid: { color: color('--border') } } } },
   });
 }

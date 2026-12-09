@@ -1,4 +1,4 @@
-import { actions, button, dateTime, empty, field, form, grid, h, heading, localValue, numeric, panel, pill, stack, submit, today } from './ui.js';
+import { createFitnessChart, actions, button, dateTime, empty, field, form, grid, h, heading, localValue, numeric, panel, pill, stack, submit, today } from './ui.js';
 import { reportingBounds, summarize } from './analytics.js';
 
 function recordEditor(context, type, record, exit) {
@@ -66,22 +66,24 @@ export function progressPage(context) {
   function chart(title, labels, values, { type = 'bar', max, minPoints = 1, controls } = {}) {
     if (values.length < minPoints) return panel(h('h3', {}, title), controls, empty('There are insufficient records for this chart.'));
     const canvas = h('canvas', { role: 'img', 'aria-label': title });
-    const wrapper = panel(h('h3', {}, title), controls, h('div', { class: 'chart' }, canvas),
-      h('details', {}, h('summary', {}, 'View values'), h('ul', {}, labels.map((label, index) =>
-        h('li', {}, label + ': ' + values[index])))));
-    queueMicrotask(() => {
-      if (!canvas.isConnected || !window.Chart) return;
-      const theme = getComputedStyle(document.documentElement);
-      const color = name => theme.getPropertyValue(name).trim();
-      charts.push(new window.Chart(canvas, {
-        type, data: { labels, datasets: [{ label: title, data: values, borderColor: color('--accent'),
-          backgroundColor: color('--chart-fill'), pointRadius: 4, borderRadius: 3 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
-          scales: { x: { ticks: { color: color('--muted'), maxTicksLimit: 8 } },
-            y: { min: type === 'bar' ? 0 : undefined, max, ticks: { color: color('--muted') }, grid: { color: color('--border') } } } },
-      }));
+    const graph = h('div', { class: 'chart' }, canvas);
+    const valuesList = h('details', {}, h('summary', {}, 'View values'),
+      h('ul', {}, labels.map((label, index) => h('li', {}, label + ': ' + values[index]))));
+    const details = h('details', { class: 'progress-chart' }, h('summary', {}, title),
+      stack(controls, graph, valuesList));
+    let instance;
+    details.addEventListener('toggle', () => {
+      if (!details.open) return;
+      requestAnimationFrame(() => {
+        if (!details.open || !canvas.isConnected) return;
+        if (instance) instance.resize();
+        else {
+          instance = createFitnessChart(canvas, title, labels, values, { type, max });
+          if (instance) charts.push(instance);
+        }
+      });
     });
-    return wrapper;
+    return panel(details);
   }
 
   function draw() {

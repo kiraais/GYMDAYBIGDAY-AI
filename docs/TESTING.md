@@ -31,11 +31,11 @@ On live Supabase after migrating, register a fictional adult, verify email if co
 
 1. Complete the profile and verify required field and adult age validation. Save a preferred session of 1 hour and 30 minutes, then reopen the profile and confirm that both fields are restored. Confirm that totals below 5 minutes or above 2 hours are rejected.
 2. Browse the exercise library and apply name, muscle, and equipment filters.
-3. Generate a workout with Gemini disabled, review its source label, and schedule it. Change its date and confirm it appears on the new day.
+3. Generate a workout, review its guidance label, and schedule it. Change its date and confirm it appears on the new day.
 4. Complete a schedule through the session form. Submit the same create UUID twice and confirm only one parent and its expected sets exist. Try a second completion with a new UUID and confirm it fails.
 5. Edit set notes and targets. Submit an invalid catalog ID with a valid row and make sure the whole write rolls back. Check schedule cancellation and workout deletion on disposable records.
 6. Add a goal and multiple measurements. Check period filters and chart details. The view should omit measurements outside the selected dates.
-7. Enable Gemini using a fictional profile and run a recommendation and chat request. Confirm the assistant can clear its conversation. Remove the key in a test environment and confirm rule-based recommendations still work while chat reports unavailability.
+7. With Gemini configured on the server, use a fictional profile and submit a recommendation and chat request without a separate confirmation. Confirm the assistant can clear its conversation. Remove the key in a test environment and confirm rule-based recommendations still work while chat reports unavailability.
 8. Sign out and confirm the UI clears private data. Repeat the ownership tests with two users and repeat the complete journey on the deployed HTTPS service using desktop and mobile widths.
 
 ## Application-phase results
@@ -69,3 +69,14 @@ All eight local tests passed. A smoke check confirmed that the preview serves th
 - Implemented the athletic palette, equipment presets and catalog migration, and a three-card rotation from a pool of up to 36 eligible workouts.
 - All 10 local tests passed. A static catalog check found 63 unique additions covering all 58 selectable equipment IDs. A full-gym fixture produced at least 30 options, and the rotation test showed ten batches before reuse. The migration, signed-in browser flow, and live Gemini remain pending verification.
 - The attachment ended mid-sentence at Revision 04. Its remaining progress requirements are pending.
+
+## Targeted revision V2, 2026-12-08
+
+- All 10 local tests passed, including API rejection of a cross-account photo reference. Local dev served the app, logo and profile image module.
+- Edge with fictional Auth, fitness data, chat and Storage fixtures passed chat retry and session navigation, 375 px layout, overview totals, lazy Progress charts and sidebar resize, duration save, photo preview/upload/replacement/removal, sidebar identity, favicon and logout.
+- Live Storage migration, two-account Storage isolation, Auth and Gemini requests, and Render deployment were outside the fixture run and remain unverified.
+
+## Targeted revision V3
+
+- Removed the developer credit from the application shell. Recommendation generation, reroll, and chat now request AI guidance on submission.
+- Local tests verified automatic provider calls without flags, quota fallback, a generic chat error and a successful retry with stubbed services. Live AI and deployment were outside this run.

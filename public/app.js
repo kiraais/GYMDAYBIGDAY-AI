@@ -1,12 +1,55 @@
 import { h, button, actions, equipmentPicker, empty, field, form, grid, heading, numeric, panel, submit } from './ui.js';
-import { catalogPage, recommendationPage, assistantPage, overviewPage } from './pages.js';
+import { catalogPage, recommendationPage, assistantPanel, overviewPage } from './pages.js';
 import { workoutPage } from './workouts.js';
+import { avatar, pictureEditor } from './avatar.js';
 import { progressPage } from './progress.js';
 
 const view = document.querySelector('#view');
 const navigation = document.querySelector('#navigation');
 const logout = document.querySelector('#logout');
 const notice = document.querySelector('#notice');
+const identity = document.querySelector('#account-identity');
+const assistant = document.querySelector('#assistant-panel');
+const assistantToggle = document.querySelector('#assistant-toggle');
+const shell = document.querySelector('#shell');
+let avatarUrl;
+let avatarEditor;
+let identityRevision = 0;
+
+function toggleAssistant(open, focus = true) {
+  assistant.hidden = !open;
+  assistantToggle.setAttribute('aria-expanded', String(open));
+  shell.classList.toggle('with-assistant', open);
+  if (focus) (open ? assistant.querySelector('textarea') : assistantToggle)?.focus();
+}
+assistantToggle.addEventListener('click', () => toggleAssistant(assistant.hidden));
+assistant.addEventListener('keydown', event => {
+  if (event.key === 'Escape') toggleAssistant(false);
+});
+
+async function renderIdentity() {
+  const ticket = ++identityRevision;
+  if (avatarUrl) URL.revokeObjectURL(avatarUrl);
+  avatarUrl = undefined;
+  const name = account?.display_name;
+  identity.hidden = !name;
+  identity.replaceChildren();
+  if (!name) return;
+  const draw = () => identity.replaceChildren(avatar(name, avatarUrl), h('span', {}, name));
+  draw();
+  if (!account.avatar_path) return;
+  let data;
+  try {
+    ({ data } = await client.storage.from('profile-pictures').download(account.avatar_path));
+  } catch {
+    return;
+  }
+  if (ticket !== identityRevision || !data) return;
+  avatarUrl = URL.createObjectURL(data);
+  draw();
+  avatarEditor?.setCurrentUrl(avatarUrl);
+}
+
 let client;
 let session;
 let account;
@@ -109,26 +152,61 @@ function changeMode(value) {
   view.replaceChildren(authForm());
 }
 
+function preferredDuration(savedMinutes = 0) {
+  const hours = field('Hours', 'session_hours', { type: 'number', value: Math.floor(savedMinutes / 60), min: 0, max: 2, step: 1, required: true });
+  const minutes = field('Minutes', 'session_minutes', { type: 'number', value: savedMinutes % 60, min: 0, max: 59, step: 1, required: true });
+  const hourInput = hours.querySelector('input');
+  const minuteInput = minutes.querySelector('input');
+  const total = () => hourInput.validity.valid && minuteInput.validity.valid
+    ? hourInput.valueAsNumber * 60 + minuteInput.valueAsNumber : null;
+  const output = h('output', { id: 'session-duration-total', class: 'd-block mt-2', 'aria-live': 'polite' });
+  const update = () => {
+    const value = total();
+    const valid = value !== null && value >= 5 && value <= 120;
+    output.textContent = value === null ? 'Enter whole hours and minutes.' : 'Total duration: ' + value + ' minutes';
+    output.classList.toggle('error', !valid);
+  };
+  const node = h('fieldset', { 'aria-describedby': 'session-duration-help session-duration-total', oninput: update },
+    h('legend', { class: 'fs-6' }, 'Preferred session duration'), grid(hours, minutes), output,
+    h('p', { id: 'session-duration-help', class: 'muted mb-0' }, 'Choose a total between 5 minutes and 2 hours.'));
+  update();
+  return { node, total };
+}
+
 function profilePage() {
   const current = account ?? {};
   const preferences = current.workout_preferences ?? {};
+  const picture = pictureEditor(current.display_name, current.avatar_path, avatarUrl);
+  avatarEditor = picture;
+  const duration = preferredDuration(preferences.minutes);
   return h('div', { class: 'stack' },
     heading(current.display_name ? 'Fitness profile' : 'Set up your fitness profile',
       'Choose the objective, equipment, and schedule that fit your training.'),
     panel(form(async fields => {
-      const minutes = numeric(fields, 'session_hours') * 60 + numeric(fields, 'session_minutes');
-      if (!Number.isInteger(minutes) || minutes < 5 || minutes > 120) {
+      const minutes = duration.total();
+      if (minutes === null || minutes < 5 || minutes > 120) {
         throw new Error('Choose a preferred session between 5 minutes and 2 hours.');
       }
+      const userId = session.user.id;
+      const storage = client.storage.from('profile-pictures');
+      const path = await picture.save(storage, userId);
+      if (session?.user.id !== userId) return;
       account = await request('/profile', 'PUT', {
+        ...(path !== undefined ? { avatar_path: path } : {}),
         display_name: fields.get('display_name'), age_years: numeric(fields, 'age_years'),
         height_cm: numeric(fields, 'height_cm'), weight_kg: numeric(fields, 'weight_kg'),
         experience_level: fields.get('experience_level'),
         workout_preferences: { objective: fields.get('objective'), equipment: fields.getAll('equipment'),
           frequency: numeric(fields, 'frequency'), minutes },
       });
-      await open('overview', true, 'Profile saved.');
-    }, grid(
+      let message = 'Profile saved.';
+      if (path !== undefined && current.avatar_path && path !== current.avatar_path) {
+        const { error } = await storage.remove([current.avatar_path]);
+        if (error) message = 'Profile saved. The previous private picture could not be deleted from storage.';
+      }
+      void renderIdentity();
+      await open('overview', true, message);
+    }, picture.node, grid(
       field('Display name', 'display_name', { value: current.display_name, required: true, maxlength: 80 }),
       field('Age (18+)', 'age_years', { type: 'number', value: current.age_years, min: 18, max: 120, required: true }),
       field('Height (cm)', 'height_cm', { type: 'number', value: current.height_cm, min: 30, max: 300, step: '.01', required: true }),
@@ -136,14 +214,7 @@ function profilePage() {
       field('Experience', 'experience_level', { values: [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']], value: current.experience_level }),
       field('Fitness objective', 'objective', { values: ['General Fitness', 'Weight Management', 'Muscle Building', 'Strength Improvement', 'Endurance Improvement'], value: preferences.objective }),
       field('Workouts per week', 'frequency', { type: 'number', value: preferences.frequency, min: 1, max: 7, required: true }),
-    ), h('fieldset', { 'aria-describedby': 'session-duration-help' },
-      h('legend', { class: 'fs-6' }, 'Preferred session duration'),
-      grid(
-        field('Hours', 'session_hours', { type: 'number', value: Math.floor((preferences.minutes ?? 0) / 60), min: 0, max: 2, required: true }),
-        field('Minutes', 'session_minutes', { type: 'number', value: (preferences.minutes ?? 0) % 60, min: 0, max: 59, required: true }),
-      ),
-      h('p', { id: 'session-duration-help', class: 'muted mb-0 mt-2' }, 'Choose a total between 5 minutes and 2 hours.'),
-    ), equipmentPicker(preferences.equipment),
+    ), duration.node, equipmentPicker(preferences.equipment),
     actions(submit('Save profile')))));
 }
 
@@ -158,11 +229,13 @@ const pages = {
   overview: overviewPage, recommendations: recommendationPage, catalog: catalogPage,
   schedule: context => workoutPage(context, 'schedule'),
   workouts: context => workoutPage(context, 'session'),
-  progress: progressPage, assistant: assistantPage, profile: profilePage,
+  progress: progressPage, profile: profilePage,
 };
 
 async function open(name = route, reload = false, message = '') {
   if (!session || recovery) return;
+  avatarEditor?.dispose();
+  avatarEditor = undefined;
   route = completeProfile() ? name : 'profile';
   const version = ++revision;
   memory.cleanup?.();
@@ -201,6 +274,11 @@ async function onSession(event, next) {
   if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return;
   if (event === 'PASSWORD_RECOVERY') {
     recovery = true;
+    assistantToggle.hidden = true;
+    toggleAssistant(false, false);
+    assistant.replaceChildren();
+    account = null;
+    void renderIdentity();
     navigation.hidden = true;
     logout.hidden = false;
     changeMode('reset');
@@ -211,6 +289,12 @@ async function onSession(event, next) {
   const version = ++revision;
   renderedUser = session?.user.id;
   account = null;
+  avatarEditor?.dispose();
+  avatarEditor = undefined;
+  void renderIdentity();
+  toggleAssistant(false, false);
+  assistant.replaceChildren();
+  assistantToggle.hidden = true;
   workspace = null;
   memory.cleanup?.();
   for (const key of Object.keys(memory)) delete memory[key];
@@ -233,6 +317,9 @@ async function onSession(event, next) {
       const value = await request('/profile');
       if (version !== revision || !session || recovery) return;
       account = value;
+      void renderIdentity();
+      assistant.append(assistantPanel({ request, close: () => toggleAssistant(false) }));
+      assistantToggle.hidden = false;
       await open('overview');
     } catch (error) {
       if (version === revision) view.replaceChildren(panel(empty(error.message), actions(button('Retry', loadProfile))));

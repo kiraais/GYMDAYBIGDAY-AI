@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Plan workouts, track progress, and find personalized fitness guidance.">
   <title>GYMDAYBIGDAY AI</title>
+  <link rel="icon" href="/silverback.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/vendor/bootstrap.css">
   <link rel="stylesheet" href="/styles.css">
   <script src="/vendor/supabase.js" defer></script>
@@ -15,7 +16,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <div id="shell" class="shell">
     <aside class="rail" aria-label="Primary navigation">
-      <div class="brand"><span class="brand-mark" aria-hidden="true">G</span><span>GYMDAY<br>BIGDAY <em>AI</em></span></div>
+      <div class="brand"><img class="brand-mark" src="/silverback.svg" alt="" width="44" height="44"><span>GYMDAY<br>BIGDAY <em>AI</em></span></div>
       <nav id="navigation" hidden>
         <button type="button" data-page="overview">Overview</button>
         <button type="button" data-page="recommendations">Recommendations</button>
@@ -23,18 +24,19 @@
         <button type="button" data-page="schedule">Schedule</button>
         <button type="button" data-page="workouts">Workout log</button>
         <button type="button" data-page="progress">Progress</button>
-        <button type="button" data-page="assistant">Fitness assistant</button>
         <button type="button" data-page="profile">Profile</button>
       </nav>
       <div class="rail-footer">
-        <span>Rodriguez &amp; Sarol</span>
+        <div id="account-identity" class="account-identity" hidden></div>
         <button id="logout" type="button" class="btn btn-outline-light btn-sm" hidden>Sign out</button>
       </div>
     </aside>
     <main id="main" tabindex="-1">
+      <div class="assistant-toolbar"><button id="assistant-toggle" type="button" class="btn btn-outline-light" aria-controls="assistant-panel" aria-expanded="false" hidden>Fitness assistant</button></div>
       <div id="notice" role="status" aria-live="polite" hidden></div>
       <section id="view" aria-label="Current view"><p class="muted">Loading application…</p></section>
     </main>
+    <aside id="assistant-panel" class="assistant-panel" aria-labelledby="assistant-heading" hidden></aside>
   </div>
 </body>
 </html>

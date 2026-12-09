@@ -29,7 +29,7 @@ export async function authenticate(req, res, next) {
 
 const aiLimit = rateLimit({
   windowMs: 60000, limit: 6, keyGenerator: req => req.userId, standardHeaders: 'draft-8', legacyHeaders: false,
-  message: { error: 'Too many AI requests. Try again in a minute.' },
+  message: { error: 'Too many requests. Try again in a minute.' },
 });
 const weekAgo = () => new Date(Date.now() - 7 * 86400000).toISOString();
 export const api = Router();
@@ -38,6 +38,15 @@ api.use(authenticate);
 api.get('/profile', async (req, res) => res.json(await getProfile(req.db, req.userId)));
 api.put('/profile', async (req, res) => {
   const value = profile(req.body ?? {});
+  if (Object.hasOwn(req.body ?? {}, 'avatar_path')) {
+    const path = req.body.avatar_path;
+    if (path !== null) {
+      const [owner, filename, ...rest] = typeof path === 'string' ? path.split('/') : [];
+      requireInput(owner === req.userId && !rest.length && filename?.endsWith('.webp'), 'Invalid profile picture reference.');
+      uuid(filename.slice(0, -5));
+    }
+    value.avatar_path = path;
+  }
   res.json(await result(req.db.from('profiles').upsert({ ...value, user_id: req.userId }).select().single()));
 });
 api.get('/fitness', async (req, res) => {
@@ -116,18 +125,16 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
 
     const version = VERSION + '+' + modelName();
     const cached = new Map();
-    if (req.body?.ai === true) {
-      for (const record of savedBatches) {
-        if (record.content?.pool_key !== poolKey || record.generator_version !== version) continue;
-        for (const option of record.content.options) {
-          const guidance = option.source === 'ai' && validateEnhancement({ explanation: option.explanation, recovery: option.recovery });
-          if (guidance) cached.set(workoutSignature(option), guidance);
-        }
+    for (const record of savedBatches) {
+      if (record.content?.pool_key !== poolKey || record.generator_version !== version) continue;
+      for (const option of record.content.options) {
+        const guidance = option.source === 'ai' && validateEnhancement({ explanation: option.explanation, recovery: option.recovery });
+        if (guidance) cached.set(workoutSignature(option), guidance);
       }
-      const missing = batch.options.filter(plan => !cached.has(workoutSignature(plan)));
-      const enhanced = missing.length && await enhance(missing, true);
-      if (enhanced) missing.forEach((plan, index) => cached.set(workoutSignature(plan), enhanced[index]));
     }
+    const missing = batch.options.filter(plan => !cached.has(workoutSignature(plan)));
+    const enhanced = missing.length && await enhance(missing);
+    if (enhanced) missing.forEach((plan, index) => cached.set(workoutSignature(plan), enhanced[index]));
     const options = batch.options.map(plan => {
       const guidance = cached.get(workoutSignature(plan));
       return guidance ? { ...plan, ...guidance, source: 'ai' } : { ...plan, source: 'rule_based' };
@@ -144,8 +151,7 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
   }
 });
 api.post('/chat', aiLimit, async (req, res) => {
-  const { messages, consent } = req.body ?? {};
-  requireInput(consent === true, 'Enable Gemini for this conversation to continue.');
+  const { messages } = req.body ?? {};
   requireInput(Array.isArray(messages) && messages.length > 0 && messages.length <= 9, 'Invalid conversation history.');
   const history = messages.map((message, index) => {
     const role = index % 2 === 0 ? 'user' : 'model';
@@ -154,9 +160,17 @@ api.post('/chat', aiLimit, async (req, res) => {
   });
   requireInput(history.at(-1).role === 'user', 'Enter a message to continue.');
   if (!process.env.GEMINI_API_KEY) throw new InputError('The fitness assistant is unavailable. Try again later.', 503);
-  const [workouts, catalog] = await Promise.all([getSessions(req.db, weekAgo()), getCatalog(req.db)]);
+  const [workouts, catalog, account] = await Promise.all([
+    getSessions(req.db, weekAgo()), getCatalog(req.db), getProfile(req.db, req.userId),
+  ]);
+  const preferences = account?.workout_preferences;
+  const context = account && {
+    experience: account.experience_level,
+    objective: preferences?.objective,
+    sessionMinutes: preferences?.minutes,
+  };
   try {
-    res.json({ reply: await chat(history, trainingSummary(workouts, catalog)) });
+    res.json({ reply: await chat(history, trainingSummary(workouts, catalog), context) });
   } catch {
     throw new InputError('The fitness assistant is unavailable. Try again later.', 503);
   }

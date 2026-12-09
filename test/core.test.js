@@ -106,21 +106,20 @@ test('recent weighted sets influence ordering and summary', () => {
   assert.equal(recommendOptions(user, [sampleSession], catalog, now)[0].exercises[0].exercise_id, ids[1]);
 });
 
-test('Gemini enhancements validate structure and fall back on failures or no consent', async () => {
+test('Gemini enhancements validate structure and fall back on malformed responses and quota failures', async () => {
   const plans = recommendOptions(user, [], catalog, now);
   const validBatch = plans.map(() => ({ explanation: "General workout reasoning.", recovery: "Rest when needed." }));
   const valid = { explanation: 'General workout reasoning.', recovery: 'Rest when needed.' };
   assert.equal(validateEnhancement({ ...valid, exercises: [] }), null);
   assert.equal(validateEnhancement({ ...valid, recovery: '<p>HTML</p>' }), null);
-  assert.deepEqual(await enhance(plans, true, async prompt => {
+  assert.deepEqual(await enhance(plans, async prompt => {
     assert.ok(!prompt.includes(user.display_name));
     assert.ok(!prompt.includes(ids[0]));
     return JSON.stringify(validBatch);
   }), validBatch);
-  assert.equal(await enhance(plans, true, async () => JSON.stringify([valid])), null);
-  assert.equal(await enhance(plans, true, async () => 'malformed'), null);
-  assert.equal(await enhance(plans, true, async () => { throw new Error('quota'); }), null);
-  assert.equal(await enhance(plans, false, () => assert.fail('Consent was declined')), null);
+  assert.equal(await enhance(plans, async () => JSON.stringify([valid])), null);
+  assert.equal(await enhance(plans, async () => 'malformed'), null);
+  assert.equal(await enhance(plans, async () => { throw new Error('quota'); }), null);
   assert.equal(sanitizeChat('hello me@example.test eyJtest.test.test'), 'hello [email removed] [token removed]');
 });
 

@@ -66,6 +66,96 @@ test('verified user token is forwarded to Supabase, while invalid tokens are rej
     const good = await fetch(route, { headers: { Authorization: 'Bearer fixture-good' } });
     assert.equal(good.status, 200);
     assert.equal((await good.json()).user_id, userId);
+
+    const forbidden = await fetch(route, {
+      method: 'PUT', headers: { Authorization: 'Bearer fixture-good', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        display_name: 'Fictional tester', age_years: 25, height_cm: 170, weight_kg: 65,
+        experience_level: 'beginner', workout_preferences: { objective: 'General Fitness', minutes: 73, frequency: 3, equipment: [] },
+        avatar_path: '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000003.webp',
+      }),
+    });
+    assert.equal(forbidden.status, 400);
+    assert.match((await forbidden.json()).error, /Invalid profile picture reference/);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    globalThis.fetch = originalFetch;
+    for (const [key, value] of Object.entries(restore)) {
+      if (value == null) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test('AI submissions need no provider flags and fall back when the provider is rate limited', async () => {
+  const config = {
+    SUPABASE_URL: 'https://fictional-project.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture', GEMINI_API_KEY: 'fixture-key',
+    GEMINI_MODEL: 'gemini-2.5-flash-lite',
+  };
+  const restore = Object.fromEntries(Object.keys(config).map(key => [key, process.env[key]]));
+  Object.assign(process.env, config);
+  const originalFetch = globalThis.fetch;
+  const userId = '00000000-0000-4000-8000-000000000001';
+  const profile = {
+    user_id: userId, display_name: 'Fixture', age_years: 25, height_cm: 170, weight_kg: 65,
+    experience_level: 'beginner', workout_preferences: { objective: 'General Fitness', minutes: 30, frequency: 3, equipment: [] },
+  };
+  const catalog = ['chest', 'core', 'glutes', 'quadriceps'].map(group => ({
+    id: group, name: group, slug: group, equipment: 'none', difficulty: 'beginner',
+    exercise_muscle_groups: [{ is_primary: true, muscle_groups: { slug: group, name: group } }],
+  }));
+  const batches = [];
+  let aiCalls = 0;
+  globalThis.fetch = async (input, options) => {
+    const url = new URL(typeof input === 'string' ? input : input.url ?? input);
+    if (url.hostname === 'generativelanguage.googleapis.com') {
+      assert.match(url.pathname, /gemini-2\.5-flash-lite:generateContent$/);
+      aiCalls += 1;
+      if (aiCalls === 4) return Response.json({ candidates: [{ content: { parts: [{ text: 'Start with an easy walk.' }] } }] });
+      return Response.json({ error: { code: 429, message: 'Private fixture error' } }, { status: 429 });
+    }
+    if (url.origin !== config.SUPABASE_URL) {
+      assert.equal(url.hostname, '127.0.0.1');
+      return originalFetch(input, options);
+    }
+    if (url.pathname === '/auth/v1/user') return Response.json({ id: userId, aud: 'authenticated' });
+    if (url.pathname === '/rest/v1/profiles') return Response.json([profile]);
+    if (url.pathname === '/rest/v1/exercises') return Response.json(catalog);
+    if (url.pathname === '/rest/v1/workout_sessions') return Response.json([]);
+    assert.equal(url.pathname, '/rest/v1/ai_recommendations');
+    if (options.method === 'POST') {
+      const record = JSON.parse(options.body);
+      batches.unshift(record);
+      return Response.json([record]);
+    }
+    const id = url.searchParams.get('id');
+    return Response.json(id ? batches.filter(record => 'eq.' + record.id === id) : batches);
+  };
+  const server = createApp().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const base = 'http://127.0.0.1:' + server.address().port + '/api';
+    const submit = (path, method, body) => fetch(base + path, {
+      method, body: JSON.stringify(body), headers: { Authorization: 'Bearer fixture', 'Content-Type': 'application/json' },
+    });
+    let previousBatch = null;
+    for (let number = 2; number <= 3; number += 1) {
+      const id = '00000000-0000-4000-8000-00000000000' + number;
+      const response = await submit('/recommendations/' + id, 'PUT', { previousBatch });
+      const body = await response.json();
+      assert.equal(response.status, 200, body.error);
+      assert.equal(body.source, 'rule_based');
+      assert.equal(body.content.options.length, 3);
+      previousBatch = id;
+    }
+    const chat = await submit('/chat', 'POST', { messages: [{ role: 'user', text: 'What is a good warm-up?' }] });
+    assert.equal(chat.status, 503);
+    assert.deepEqual(await chat.json(), { error: 'The fitness assistant is unavailable. Try again later.' });
+    const retry = await submit('/chat', 'POST', { messages: [{ role: 'user', text: 'What is a good warm-up?' }] });
+    assert.equal(retry.status, 200);
+    assert.deepEqual(await retry.json(), { reply: 'Start with an easy walk.' });
+    assert.equal(aiCalls, 4);
   } finally {
     await new Promise(resolve => server.close(resolve));
     globalThis.fetch = originalFetch;

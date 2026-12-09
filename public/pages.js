@@ -1,5 +1,6 @@
+import { createFitnessChart } from './ui.js';
 import { equipmentLabel, equipmentNames, requiredEquipment } from './equipment.js';
-import { actions, button, checkbox, dateTime, empty, field, form, grid, h, heading, panel, pill, stack, submit, today } from './ui.js';
+import { actions, button, dateTime, empty, field, form, grid, h, heading, panel, pill, stack, submit, today } from './ui.js';
 import { summarize, reportingBounds } from './analytics.js';
 
 const musclesOf = exercise => exercise.exercise_muscle_groups.map(item => item.muscle_groups?.name).filter(Boolean);
@@ -81,74 +82,99 @@ export function recommendationPage(context) {
   const options = latest ? (latest.content?.options ?? [latest.content]).slice(0, 3) : [];
   const id = context.memory.pendingRecommendation ??= crypto.randomUUID();
   return stack(heading('Workout recommendations', 'Explore three personalized workout options at a time.'),
-    panel(form(async fields => {
+    panel(form(async () => {
       const record = await context.request('/recommendations/' + id, 'PUT', {
-        ai: fields.has('ai'), previousBatch: latest?.id ?? null,
+        previousBatch: latest?.id ?? null,
       });
       delete context.memory.pendingRecommendation;
       if (record.noAlternatives) {
         context.notify('No different workouts fit your current profile and session length.');
         return;
       }
-      context.memory.recommendationAI = fields.has('ai');
-      const fallback = fields.has('ai') && record.source !== 'ai';
-      await context.refresh(fallback ? 'Gemini guidance was unavailable. Your workout options use rule-based guidance.' : 'Workout options updated.');
-    }, checkbox('Use Gemini for explanations and recovery guidance.', 'ai', context.memory.recommendationAI),
-    actions(submit(latest ? 'Reroll recommendations' : 'Generate recommendations')))),
+      await context.refresh('Workout options updated.');
+    }, actions(submit(latest ? 'Reroll recommendations' : 'Generate recommendations')))),
     options.length ? stack(
       options.length < 3 && empty('Fewer than three different workouts fit your current profile and session length.'),
       grid(options.map(plan => recommendationCard(context, latest, plan))),
     ) : empty('No recommendations generated yet.'));
 }
 
-export function assistantPage(context) {
-  const conversation = context.memory.conversation ??= [];
+export function assistantPanel({ request, close }) {
+  const conversation = [];
   const log = h('div', { class: 'chat-log stack', role: 'log', 'aria-label': 'Conversation' });
+  const messageField = field('Message', 'message', { multiline: true, required: true, maxlength: 1000 });
+  const send = submit('Send message');
   const render = () => {
     log.replaceChildren(...(conversation.length ? conversation.map(message => h('article', { class: 'message ' + message.role },
-      h('strong', {}, message.role === 'user' ? 'You' : 'Fitness assistant'), h('div', {}, message.text))) :
+      h('strong', {}, message.role === 'user' ? 'You' : 'GYMDAYBIGDAY AI'), h('div', {}, message.text))) :
       [empty('Ask about training, exercise alternatives, or recovery.')]));
     log.scrollTop = log.scrollHeight;
   };
   render();
-  return stack(heading('Fitness assistant', 'Get general fitness guidance and recovery suggestions.'),
-    panel(h('p', { class: 'muted mb-0' },
-      'AI guidance does not replace professional medical advice or individualized guidance from qualified fitness professionals. Keep personal information and credentials out of chat.'),
-    log, form(async (fields, element) => {
-      const message = { role: 'user', text: fields.get('message').trim() };
-      if (!message.text) throw new Error('Enter a message.');
-      const pending = h('p', { class: 'message user' }, 'You: ' + message.text);
-      log.append(pending);
-      log.scrollTop = log.scrollHeight;
-      try {
-        const { reply } = await context.request('/chat', 'POST', {
-          messages: [...conversation.slice(-8), message], consent: fields.has('consent'),
-        });
-        conversation.push(message, { role: 'model', text: reply });
-        element.elements.message.value = '';
-      } finally {
-        render();
-      }
-    }, checkbox('Allow Gemini to process this conversation and a summary of my recent training.', 'consent'),
-    field('Message', 'message', { multiline: true, required: true, maxlength: 1000 }),
-    actions(submit('Send message'), button('Clear conversation', () => {
-      conversation.length = 0;
+  const composer = form(async (fields, element) => {
+    const message = { role: 'user', text: fields.get('message').trim() };
+    if (!message.text) throw new Error('Enter a message.');
+    log.append(h('p', { class: 'message user' }, 'You: ' + message.text));
+    log.scrollTop = log.scrollHeight;
+    send.textContent = 'Sending?';
+    try {
+      const { reply } = await request('/chat', 'POST', {
+        messages: [...conversation.slice(-8), message],
+      });
+      conversation.push(message, { role: 'model', text: reply });
+      element.elements.message.value = '';
+      send.textContent = 'Send message';
+    } catch (error) {
+      send.textContent = 'Retry';
+      throw error;
+    } finally {
       render();
-    })))));
+    }
+  }, messageField, actions(send, button('Clear conversation', () => {
+    conversation.length = 0;
+    composer.reset();
+    composer.querySelector('.error')?.setAttribute('hidden', '');
+    send.textContent = 'Send message';
+    render();
+  })));
+  return h('div', { class: 'assistant-content' },
+    actions(h('img', { src: '/silverback.svg', alt: '', class: 'assistant-symbol', width: 32, height: 32 }),
+      h('h2', { id: 'assistant-heading', class: 'mb-0' }, 'Fitness assistant'), button('Close', close)),
+    h('p', { class: 'muted mb-0' }, 'Your question and relevant fitness preferences help tailor the reply. Keep personal information out of chat.'),
+    log, composer);
+}
+
+function overviewStat(title, total, report, type, values, memory, maximum) {
+  const canvas = h('canvas', { role: 'img', 'aria-label': title + ' by day' });
+  const daily = [...report.daily];
+  if (report.sessions.length) {
+    queueMicrotask(() => {
+      if (!canvas.isConnected) return;
+      const chart = createFitnessChart(canvas, title, daily.map(([day]) => day), daily.map(([, day]) => values(day)), { type, max: maximum });
+      if (chart) memory.overviewCharts.push(chart);
+    });
+  }
+  return panel(h('h2', {}, title), h('div', { class: 'stat' }, total),
+    report.sessions.length ? h('div', { class: 'chart chart-compact' }, canvas) : empty('No workouts in this period.'));
 }
 
 export function overviewPage(context) {
   const bounds = reportingBounds('30');
   const report = summarize(context.data, bounds);
+  context.memory.overviewCharts = [];
+  context.memory.cleanup = () => {
+    for (const chart of context.memory.overviewCharts.splice(0)) chart.destroy();
+  };
   const next = context.data.schedules.find(plan => plan.scheduled_date >= today() && !plan.workout_sessions?.length);
   return stack(h('section', { class: 'hero' }, heading('Hello, ' + context.account.display_name,
     'Your training activity for the past 30 days.'), actions(
     button('Log workout', () => context.open('workouts'), 'accent'),
     button('Get a recommendation', () => context.open('recommendations')))),
   grid(
-    panel(h('h2', {}, 'Workouts completed'), h('div', { class: 'stat' }, report.sessions.length)),
-    panel(h('h2', {}, 'Training time'), h('div', { class: 'stat' }, report.minutes + ' min')),
-    panel(h('h2', {}, 'Active training days'), h('div', { class: 'stat' }, report.activeDays)),
+    overviewStat('Completed workouts', report.sessions.length, report, 'bar', day => day.sessions, context.memory),
+    overviewStat('Training time', Math.floor(report.minutes / 60) + ' h ' + report.minutes % 60 + ' min',
+      report, 'line', day => Math.round(day.minutes * 10) / 10, context.memory),
+    overviewStat('Active training days', report.activeDays, report, 'bar', day => day.sessions > 0 ? 1 : 0, context.memory, 1),
   ),
   grid(panel(h('h2', {}, 'Next planned workout'), next
     ? h('p', {}, next.title + ' · ' + next.scheduled_date) : empty('No upcoming workouts.'),

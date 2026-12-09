@@ -37,8 +37,7 @@ export function validateEnhancement(value) {
     ? { explanation: explanation.trim(), recovery: recovery.trim() } : null;
 }
 
-export async function enhance(plans, consent, generateResponse = generate) {
-  if (!consent) return null;
+export async function enhance(plans, generateResponse = generate) {
   try {
     const context = plans.map(plan => ({
       title: plan.title,
@@ -72,10 +71,11 @@ export function sanitizeChat(value) {
     .replace(/\b(?:sb_secret_|AIza)[A-Za-z0-9_-]{15,}\b/g, '[key removed]');
 }
 
-export async function chat(messages, summary) {
-  const prompt = 'Answer the final user message in this conversation. This training summary is optional context. ' +
+export async function chat(messages, summary, preferences) {
+  const prompt = 'Answer the final user message in this conversation. Stay on fitness, exercise, equipment, ' +
+    'general fitness nutrition, recovery, and training progress. Politely redirect unrelated questions. Optional context: ' +
     JSON.stringify({ recentMuscles: [...summary.recent.keys()], weeklySessions: summary.sessions,
-      weightedSets: summary.loadedSets });
+      weightedSets: summary.loadedSets, preferences });
   const contents = messages.map(message => ({
     role: message.role, parts: [{ text: sanitizeChat(message.text) }],
   }));

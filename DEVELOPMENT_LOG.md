@@ -47,3 +47,13 @@
 - Implemented the athletic palette, equipment presets and catalog migration, and a three-card rotation from a pool of up to 36 eligible workouts.
 - All 10 local tests passed. A static catalog check found 63 unique additions covering all 58 selectable equipment IDs. A full-gym fixture produced at least 30 options, and the rotation test showed ten batches before reuse. The migration, signed-in browser flow, and live Gemini remain pending verification.
 - The attachment ended mid-sentence at Revision 04. Its remaining progress requirements are pending.
+
+## Targeted revision V2, 2026-12-08
+
+- Added a persistent assistant drawer, editable duration totals, private photo support and account identity, compact overview charts, collapsible Progress sizing, and the Silverback SVG.
+- Passed 10 local tests and an Edge fixture workflow for the changed screens. Added migration 07 for a private photo bucket and profile reference. Migration and signed-in live checks remain pending.
+
+## Targeted revision V3
+
+- Removed the developer credit from the application shell. Recommendation generation, reroll, and chat now request AI guidance on submission.
+- Local tests verified automatic provider calls without flags, quota fallback, a generic chat error and a successful retry with stubbed services. Live AI and deployment were outside this run.
