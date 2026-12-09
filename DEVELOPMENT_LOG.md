@@ -57,3 +57,8 @@
 
 - Removed the developer credit from the application shell. Recommendation generation, reroll, and chat now request AI guidance on submission.
 - Local tests verified automatic provider calls without flags, quota fallback, a generic chat error and a successful retry with stubbed services. Live AI and deployment were outside this run.
+
+## Workout exercise types, 2026-12-10
+
+- Added linked Exercise Type and Exercise dropdowns to workout logging and scheduling. The picker groups exercises by their existing primary muscle metadata and restores the type from the saved exercise ID.
+- A picker fixture covered all 69 seeded exercises across 10 types, saved selections, type changes, and missing muscle metadata. Syntax checks and all 11 `npm test` tests passed after installing locked dependencies and running outside the sandbox. Signed-in browser and deployed verification were outside this run.

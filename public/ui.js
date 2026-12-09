@@ -122,11 +122,43 @@ export function localValue(value = new Date()) {
 }
 export const today = () => localValue().slice(0, 10);
 
+const exerciseTypeNames = new Map([
+  ['adductors', 'Thighs'],
+  ['hamstrings', 'Thighs'],
+  ['quadriceps', 'Thighs'],
+  ['lower-back', 'Lower Back'],
+  ['upper-back', 'Upper Back'],
+]);
+
 export function exerciseSelect(catalog, selected) {
-  return field('Exercise', 'exercise_id', {
-    values: [['', 'Choose an exercise'], ...catalog.map(exercise => [exercise.id, exercise.name + (exercise.equipment === 'none' ? '' : ' / ' + equipmentLabel(exercise.equipment))])],
-    value: selected ?? '', required: true,
+  const groups = new Map();
+  let selectedType = '';
+  for (const exercise of catalog) {
+    const primary = exercise.exercise_muscle_groups?.find(item => item.is_primary)?.muscle_groups;
+    const type = exerciseTypeNames.get(primary?.slug) ?? primary?.name ?? 'Uncategorized';
+    if (!groups.has(type)) groups.set(type, []);
+    groups.get(type).push(exercise);
+    if (exercise.id === selected) selectedType = type;
+  }
+  const exerciseField = field('Exercise', 'exercise_id', { values: [], required: true });
+  const exerciseControl = exerciseField.querySelector('select');
+  const showExercises = (type, exerciseId = '') => {
+    const exercises = [...(groups.get(type) ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+    const prompt = type ? 'Choose an exercise' : 'Choose an exercise type first';
+    exerciseControl.replaceChildren(h('option', { value: '' }, prompt), ...exercises.map(exercise =>
+      h('option', { value: exercise.id }, exercise.name +
+        (exercise.equipment === 'none' ? '' : ' / ' + equipmentLabel(exercise.equipment)))));
+    exerciseControl.value = exerciseId;
+    exerciseControl.disabled = !type;
+  };
+  const types = [...groups.keys()].sort((a, b) => a.localeCompare(b));
+  const typeField = field('Exercise Type', null, {
+    values: [['', types.length ? 'Choose an exercise type' : 'No exercises available'], ...types],
+    value: selectedType, required: true,
+    onchange: event => showExercises(event.target.value),
   });
+  showExercises(selectedType, selectedType ? selected : '');
+  return [typeField, exerciseField];
 }
 
 export function createFitnessChart(canvas, title, labels, values, { type = 'bar', max } = {}) {

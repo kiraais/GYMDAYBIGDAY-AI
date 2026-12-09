@@ -6,7 +6,7 @@ const nameOf = (catalog, id) => catalog.find(exercise => exercise.id === id)?.na
 function setRow(catalog, kind, record, remove) {
   const schedule = kind === 'schedule';
   return h('fieldset', { class: 'set stack' }, h('legend', { class: 'fs-6' }, schedule ? 'Planned exercise' : 'Completed set'),
-    grid(exerciseSelect(catalog, record.exercise_id),
+    grid(...exerciseSelect(catalog, record.exercise_id),
       schedule
         ? field('Sets', 'target_sets', { type: 'number', min: 1, max: 20, value: record.target_sets ?? 1, required: true })
         : field('Load (kg)', 'weight_kg', { type: 'number', min: 0, max: 750, step: '.01', value: record.weight_kg }),

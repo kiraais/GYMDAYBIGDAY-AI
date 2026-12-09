@@ -80,3 +80,8 @@ All eight local tests passed. A smoke check confirmed that the preview serves th
 
 - Removed the developer credit from the application shell. Recommendation generation, reroll, and chat now request AI guidance on submission.
 - Local tests verified automatic provider calls without flags, quota fallback, a generic chat error and a successful retry with stubbed services. Live AI and deployment were outside this run.
+
+## Workout exercise types, 2026-12-10
+
+- A local picker fixture verified that all 69 seeded exercises appeared exactly once across 10 body-area types. It also verified saved selection restoration, filtering, clearing the choice when the type changes, and access to exercises without primary muscle metadata.
+- All 11 tests passed with `npm test` after installing locked dependencies and running outside the sandbox to allow Node test workers to start. JavaScript syntax checks passed for both edited files. Signed-in browser and deployed verification were outside this run.
