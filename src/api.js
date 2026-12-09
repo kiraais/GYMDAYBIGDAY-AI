@@ -38,15 +38,6 @@ api.use(authenticate);
 api.get('/profile', async (req, res) => res.json(await getProfile(req.db, req.userId)));
 api.put('/profile', async (req, res) => {
   const value = profile(req.body ?? {});
-  if (Object.hasOwn(req.body ?? {}, 'avatar_path')) {
-    const path = req.body.avatar_path;
-    if (path !== null) {
-      const [owner, filename, ...rest] = typeof path === 'string' ? path.split('/') : [];
-      requireInput(owner === req.userId && !rest.length && filename?.endsWith('.webp'), 'Invalid profile picture reference.');
-      uuid(filename.slice(0, -5));
-    }
-    value.avatar_path = path;
-  }
   res.json(await result(req.db.from('profiles').upsert({ ...value, user_id: req.userId }).select().single()));
 });
 api.get('/fitness', async (req, res) => {

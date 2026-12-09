@@ -54,6 +54,13 @@ test('verified user token is forwarded to Supabase, while invalid tokens are rej
     assert.equal(headers.get('apikey'), config.SUPABASE_PUBLISHABLE_KEY);
     if (url.pathname === '/auth/v1/user') return Response.json({ id: userId, aud: 'authenticated' });
     assert.equal(url.pathname, '/rest/v1/profiles');
+    if (options.method === 'POST') {
+      const profile = JSON.parse(options.body);
+      assert.equal(profile.user_id, userId);
+      assert.equal(profile.workout_preferences.minutes, 73);
+      assert.ok(!Object.hasOwn(profile, 'avatar_path'));
+      return Response.json(profile);
+    }
     assert.equal(url.searchParams.get('user_id'), 'eq.' + userId);
     return Response.json([{ user_id: userId, display_name: 'Fictional tester' }]);
   };
@@ -67,7 +74,7 @@ test('verified user token is forwarded to Supabase, while invalid tokens are rej
     assert.equal(good.status, 200);
     assert.equal((await good.json()).user_id, userId);
 
-    const forbidden = await fetch(route, {
+    const saved = await fetch(route, {
       method: 'PUT', headers: { Authorization: 'Bearer fixture-good', 'Content-Type': 'application/json' },
       body: JSON.stringify({
         display_name: 'Fictional tester', age_years: 25, height_cm: 170, weight_kg: 65,
@@ -75,8 +82,8 @@ test('verified user token is forwarded to Supabase, while invalid tokens are rej
         avatar_path: '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000003.webp',
       }),
     });
-    assert.equal(forbidden.status, 400);
-    assert.match((await forbidden.json()).error, /Invalid profile picture reference/);
+    assert.equal(saved.status, 200);
+    assert.equal((await saved.json()).workout_preferences.minutes, 73);
   } finally {
     await new Promise(resolve => server.close(resolve));
     globalThis.fetch = originalFetch;

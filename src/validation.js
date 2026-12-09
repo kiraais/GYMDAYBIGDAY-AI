@@ -74,11 +74,12 @@ export function workout(body, kind, id, editing) {
       const reps = number(item[schedule ? 'target_reps' : 'repetitions'], 'repetitions', 1, 1000, true, true);
       const seconds = number(item[schedule ? 'target_seconds' : 'duration_seconds'], 'duration', 1, 86400, true, true);
       requireInput(reps !== null || seconds !== null, 'Enter repetitions or duration for every exercise row.');
-      if (schedule) return { exercise_id, target_reps: reps, target_seconds: seconds,
+      const rest_seconds = number(item.rest_seconds, 'rest time', 0, 3600, true, true);
+      if (schedule) return { exercise_id, rest_seconds, target_reps: reps, target_seconds: seconds,
         target_sets: number(item.target_sets, 'sets', 1, 20, true) };
       const weight = number(item.weight_kg, 'load', 0, 750, false, true);
       requireInput(weight === null || /^\d+(\.\d{1,2})?$/.test(String(weight)), 'Use no more than two decimal places for load.');
-      return { exercise_id, repetitions: reps, duration_seconds: seconds, weight_kg: weight,
+      return { exercise_id, rest_seconds, repetitions: reps, duration_seconds: seconds, weight_kg: weight,
         notes: text(item.notes, 'set notes', 500, true) };
     }),
   };
@@ -90,11 +91,15 @@ export function workout(body, kind, id, editing) {
   return params;
 }
 export function goal(body) {
-  const status = choice(body.status, 'goal status', ['active', 'completed', 'cancelled']);
-  const progress = number(body.progress_percent, 'goal progress percentage', 0, 100);
+  const tracking_type = choice(body.tracking_type ?? 'manual', 'goal tracking type',
+    ['manual', 'workouts', 'training_minutes', 'measurements']);
+  const manual = tracking_type === 'manual';
+  const status = choice(body.status, 'goal status', manual ? ['active', 'completed', 'cancelled'] : ['active', 'cancelled']);
+  const progress = manual ? number(body.progress_percent, 'goal progress percentage', 0, 100) : 0;
   requireInput(status !== 'completed' || progress === 100, 'Completed goals require 100% progress.');
   return { title: text(body.title, 'goal title', 100), description: text(body.description, 'description', 500, true),
-    status, progress_percent: progress, target_date: body.target_date ? date(body.target_date) : null };
+    status, progress_percent: progress, target_date: body.target_date ? date(body.target_date) : null,
+    tracking_type, target_value: manual ? null : number(body.target_value, 'goal target', 1, 100000, true) };
 }
 export function measurement(body) {
   const metrics = {

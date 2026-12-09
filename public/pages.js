@@ -51,11 +51,11 @@ function recommendationCard(context, record, plan) {
       record.scheduled_date = today();
       record.workout_schedule_items = plan.exercises.map((exercise, index) => ({
         exercise_id: exercise.exercise_id, target_sets: exercise.sets, target_reps: exercise.reps,
-        target_seconds: exercise.seconds, position: index + 1,
+        target_seconds: exercise.seconds, rest_seconds: exercise.rest_seconds, position: index + 1,
       }));
     } else {
       record.workout_entries = plan.exercises.flatMap(exercise => Array.from({ length: exercise.sets }, () => ({
-        exercise_id: exercise.exercise_id, repetitions: exercise.reps, duration_seconds: exercise.seconds,
+        exercise_id: exercise.exercise_id, repetitions: exercise.reps, duration_seconds: exercise.seconds, rest_seconds: exercise.rest_seconds,
       }))).map((entry, index) => ({ ...entry, position: index + 1 }));
     }
     context.memory.workoutDraft = { kind, record };

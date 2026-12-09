@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { recommendOptions, selectWorkoutBatch, trainingSummary, workoutSignature } from '../src/recommendation.js';
 import { enhance, sanitizeChat, validateEnhancement } from '../src/gemini.js';
 import { goal, measurement, profile, workout } from '../src/validation.js';
-import { reportingBounds, summarize } from '../public/analytics.js';
+import { reportingBounds, summarize, trackedGoals } from '../public/analytics.js';
 
 const user = {
   display_name: 'Alex Example', age_years: 25, height_cm: 170, weight_kg: 67,
@@ -39,8 +39,10 @@ test('adult profile, record bounds, and workout payload validation', () => {
   assert.throws(() => goal({ title: 'Training', status: 'completed', progress_percent: 50 }), /100%/);
 
   const body = { title: 'Plan', scheduled_date: '2026-12-06',
-    items: [{ exercise_id: ids[0], target_sets: 2, target_reps: 10 }] };
+    items: [{ exercise_id: ids[0], target_sets: 2, target_reps: 10, rest_seconds: 60 }] };
   assert.equal(workout(body, 'schedule', ids[4], false).items[0].target_sets, 2);
+  assert.equal(workout(body, 'schedule', ids[4], false).items[0].rest_seconds, 60);
+  assert.throws(() => workout({ ...body, items: [{ ...body.items[0], rest_seconds: -1 }] }, 'schedule', ids[4], false), /rest time/);
   assert.throws(() => workout({ ...body, scheduled_date: '2026-02-30' }, 'schedule', ids[4], false), /valid date/);
   const session = { title: 'Set', started_at: sampleSession.started_at, completed_at: sampleSession.completed_at,
     items: [{ exercise_id: ids[0], duration_seconds: 20, weight_kg: 0 }] };
@@ -147,4 +149,18 @@ test('workout migration keeps atomic writes under RLS and guards duplicate compl
   assert.match(sql, /create unique index[\s\S]+where schedule_id is not null/i);
   assert.match(sql, /from public, anon, authenticated/i);
   assert.doesNotMatch(sql, /security definer/i);
+});
+
+test('automatic goals count only activity recorded after goal creation and preserve manual goals', () => {
+  const created_at = '2026-12-05T10:00:00.000Z';
+  const automatic = ['workouts', 'training_minutes', 'measurements'].map((tracking_type, index) => ({
+    created_at, tracking_type, target_value: [2, 30, 1][index], status: 'active',
+  }));
+  const manual = { status: 'active', progress_percent: 42 };
+  const data = { goals: [...automatic, manual], sessions: [sampleSession, {
+    ...sampleSession, completed_at: '2026-12-04T11:00:00.000Z',
+  }], progress: [{ measured_at: '2026-12-05T11:30:00.000Z' }, { measured_at: '2026-12-06T11:30:00.000Z' }] };
+  const goals = trackedGoals(data, now);
+  assert.deepEqual(goals.map(goal => goal.progress_percent), [50, 100, 100, 42]);
+  assert.deepEqual(goals.map(goal => goal.status), ['active', 'completed', 'completed', 'active']);
 });

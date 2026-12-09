@@ -22,6 +22,22 @@ export function reportingBounds(period, start, end, now = new Date()) {
   return { start: moveDay(midnight, 1 - days), end: moveDay(midnight, 1), label: 'Past ' + days + ' days' };
 }
 
+export function trackedGoals(data, now = Date.now()) {
+  return data.goals.map(goal => {
+    if (!goal.tracking_type || goal.tracking_type === 'manual' || goal.status === 'cancelled') return goal;
+    const started = Date.parse(goal.created_at);
+    const sinceStart = time => Date.parse(time) >= started && Date.parse(time) <= now;
+    const sessions = data.sessions.filter(session => sinceStart(session.completed_at));
+    const current = goal.tracking_type === 'workouts' ? sessions.length
+      : goal.tracking_type === 'training_minutes'
+        ? sessions.reduce((total, session) => total + (Date.parse(session.completed_at) - Date.parse(session.started_at)) / 60000, 0)
+        : data.progress.filter(record => sinceStart(record.measured_at)).length;
+    const complete = current >= goal.target_value;
+    return { ...goal, current_value: Math.floor(current), status: complete ? 'completed' : 'active',
+      progress_percent: Math.min(100, Math.floor(current / goal.target_value * 10000) / 100) };
+  });
+}
+
 export function summarize(data, bounds) {
   const within = time => {
     const value = Date.parse(time);
@@ -73,7 +89,8 @@ export function summarize(data, bounds) {
     for (const [key, value] of daily) calendar.set(key, value);
   }
 
+  const goals = trackedGoals(data);
   return { sessions, measurements, daily: calendar, muscles, performance,
     activeDays: daily.size, minutes: Math.round(totalMinutes),
-    goals: data.goals, completedGoals: data.goals.filter(goal => goal.status === 'completed').length };
+    goals, completedGoals: goals.filter(goal => goal.status === 'completed').length };
 }

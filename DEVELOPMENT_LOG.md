@@ -62,3 +62,20 @@
 
 - Added linked Exercise Type and Exercise dropdowns to workout logging and scheduling. The picker groups exercises by their existing primary muscle metadata and restores the type from the saved exercise ID.
 - A picker fixture covered all 69 seeded exercises across 10 types, saved selections, type changes, and missing muscle metadata. Syntax checks and all 11 `npm test` tests passed after installing locked dependencies and running outside the sandbox. Signed-in browser and deployed verification were outside this run.
+
+## Profile picture removal, 2026-12-10
+
+- Removed profile photo editing and Storage calls from the app. Kept sidebar initials and display names. Migration 07 is no longer required by the app.
+- All 11 local tests passed, including a profile save using a stubbed Supabase service. Live sign-in, database writes, two-account isolation, and AI verification remain pending.
+
+## Workout tracking gaps, 2026-12-10
+
+- Removed the assumed workout duration. The log requires start and finish times. Rest carries from recommendations into schedule and workout entries, and the workout editor has a rest timer. Automatic goals track workouts, training minutes, or measurement entries since goal creation.
+- Local automated tests passed. Migration 08 and signed-in live acceptance, two-account RLS, and live AI checks remain pending.
+
+## Sign-in layout, 2026-12-10
+
+- Centered the authentication form beneath the enlarged Silverback logo and wordmark. Hid the dashboard rail on authentication screens.
+- All 12 local tests passed. Browser layout and Render verification were outside this run.
+
+- Clarified the session duration hint and added separate out-of-range feedback. All 12 local tests passed.

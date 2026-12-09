@@ -66,6 +66,10 @@ After migration 05, apply [06_equipment_catalog_and_rotation.sql](../database/06
 
 Exercise equipment uses canonical IDs. A plus sign separates requirements that must all be available. Existing dumbbell aliases remain supported. Recommendation rotation is stored in the existing user-owned JSONB record and protected by its RLS policies.
 
-## Private profile pictures
+## Legacy profile picture migration
 
-Apply [07_profile_pictures.sql](../database/07_profile_pictures.sql) after migration 06. It adds the optional profile image reference and creates the private `profile-pictures` bucket with owner-scoped read, upload, update, and delete policies. The browser crops supported images to a square and converts them to WebP before upload. Existing profiles continue to use initials until a photo is saved.
+The current application uses sidebar initials and does not require [07_profile_pictures.sql](../database/07_profile_pictures.sql). Projects that already applied it can retain the private bucket, profile column and existing objects.
+
+## Workout rest and automatic goals
+
+Apply [08_workout_rest_and_goal_targets.sql](../database/08_workout_rest_and_goal_targets.sql) after migration 06. It adds optional rest intervals to planned and completed exercise rows and fields for automatic goal targets. The workout save function retains its existing signature and ownership checks. Existing goals remain manual. Migration 07 remains optional.

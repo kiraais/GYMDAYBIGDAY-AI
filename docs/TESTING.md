@@ -85,3 +85,20 @@ All eight local tests passed. A smoke check confirmed that the preview serves th
 
 - A local picker fixture verified that all 69 seeded exercises appeared exactly once across 10 body-area types. It also verified saved selection restoration, filtering, clearing the choice when the type changes, and access to exercises without primary muscle metadata.
 - All 11 tests passed with `npm test` after installing locked dependencies and running outside the sandbox to allow Node test workers to start. JavaScript syntax checks passed for both edited files. Signed-in browser and deployed verification were outside this run.
+
+## Profile picture removal, 2026-12-10
+
+- Removed profile photo editing and Storage calls from the app. Kept sidebar initials and display names. Migration 07 is no longer required by the app.
+- All 11 local tests passed, including a profile save using a stubbed Supabase service. Live sign-in, database writes, two-account isolation, and AI verification remain pending.
+
+## Workout tracking gaps, 2026-12-10
+
+- Removed the assumed workout duration. The log requires start and finish times. Rest carries from recommendations into schedule and workout entries, and the workout editor has a rest timer. Automatic goals track workouts, training minutes, or measurement entries since goal creation.
+- Local automated tests passed. Migration 08 and signed-in live acceptance, two-account RLS, and live AI checks remain pending.
+
+## Sign-in layout, 2026-12-10
+
+- Centered the authentication form beneath the enlarged Silverback logo and wordmark. Hid the dashboard rail on authentication screens.
+- All 12 local tests passed. Browser layout and Render verification were outside this run.
+
+- Preferred session duration copy updated. All 12 local tests passed. Browser verification was outside this run.
