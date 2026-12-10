@@ -175,7 +175,8 @@ function profilePage() {
         display_name: fields.get('display_name'), age_years: numeric(fields, 'age_years'),
         height_cm: numeric(fields, 'height_cm'), weight_kg: numeric(fields, 'weight_kg'),
         experience_level: fields.get('experience_level'),
-        training_constraints: fields.get('training_constraints'),
+        ...(Object.hasOwn(current, 'training_constraints') || fields.get('training_constraints')?.trim()
+          ? { training_constraints: fields.get('training_constraints') } : {}),
         workout_preferences: { objective: fields.get('objective'), equipment: fields.getAll('equipment'),
           frequency: numeric(fields, 'frequency'), minutes },
       });

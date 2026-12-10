@@ -5,6 +5,9 @@ export async function result(query) {
   if (response.error) {
     const code = response.error.code;
     if (response.status === 401) throw new InputError('Your session expired. Sign in again.', 401);
+    if (['42703', 'PGRST202', 'PGRST204'].includes(code)) {
+      throw new InputError('This feature needs a database update. Apply the missing migration and try again.', 503);
+    }
     if (code === 'P0002' || code === 'PGRST116') throw new InputError('Record not found.', 404);
     if (code === '23505') throw new InputError('That record already exists or the plan is already complete.', 409);
     if (code === '42501') throw new InputError('You do not have permission for this action.', 403);
@@ -28,7 +31,7 @@ async function list(query) {
 
 export const getProfile = (db, userId) => result(db.from('profiles').select('*').eq('user_id', userId).maybeSingle());
 export const getCatalog = db => list(() => db.from('exercises')
-  .select('id, slug, name, instructions, equipment, difficulty, exercise_type, exercise_muscle_groups(is_primary,muscle_groups(slug,name))')
+  .select('*, exercise_muscle_groups(is_primary,muscle_groups(slug,name))')
   .order('name'));
 export function getSessions(db, start, end) {
   return list(() => {

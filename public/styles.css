@@ -86,17 +86,12 @@ p { overflow-wrap: anywhere; }
   .rail { gap: 1rem; padding: 1rem; border-right: 0; border-bottom: 1px solid var(--border); }
   .rail nav { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
   .rail nav button { padding: .45rem; }
-<<<<<<< HEAD
   .rail-footer:has(#logout:not([hidden])) {
     position: fixed; z-index: 4; inset: auto 0 0; padding: .6rem 1rem;
     justify-content: space-between; flex-wrap: nowrap; background: var(--surface); border-top: 1px solid var(--border);
   }
   .rail-footer #logout { flex-shrink: 0; }
-  .shell:has(#logout:not([hidden])) { padding-bottom: 4.25rem; }
-  .auth-intro { min-height: 0; }
-=======
-  .rail-footer { justify-content: space-between; }
->>>>>>> origin/main
+  .shell:not(.auth-shell):has(#logout:not([hidden])) { padding-bottom: 4.25rem; }
 }
 
 .btn, .rail nav button, .form-control, .form-select { transition: background-color .16s ease, border-color .16s ease, color .16s ease; }

@@ -63,13 +63,12 @@
 - Added linked Exercise Type and Exercise dropdowns to workout logging and scheduling. The picker groups exercises by their existing primary muscle metadata and restores the type from the saved exercise ID.
 - A picker fixture covered all 69 seeded exercises across 10 types, saved selections, type changes, and missing muscle metadata. Syntax checks and all 11 `npm test` tests passed after installing locked dependencies and running outside the sandbox. Signed-in browser and deployed verification were outside this run.
 
-<<<<<<< HEAD
 ## Profile-based workouts and live logging, 2026-12-10
 
 - Added duration-scaled recommendations, descriptive titles, compact muscle tags, profile-aware swaps, and one-click workout drafts with live timestamps.
 - Added migration 08 for profile exclusions, exercise types, eight additional exercises, and atomic week fill. The assistant uses the signed-in user's profile, recent training sets, and current week schedule. Constrained assistant replies validate proposed movements against the eligible catalog.
 - Passed 13 local tests, the catalog and duration checks, and the Chrome fixture described in [TESTING](docs/TESTING.md). Edge aborted the initial fixture navigation. Live migration execution, RLS and Gemini verification, and deployment remain pending.
-=======
+
 ## Profile picture removal, 2026-12-10
 
 - Removed profile photo editing and Storage calls from the app. Kept sidebar initials and display names. Migration 07 is no longer required by the app.
@@ -95,4 +94,13 @@
 ## Workspace cleanup, 2026-12-10
 
 - Removed the unrelated Supercool Ice Depot POS defense guide from the fitness project. All 12 local tests passed after cleanup.
->>>>>>> origin/main
+
+## Startup repair, 2026-12-10
+
+- Resolved committed merge markers in browser modules and styles while retaining exercise swaps, live workout timing, and rest intervals. The HTTP test suite now imports both affected browser modules so syntax or import failures stop the tests.
+- All 14 automated tests passed. Edge opened the localhost preview and rendered the sign-in form. Authenticated workflows and Render deployment were outside this check.
+
+## Dashboard and Supabase schema compatibility
+
+- Read-only checks confirmed the configured Supabase database was missing the exercise type and training constraints columns. The dashboard catalog now reads successfully with or without the optional exercise type, and ordinary profile saves omit blank training constraints on the older schema.
+- All 14 tests passed, including an authenticated dashboard fixture with the older catalog. Live signed-in acceptance remains pending. Apply 08_training_preferences_and_week_fill.sql for the new profile field, explicit exercise types, and weekly auto-fill.

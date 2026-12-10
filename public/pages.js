@@ -60,15 +60,10 @@ function recommendationCard(context, record, plan) {
         target_seconds: exercise.seconds, rest_seconds: exercise.rest_seconds, position: index + 1,
       }));
     } else {
-<<<<<<< HEAD
       record.started_at = new Date().toISOString();
       record.live = true;
       record.workout_entries = exercises.flatMap(exercise => Array.from({ length: exercise.sets }, () => ({
-        exercise_id: exercise.exercise_id, repetitions: exercise.reps, duration_seconds: exercise.seconds,
-=======
-      record.workout_entries = plan.exercises.flatMap(exercise => Array.from({ length: exercise.sets }, () => ({
         exercise_id: exercise.exercise_id, repetitions: exercise.reps, duration_seconds: exercise.seconds, rest_seconds: exercise.rest_seconds,
->>>>>>> origin/main
       }))).map((entry, index) => ({ ...entry, position: index + 1 }));
     }
     context.memory.workoutDraft = { kind, record };

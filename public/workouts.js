@@ -4,9 +4,6 @@ import { swapExercise } from './exercise-preferences.js';
 const sorted = rows => [...(rows ?? [])].sort((a, b) => a.position - b.position);
 const nameOf = (catalog, id) => catalog.find(exercise => exercise.id === id)?.name || 'Catalog exercise';
 
-<<<<<<< HEAD
-function setRow(catalog, kind, record, remove, swap) {
-=======
 function restTimer() {
   const output = h('span', { class: 'stat', role: 'timer' }, '0:00');
   const label = h('span', { role: 'status' });
@@ -36,8 +33,7 @@ function restTimer() {
   } };
 }
 
-function setRow(catalog, kind, record, remove, timer) {
->>>>>>> origin/main
+function setRow(catalog, kind, record, remove, swap, timer) {
   const schedule = kind === 'schedule';
   const rest = field('Rest (seconds)', 'rest_seconds', { type: 'number', min: 0, max: 3600, value: record.rest_seconds });
   return h('fieldset', { class: 'set stack' }, h('legend', { class: 'fs-6' }, schedule ? 'Planned exercise' : 'Completed set'),
@@ -51,11 +47,7 @@ function setRow(catalog, kind, record, remove, timer) {
         value: schedule ? record.target_seconds : record.duration_seconds }),
       rest,
       !schedule && field('Set notes', 'set_notes', { maxlength: 500, value: record.notes }),
-<<<<<<< HEAD
-    ), actions(swap && button('Swap', swap), button('Remove row', remove)));
-=======
-    ), actions(timer && button('Start rest', () => timer.start(rest.querySelector('input').valueAsNumber)), button('Remove row', remove)));
->>>>>>> origin/main
+    ), actions(timer && button('Start rest', () => timer.start(rest.querySelector('input').valueAsNumber)), swap && button('Swap', swap), button('Remove row', remove)));
 }
 
 function workoutEditor(context, kind, record = {}, editing = false, close) {
@@ -63,10 +55,10 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
   const live = !schedule && record.live && !editing;
   const id = editing ? record.id : crypto.randomUUID();
   const rows = h('div', { class: 'stack' });
-<<<<<<< HEAD
+  const timer = schedule ? null : restTimer();
   const catalog = context.data.catalog;
   const pick = row => row.querySelector('[name=exercise_id]');
-  const started = localValue(record.started_at ?? new Date(Date.now() - 1800000));
+  const started = record.started_at ? localValue(record.started_at) : '';
   const add = (entry = {}) => {
     const row = setRow(catalog, kind, entry, () => row.remove(), !schedule && (() => {
       const selected = pick(row).value;
@@ -82,12 +74,7 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
         exerciseField.replaceWith(exercise);
       }
       context.notify('Swapped to ' + candidate.name + '.');
-    }));
-=======
-  const timer = schedule ? null : restTimer();
-  const add = (entry = {}) => {
-    const row = setRow(context.data.catalog, kind, entry, () => row.remove(), timer);
->>>>>>> origin/main
+    }), timer);
     rows.append(row);
   };
   const entries = schedule ? record.workout_schedule_items : record.workout_entries;
@@ -120,16 +107,11 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
     await context.refresh(schedule ? 'Plan saved.' : 'Session saved.');
   }, field('Title', 'title', { value: record.title, maxlength: 100, required: true }),
   schedule ? field('Workout date', 'scheduled_date', { value: record.scheduled_date ?? today(), type: 'date', required: true })
-<<<<<<< HEAD
     : grid(field('Started', 'started_at', { value: started, type: 'datetime-local', required: true }),
       field(live ? 'Completed (defaults to save time)' : 'Completed', 'completed_at',
         { value: record.completed_at ? localValue(record.completed_at) : '', type: 'datetime-local', required: !live })),
-=======
-    : grid(field('Started', 'started_at', { value: record.started_at ? localValue(record.started_at) : '', type: 'datetime-local', required: true }),
-      field('Completed', 'completed_at', { value: record.completed_at ? localValue(record.completed_at) : '', type: 'datetime-local', required: true })),
-  !schedule && empty('Enter when you actually started and finished. These times are used for your training totals.'),
+  !schedule && empty('Use your actual start and finish times for accurate training totals.'),
   timer?.node,
->>>>>>> origin/main
   field('Workout notes', 'notes', { value: record.notes, multiline: true, maxlength: 1000 }), rows,
   actions(button(schedule ? 'Add exercise' : 'Add set', () => {
     if (rows.children.length < 80) add();

@@ -1,3 +1,5 @@
+import '../public/pages.js';
+import '../public/workouts.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { once } from 'node:events';
@@ -133,7 +135,13 @@ test('AI submissions need no provider flags and fall back when the provider is r
     }
     if (url.pathname === '/auth/v1/user') return Response.json({ id: userId, aud: 'authenticated' });
     if (url.pathname === '/rest/v1/profiles') return Response.json([profile]);
-    if (url.pathname === '/rest/v1/exercises') return Response.json(catalog);
+    if (url.pathname === '/rest/v1/exercises') {
+      const select = url.searchParams.get('select');
+      if (select.includes('exercise_type')) return Response.json({ code: '42703' }, { status: 400 });
+      assert.match(select, /^\*,exercise_muscle_groups\(/);
+      return Response.json(catalog);
+    }
+    if (['/rest/v1/fitness_goals', '/rest/v1/progress_records'].includes(url.pathname)) return Response.json([]);
     if (url.pathname === '/rest/v1/workout_sessions') return Response.json([]);
     if (url.pathname === '/rest/v1/workout_schedules') return Response.json([]);
     if (url.pathname === '/rest/v1/rpc/fill_workout_week') {
@@ -160,6 +168,9 @@ test('AI submissions need no provider flags and fall back when the provider is r
     const submit = (path, method, body) => fetch(base + path, {
       method, body: JSON.stringify(body), headers: { Authorization: 'Bearer fixture', 'Content-Type': 'application/json' },
     });
+    const dashboard = await fetch(base + '/fitness', { headers: { Authorization: 'Bearer fixture' } });
+    assert.equal(dashboard.status, 200);
+    assert.equal((await dashboard.json()).catalog.length, 4);
     let previousBatch = null;
     for (let number = 2; number <= 3; number += 1) {
       const id = '00000000-0000-4000-8000-00000000000' + number;

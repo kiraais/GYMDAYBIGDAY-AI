@@ -4,12 +4,8 @@ import { readFileSync } from 'node:fs';
 import { recommendOptions, selectWorkoutBatch, trainingSummary, workoutSignature } from '../src/recommendation.js';
 import { enhance, sanitizeChat, validateEnhancement } from '../src/gemini.js';
 import { goal, measurement, profile, workout } from '../src/validation.js';
-<<<<<<< HEAD
-import { reportingBounds, summarize } from '../public/analytics.js';
-import { swapExercise } from '../public/exercise-preferences.js';
-=======
 import { reportingBounds, summarize, trackedGoals } from '../public/analytics.js';
->>>>>>> origin/main
+import { swapExercise } from '../public/exercise-preferences.js';
 
 const user = {
   display_name: 'Alex Example', age_years: 25, height_cm: 170, weight_kg: 67,
