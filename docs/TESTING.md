@@ -102,3 +102,12 @@ All eight local tests passed. A smoke check confirmed that the preview serves th
 - All 12 local tests passed. Browser layout and Render verification were outside this run.
 
 - Preferred session duration copy updated. All 12 local tests passed. Browser verification was outside this run.
+
+## Quick fitness workflow review, 2026-12-10
+
+- All 12 local tests passed. The local homepage, health, configuration, and workout and chart assets responded. Signed-out fitness, profile, and database health requests returned HTTP 401.
+- Reviewed the personal fitness workflow from profile through recommendations, scheduling, logging, and progress. Live signed-in saves, migration 08, two-account isolation, AI, and the current Render version were not verified in this quick review.
+
+## Workspace cleanup, 2026-12-10
+
+- Removed the unrelated Supercool Ice Depot POS defense guide from the fitness project. All 12 local tests passed after cleanup.
