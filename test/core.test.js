@@ -5,6 +5,7 @@ import { recommendOptions, selectWorkoutBatch, trainingSummary, workoutSignature
 import { enhance, sanitizeChat, validateEnhancement } from '../src/gemini.js';
 import { goal, measurement, profile, workout } from '../src/validation.js';
 import { reportingBounds, summarize } from '../public/analytics.js';
+import { swapExercise } from '../public/exercise-preferences.js';
 
 const user = {
   display_name: 'Alex Example', age_years: 25, height_cm: 170, weight_kg: 67,
@@ -104,6 +105,33 @@ test('recent weighted sets influence ordering and summary', () => {
   assert.equal(summary.loadedSets, 2);
   assert.equal(summary.recent.get('quadriceps'), 3);
   assert.equal(recommendOptions(user, [sampleSession], catalog, now)[0].exercises[0].exercise_id, ids[1]);
+});
+
+test('two-hour plans scale work and rest while honoring profile constraints', () => {
+  const fullCatalog = Array.from({ length: 24 }, (_, index) =>
+    exercise('long-' + index, 'movement-' + index, ['chest', 'glutes', 'upper-back', 'core'][index % 4]));
+  const longProfile = { ...user, training_constraints: 'movement-0',
+    workout_preferences: { ...user.workout_preferences, minutes: 120 } };
+  const options = recommendOptions(longProfile, [], fullCatalog, now);
+  assert.ok(options.every(plan => plan.estimated_minutes >= 100 && plan.estimated_minutes <= 120));
+  assert.ok(options.every(plan => plan.exercises.length > 5 && plan.exercises.every(item => item.exercise_id !== 'long-0')));
+  assert.ok(options[0].exercises.some(item => item.sets >= 3 && item.rest_seconds > 60));
+  assert.match(options[0].title, /Full-Body Bodyweight Conditioning/);
+  assert.throws(() => recommendOptions({ ...longProfile, training_constraints: 'unclassified limitation' },
+    [], fullCatalog, now), /Review: unclassified limitation/);
+});
+
+test('swap requires a shared primary muscle, matching targets, and eligible equipment', () => {
+  const current = exercise('current', 'current-press', 'chest');
+  const secondaryOnly = exercise('secondary', 'secondary-movement', 'shoulders');
+  secondaryOnly.exercise_muscle_groups.push({ is_primary: false, muscle_groups: { slug: 'chest', name: 'chest' } });
+  const excluded = exercise('excluded', 'excluded-press', 'chest');
+  const match = exercise('match', 'wall-press', 'chest');
+  const candidates = [current, secondaryOnly, excluded, exercise('gear', 'gear-press', 'chest', 'dumbbell'), match];
+  const account = { ...user, training_constraints: 'excluded press' };
+  assert.equal(swapExercise(candidates, account, current.id)?.id, match.id);
+  assert.equal(swapExercise(candidates, account, current.id, [match.id]), null);
+  assert.equal(swapExercise(candidates, { ...account, training_constraints: 'unknown' }, current.id), null);
 });
 
 test('Gemini enhancements validate structure and fall back on malformed responses and quota failures', async () => {

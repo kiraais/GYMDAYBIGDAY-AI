@@ -116,6 +116,9 @@ export function equipmentPicker(values = []) {
 export const numeric = (fields, name) => fields.get(name) ? Number(fields.get(name)) : null;
 export const shortDate = value => new Date(value).toLocaleDateString();
 export const dateTime = value => new Date(value).toLocaleString();
+export const calendarDate = value => new Date(value + 'T12:00:00').toLocaleDateString('en-US', {
+  month: 'short', day: '2-digit', year: 'numeric',
+});
 export function localValue(value = new Date()) {
   const time = new Date(value);
   return new Date(time.getTime() - time.getTimezoneOffset() * 60000).toISOString().slice(0, 16);

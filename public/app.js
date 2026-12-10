@@ -196,6 +196,7 @@ function profilePage() {
         display_name: fields.get('display_name'), age_years: numeric(fields, 'age_years'),
         height_cm: numeric(fields, 'height_cm'), weight_kg: numeric(fields, 'weight_kg'),
         experience_level: fields.get('experience_level'),
+        training_constraints: fields.get('training_constraints'),
         workout_preferences: { objective: fields.get('objective'), equipment: fields.getAll('equipment'),
           frequency: numeric(fields, 'frequency'), minutes },
       });
@@ -215,6 +216,12 @@ function profilePage() {
       field('Fitness objective', 'objective', { values: ['General Fitness', 'Weight Management', 'Muscle Building', 'Strength Improvement', 'Endurance Improvement'], value: preferences.objective }),
       field('Workouts per week', 'frequency', { type: 'number', value: preferences.frequency, min: 1, max: 7, required: true }),
     ), duration.node, equipmentPicker(preferences.equipment),
+    field('Injuries, limitations, or excluded exercises', 'training_constraints', {
+      value: current.training_constraints, multiline: true, maxlength: 1000,
+      'aria-describedby': 'training-constraints-help',
+    }),
+    h('p', { id: 'training-constraints-help', class: 'muted mb-0' },
+      'Separate exercise names or muscle groups with commas or new lines. Use names from the Exercise Library, such as Glute bridge or Quadriceps. Other limitations need clarification before workouts can be generated.'),
     actions(submit('Save profile')))));
 }
 

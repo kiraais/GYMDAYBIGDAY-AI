@@ -28,7 +28,7 @@ async function list(query) {
 
 export const getProfile = (db, userId) => result(db.from('profiles').select('*').eq('user_id', userId).maybeSingle());
 export const getCatalog = db => list(() => db.from('exercises')
-  .select('id, slug, name, instructions, equipment, difficulty, exercise_muscle_groups(is_primary,muscle_groups(slug,name))')
+  .select('id, slug, name, instructions, equipment, difficulty, exercise_type, exercise_muscle_groups(is_primary,muscle_groups(slug,name))')
   .order('name'));
 export function getSessions(db, start, end) {
   return list(() => {
@@ -39,9 +39,13 @@ export function getSessions(db, start, end) {
     return query;
   });
 }
-export const getSchedules = db => list(() => db.from('workout_schedules')
-  .select('*, workout_schedule_items(*), workout_sessions(id)')
-  .order('scheduled_date').order('id'));
+export const getSchedules = (db, start, end) => list(() => {
+  let query = db.from('workout_schedules').select('*, workout_schedule_items(*), workout_sessions(id)')
+    .order('scheduled_date').order('id');
+  if (start) query = query.gte('scheduled_date', start);
+  if (end) query = query.lte('scheduled_date', end);
+  return query;
+});
 export const getGoals = db => list(() => db.from('fitness_goals').select('*').order('created_at', { ascending: false }).order('id'));
 export const getProgress = db => list(() => db.from('progress_records').select('*').order('measured_at', { ascending: false }).order('id'));
 export const getPlans = db => list(() => db.from('ai_recommendations').select('*').order('generated_at', { ascending: false }).order('id'));

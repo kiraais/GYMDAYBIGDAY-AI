@@ -69,3 +69,12 @@ Exercise equipment uses canonical IDs. A plus sign separates requirements that m
 ## Private profile pictures
 
 Apply [07_profile_pictures.sql](../database/07_profile_pictures.sql) after migration 06. It adds the optional profile image reference and creates the private `profile-pictures` bucket with owner-scoped read, upload, update, and delete policies. The browser crops supported images to a square and converts them to WebP before upload. Existing profiles continue to use initials until a photo is saved.
+
+## Training exclusions, exercise types, and weekly scheduling
+
+Apply [08_training_preferences_and_week_fill.sql](../database/08_training_preferences_and_week_fill.sql) in a new Supabase SQL Editor query after migration 07. This migration adds the optional profile exclusions field, backfills repetition-based and timed exercise types, and seeds eight bodyweight exercises. The full catalog contains 77 exercises with primary and secondary muscle relationships in the existing junction table.
+
+- **Existing project with migrations 01–07 applied.** Run only migration 08 before starting the upgraded app. It seeds the new entries automatically.
+- **New project.** Run `COMPLETE_DATABASE_SETUP.sql` followed by migrations 05, 06, 07, and 08 in order. Run `04_validation.sql` for the initial metadata checks.
+
+The week-fill function uses the signed-in user's permissions, preserves current plans, and saves all its additions in one transaction. Repeated fills count existing plans toward the profile target. It fills open days from the current date through Sunday.

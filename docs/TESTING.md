@@ -85,3 +85,10 @@ All eight local tests passed. A smoke check confirmed that the preview serves th
 
 - A local picker fixture verified that all 69 seeded exercises appeared exactly once across 10 body-area types. It also verified saved selection restoration, filtering, clearing the choice when the type changes, and access to exercises without primary muscle metadata.
 - All 11 tests passed with `npm test` after installing locked dependencies and running outside the sandbox to allow Node test workers to start. JavaScript syntax checks passed for both edited files. Signed-in browser and deployed verification were outside this run.
+
+## Profile-based workouts and live logging, 2026-12-10
+
+- `npm test` passed all 13 tests. Coverage includes duration scaling, hard exclusions, primary-muscle swaps, the assistant system context, and the authenticated week-fill RPC request with a Gemini fallback.
+- A seed check found 77 unique exercises and coverage for every selectable equipment type. With the seeded catalog and a 120-minute beginner General Fitness profile, 36 bodyweight options estimated 101–115 minutes and 36 full-gym options estimated 119–120 minutes.
+- Headless Chrome with fictional data passed recommendation swaps, default live timestamps, week fill, scheduled start, the disabled dropdown color, the library notice, sidebar sign-out visibility, and saving exclusions. The fixture captured no application JavaScript exceptions or console errors.
+- Migration 08 execution, transaction and two-account RLS checks against Supabase, live Gemini replies, and Render deployment require an authorized environment and remain unverified.

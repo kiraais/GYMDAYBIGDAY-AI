@@ -62,3 +62,9 @@
 
 - Added linked Exercise Type and Exercise dropdowns to workout logging and scheduling. The picker groups exercises by their existing primary muscle metadata and restores the type from the saved exercise ID.
 - A picker fixture covered all 69 seeded exercises across 10 types, saved selections, type changes, and missing muscle metadata. Syntax checks and all 11 `npm test` tests passed after installing locked dependencies and running outside the sandbox. Signed-in browser and deployed verification were outside this run.
+
+## Profile-based workouts and live logging, 2026-12-10
+
+- Added duration-scaled recommendations, descriptive titles, compact muscle tags, profile-aware swaps, and one-click workout drafts with live timestamps.
+- Added migration 08 for profile exclusions, exercise types, eight additional exercises, and atomic week fill. The assistant uses the signed-in user's profile, recent training sets, and current week schedule. Constrained assistant replies validate proposed movements against the eligible catalog.
+- Passed 13 local tests, the catalog and duration checks, and the Chrome fixture described in [TESTING](docs/TESTING.md). Edge aborted the initial fixture navigation. Live migration execution, RLS and Gemini verification, and deployment remain pending.

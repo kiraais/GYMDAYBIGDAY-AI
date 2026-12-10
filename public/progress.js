@@ -139,6 +139,8 @@ export function progressPage(context) {
   });
   draw();
   return stack(heading('Progress', 'Track measurements and training activity from your saved records.'),
+    !context.data.sessions.length && panel(empty('Log a workout to see your training progress here.'),
+      actions(button('Generate your first workout', () => context.open('recommendations'), 'accent'))),
     actions(button('Add measurement', () => showEditor('measurements'), 'accent'), button('Add goal', () => showEditor('goals'))),
     editor, grid(period, custom), output);
 }

@@ -112,6 +112,11 @@ test('AI submissions need no provider flags and fall back when the provider is r
     if (url.hostname === 'generativelanguage.googleapis.com') {
       assert.match(url.pathname, /gemini-2\.5-flash-lite:generateContent$/);
       aiCalls += 1;
+      if (aiCalls === 3 || aiCalls === 4) {
+        const system = JSON.parse(options.body).systemInstruction.parts[0].text;
+        assert.match(system, /hard constraints/);
+        assert.match(system, /"recentWorkouts":\[\],"currentSchedule":\[\]/);
+      }
       if (aiCalls === 4) return Response.json({ candidates: [{ content: { parts: [{ text: 'Start with an easy walk.' }] } }] });
       return Response.json({ error: { code: 429, message: 'Private fixture error' } }, { status: 429 });
     }
@@ -123,6 +128,15 @@ test('AI submissions need no provider flags and fall back when the provider is r
     if (url.pathname === '/rest/v1/profiles') return Response.json([profile]);
     if (url.pathname === '/rest/v1/exercises') return Response.json(catalog);
     if (url.pathname === '/rest/v1/workout_sessions') return Response.json([]);
+    if (url.pathname === '/rest/v1/workout_schedules') return Response.json([]);
+    if (url.pathname === '/rest/v1/rpc/fill_workout_week') {
+      const body = JSON.parse(options.body);
+      assert.equal(body.local_today, new Date().toISOString().slice(0, 10));
+      assert.equal(body.plans.length, 3);
+      assert.ok(body.plans.every(plan => plan.items.length && plan.items.every(item => item.target_sets > 0)));
+      assert.equal(new Headers(options.headers).get('authorization'), 'Bearer fixture');
+      return Response.json(3);
+    }
     assert.equal(url.pathname, '/rest/v1/ai_recommendations');
     if (options.method === 'POST') {
       const record = JSON.parse(options.body);
@@ -156,6 +170,10 @@ test('AI submissions need no provider flags and fall back when the provider is r
     assert.equal(retry.status, 200);
     assert.deepEqual(await retry.json(), { reply: 'Start with an easy walk.' });
     assert.equal(aiCalls, 4);
+    const fill = await submit('/schedule/auto-fill', 'POST', { today: new Date().toISOString().slice(0, 10) });
+    assert.equal(fill.status, 200);
+    assert.deepEqual(await fill.json(), { added: 3 });
+    assert.equal(aiCalls, 5);
   } finally {
     await new Promise(resolve => server.close(resolve));
     globalThis.fetch = originalFetch;

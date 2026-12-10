@@ -3,9 +3,10 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { createUserClient } from './supabase.js';
 import { getProfile, getCatalog, getSessions, getSchedules, getGoals, getProgress, getPlans, result } from './data.js';
-import { choice, goal, InputError, measurement, profile, requireInput, text, uuid, workout } from './validation.js';
+import { choice, date, goal, InputError, measurement, profile, requireInput, text, uuid, workout } from './validation.js';
 import { recommendOptions, selectWorkoutBatch, trainingSummary, workoutSignature, VERSION } from './recommendation.js';
-import { chat, enhance, modelName, validateEnhancement } from './gemini.js';
+import { chat, enhance, modelName, rankWeek, validateEnhancement } from './gemini.js';
+import { exercisePreferences } from '../public/exercise-preferences.js';
 
 export async function authenticate(req, res, next) {
   res.set('Cache-Control', 'no-store');
@@ -93,6 +94,29 @@ for (const [path, table, validate] of [
 
 const recommendationRequests = new Set();
 
+api.post('/schedule/auto-fill', aiLimit, async (req, res) => {
+  const localToday = date(req.body?.today);
+  requireInput(Math.abs(Date.parse(localToday) - Date.parse(new Date().toISOString().slice(0, 10))) <= 86400000,
+    'Choose a date in the current week.');
+  const [account, history, catalog] = await Promise.all([
+    getProfile(req.db, req.userId), getSessions(req.db, weekAgo()), getCatalog(req.db),
+  ]);
+  const pool = recommendOptions(account, history, catalog);
+  const options = selectWorkoutBatch(pool, new Set(), new Set()).options;
+  const frequency = account.workout_preferences.frequency;
+  const candidates = [...options, ...pool.filter(plan => !options.includes(plan))].slice(0, frequency);
+  const ranked = await rankWeek(candidates, frequency);
+  const plans = ranked.map(plan => ({
+    title: plan.title,
+    items: plan.exercises.map(exercise => ({
+      exercise_id: exercise.exercise_id, target_sets: exercise.sets,
+      target_reps: exercise.reps, target_seconds: exercise.seconds,
+    })),
+  }));
+  const added = await result(req.db.rpc('fill_workout_week', { local_today: localToday, plans }));
+  res.json({ added });
+});
+
 api.put('/recommendations/:id', aiLimit, async (req, res) => {
   const id = uuid(req.params.id);
   if (recommendationRequests.has(req.userId)) throw new InputError('A recommendation request is already running.', 409);
@@ -112,11 +136,15 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
     }
 
     const plans = recommendOptions(currentProfile, history, catalog);
+    const profileKey = createHash('sha256').update(JSON.stringify([
+      VERSION, currentProfile.experience_level, currentProfile.workout_preferences, currentProfile.training_constraints,
+    ])).digest('hex');
     const poolKey = createHash('sha256').update(JSON.stringify([
-      VERSION, currentProfile.experience_level, currentProfile.workout_preferences, history, plans,
+      profileKey, history, plans,
     ])).digest('hex');
     const previousOptions = (latest?.content?.options ?? [latest?.content]).slice(0, 3);
-    const displayed = new Set(previousOptions.filter(plan => Array.isArray(plan?.exercises)).map(workoutSignature));
+    const displayed = new Set(latest?.content?.profile_key === profileKey
+      ? previousOptions.filter(plan => Array.isArray(plan?.exercises)).map(workoutSignature) : []);
     const seen = new Set(latest?.content?.pool_key === poolKey ? latest.content.seen : []);
     const batch = selectWorkoutBatch(plans, displayed, seen);
     if (!batch.options.length) {
@@ -133,7 +161,7 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
       }
     }
     const missing = batch.options.filter(plan => !cached.has(workoutSignature(plan)));
-    const enhanced = missing.length && await enhance(missing);
+    const enhanced = !currentProfile.training_constraints && missing.length && await enhance(missing);
     if (enhanced) missing.forEach((plan, index) => cached.set(workoutSignature(plan), enhanced[index]));
     const options = batch.options.map(plan => {
       const guidance = cached.get(workoutSignature(plan));
@@ -143,7 +171,8 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
     const saved = await result(records.upsert({
       id, user_id: req.userId, source: usesAI ? 'ai' : 'rule_based',
       generator_version: usesAI ? version : VERSION,
-      content: { ...options[0], options, pool_key: poolKey, seen: batch.seen, previous_batch_id: latest?.id ?? 'initial' },
+      content: { ...options[0], options, pool_key: poolKey, profile_key: profileKey,
+        seen: batch.seen, previous_batch_id: latest?.id ?? 'initial' },
     }, { onConflict: 'id', ignoreDuplicates: true }).select().maybeSingle());
     return res.json(saved ?? await result(records.select('*').eq('user_id', req.userId).eq('id', id).single()));
   } finally {
@@ -160,14 +189,40 @@ api.post('/chat', aiLimit, async (req, res) => {
   });
   requireInput(history.at(-1).role === 'user', 'Enter a message to continue.');
   if (!process.env.GEMINI_API_KEY) throw new InputError('The fitness assistant is unavailable. Try again later.', 503);
-  const [workouts, catalog, account] = await Promise.all([
+  const localToday = req.body.today ? date(req.body.today) : new Date().toISOString().slice(0, 10);
+  requireInput(Math.abs(Date.parse(localToday) - Date.parse(new Date().toISOString().slice(0, 10))) <= 86400000,
+    'Choose a date in the current week.');
+  const monday = new Date(localToday);
+  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+  const sunday = new Date(monday);
+  sunday.setUTCDate(sunday.getUTCDate() + 6);
+  const [workouts, catalog, account, schedules] = await Promise.all([
     getSessions(req.db, weekAgo()), getCatalog(req.db), getProfile(req.db, req.userId),
+    getSchedules(req.db, monday.toISOString().slice(0, 10), sunday.toISOString().slice(0, 10)),
   ]);
-  const preferences = account?.workout_preferences;
-  const context = account && {
-    experience: account.experience_level,
-    objective: preferences?.objective,
-    sessionMinutes: preferences?.minutes,
+  const safeExercises = exercisePreferences(account, catalog);
+  if (safeExercises.unresolved.length) {
+    return res.json({ reply: 'Your profile has a limitation that needs clarification before I suggest exercises. ' +
+      'Enter movements or muscle groups to exclude using names from the Exercise Library. For an injury, ask a qualified professional which movements to avoid.' });
+  }
+  const names = new Map(catalog.map(exercise => [exercise.id, exercise.name]));
+  const context = {
+    profile: account && { experience: account.experience_level, age: account.age_years,
+      heightCm: account.height_cm, weightKg: account.weight_kg, ...account.workout_preferences,
+      trainingConstraints: account.training_constraints },
+    recentWorkouts: workouts.slice(0, 7).map(session => ({
+      completedAt: session.completed_at,
+      sets: session.workout_entries.slice(0, 30).map(entry => ({
+        exercise: names.get(entry.exercise_id), reps: entry.repetitions, seconds: entry.duration_seconds, kg: entry.weight_kg,
+      })),
+    })),
+    currentSchedule: schedules.slice(0, 10).map(plan => ({
+      date: plan.scheduled_date, completed: Boolean(plan.workout_sessions?.length),
+      exercises: plan.workout_schedule_items.slice(0, 20).map(item => ({
+        exercise: names.get(item.exercise_id), sets: item.target_sets, reps: item.target_reps, seconds: item.target_seconds,
+      })),
+    })),
+    ...(account?.training_constraints ? { allowedExercises: safeExercises.eligible.map(exercise => exercise.name) } : {}),
   };
   try {
     res.json({ reply: await chat(history, trainingSummary(workouts, catalog), context) });

@@ -49,6 +49,9 @@ export function profile(body) {
     height_cm: number(body.height_cm, 'height', 30, 300),
     weight_kg: number(body.weight_kg, 'weight', 2, 750),
     experience_level: choice(body.experience_level, 'experience level', levels),
+    ...(Object.hasOwn(body, 'training_constraints') ? {
+      training_constraints: text(body.training_constraints?.trim?.() ?? body.training_constraints, 'training constraints', 1000, true),
+    } : {}),
     workout_preferences: {
       objective: choice(preferences.objective, 'objective', objectives),
       equipment: [...new Set(['none', ...preferences.equipment.map(equipmentId)])],
