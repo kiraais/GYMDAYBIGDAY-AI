@@ -1,6 +1,34 @@
 import { createFitnessChart, actions, button, dateTime, empty, field, form, grid, h, heading, localValue, numeric, panel, pill, stack, submit, today } from './ui.js';
 import { reportingBounds, summarize } from './analytics.js';
 
+const trackingOptions = [
+  ['manual', 'Manual percentage'], ['workouts', 'Completed workouts'],
+  ['training_minutes', 'Training minutes'], ['measurements', 'Recorded measurements'],
+];
+const trackingUnits = { workouts: 'workouts', training_minutes: 'training minutes', measurements: 'measurements' };
+
+function goalFields(record) {
+  const tracking = field('Track progress by', 'tracking_type', { values: trackingOptions, value: record.tracking_type ?? 'manual' });
+  const percent = field('Goal progress (%)', 'progress_percent', { type: 'number', value: record.progress_percent ?? 0, min: 0, max: 100, step: '.01', required: true });
+  const target = field('Target amount', 'target_value', { type: 'number', value: record.target_value, min: 1, max: 100000, required: true });
+  const status = field('Goal status', 'status', { values: [['active', 'Active'], ['completed', 'Completed'], ['cancelled', 'Cancelled']],
+    value: record.tracking_type && record.tracking_type !== 'manual' && record.status === 'completed' ? 'active' : record.status });
+  const select = tracking.querySelector('select');
+  const statusSelect = status.querySelector('select');
+  const update = () => {
+    const manual = select.value === 'manual';
+    percent.hidden = !manual;
+    percent.querySelector('input').disabled = !manual;
+    target.hidden = manual;
+    target.querySelector('input').disabled = manual;
+    statusSelect.options[1].disabled = !manual;
+    if (!manual && statusSelect.value === 'completed') statusSelect.value = 'active';
+  };
+  select.addEventListener('change', update);
+  update();
+  return [tracking, percent, target, status];
+}
+
 function recordEditor(context, type, record, exit) {
   const target = type === 'goals';
   const id = record.id ?? crypto.randomUUID();
@@ -8,7 +36,8 @@ function recordEditor(context, type, record, exit) {
     form(async fields => {
       const value = target ? {
         title: fields.get('title'), description: fields.get('description'), status: fields.get('status'),
-        progress_percent: numeric(fields, 'progress_percent'), target_date: fields.get('target_date'),
+        progress_percent: numeric(fields, 'progress_percent'), tracking_type: fields.get('tracking_type'),
+        target_value: numeric(fields, 'target_value'), target_date: fields.get('target_date'),
       } : {
         measured_at: new Date(fields.get('measured_at')).toISOString(), weight_kg: numeric(fields, 'weight_kg'),
         waist_cm: numeric(fields, 'waist_cm'), body_fat_percent: numeric(fields, 'body_fat_percent'),
@@ -17,8 +46,7 @@ function recordEditor(context, type, record, exit) {
       await context.refresh(target ? 'Goal saved.' : 'Measurement saved.');
     }, target ? grid(
       field('Goal title', 'title', { value: record.title, maxlength: 100, required: true }),
-      field('Goal progress (%)', 'progress_percent', { type: 'number', value: record.progress_percent ?? 0, min: 0, max: 100, step: '.01', required: true }),
-      field('Goal status', 'status', { values: [['active', 'Active'], ['completed', 'Completed'], ['cancelled', 'Cancelled']], value: record.status }),
+      ...goalFields(record),
       field('Target date', 'target_date', { type: 'date', value: record.target_date }),
       field('Description', 'description', { value: record.description, multiline: true, maxlength: 500 }),
     ) : grid(
@@ -55,7 +83,8 @@ export function progressPage(context) {
         control.disabled = false;
       }
     };
-    const details = goal ? [record.progress_percent + '%', record.status, record.target_date && 'Due ' + record.target_date]
+    const details = goal ? [record.progress_percent + '%', record.status, record.target_date && 'Due ' + record.target_date,
+      record.current_value != null && record.current_value + ' / ' + record.target_value + ' ' + trackingUnits[record.tracking_type]]
       : [record.weight_kg != null && record.weight_kg + ' kg', record.waist_cm != null && record.waist_cm + ' cm waist',
         record.body_fat_percent != null && record.body_fat_percent + '% body fat'];
     return panel(h('h3', {}, goal ? record.title : dateTime(record.measured_at)),

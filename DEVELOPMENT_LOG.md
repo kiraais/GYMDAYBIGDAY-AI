@@ -63,8 +63,36 @@
 - Added linked Exercise Type and Exercise dropdowns to workout logging and scheduling. The picker groups exercises by their existing primary muscle metadata and restores the type from the saved exercise ID.
 - A picker fixture covered all 69 seeded exercises across 10 types, saved selections, type changes, and missing muscle metadata. Syntax checks and all 11 `npm test` tests passed after installing locked dependencies and running outside the sandbox. Signed-in browser and deployed verification were outside this run.
 
+<<<<<<< HEAD
 ## Profile-based workouts and live logging, 2026-12-10
 
 - Added duration-scaled recommendations, descriptive titles, compact muscle tags, profile-aware swaps, and one-click workout drafts with live timestamps.
 - Added migration 08 for profile exclusions, exercise types, eight additional exercises, and atomic week fill. The assistant uses the signed-in user's profile, recent training sets, and current week schedule. Constrained assistant replies validate proposed movements against the eligible catalog.
 - Passed 13 local tests, the catalog and duration checks, and the Chrome fixture described in [TESTING](docs/TESTING.md). Edge aborted the initial fixture navigation. Live migration execution, RLS and Gemini verification, and deployment remain pending.
+=======
+## Profile picture removal, 2026-12-10
+
+- Removed profile photo editing and Storage calls from the app. Kept sidebar initials and display names. Migration 07 is no longer required by the app.
+- All 11 local tests passed, including a profile save using a stubbed Supabase service. Live sign-in, database writes, two-account isolation, and AI verification remain pending.
+
+## Workout tracking gaps, 2026-12-10
+
+- Removed the assumed workout duration. The log requires start and finish times. Rest carries from recommendations into schedule and workout entries, and the workout editor has a rest timer. Automatic goals track workouts, training minutes, or measurement entries since goal creation.
+- Local automated tests passed. Migration 08 and signed-in live acceptance, two-account RLS, and live AI checks remain pending.
+
+## Sign-in layout, 2026-12-10
+
+- Centered the authentication form beneath the enlarged Silverback logo and wordmark. Hid the dashboard rail on authentication screens.
+- All 12 local tests passed. Browser layout and Render verification were outside this run.
+
+- Clarified the session duration hint and added separate out-of-range feedback. All 12 local tests passed.
+
+## Quick fitness workflow review, 2026-12-10
+
+- All 12 local tests passed. The local homepage, health, configuration, and workout and chart assets responded. Signed-out fitness, profile, and database health requests returned HTTP 401.
+- Reviewed the personal fitness workflow from profile through recommendations, scheduling, logging, and progress. Live signed-in saves, migration 08, two-account isolation, AI, and the current Render version were not verified in this quick review.
+
+## Workspace cleanup, 2026-12-10
+
+- Removed the unrelated Supercool Ice Depot POS defense guide from the fitness project. All 12 local tests passed after cleanup.
+>>>>>>> origin/main
