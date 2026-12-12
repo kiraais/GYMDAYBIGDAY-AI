@@ -82,6 +82,20 @@ Apply [08_training_preferences_and_week_fill.sql](../database/08_training_prefer
 
 Apply [09_admin_activity_and_catalog.sql](../database/09_admin_activity_and_catalog.sql) after both migration 08 scripts. It adds admin membership, exercise archival, a reporting index, and restricted database functions for activity and catalog updates. The app uses the existing Supabase publishable key and signed-in session.
 
+Migration 09 grants admin access to `pranciscxz@gmail.com` when exactly one existing Supabase Auth account matches the email and has confirmed it. If you already applied migration 09, or the account was confirmed afterward, run this grant alone in the Supabase SQL Editor.
+
+```sql
+with matching_account as (
+  select id, email_confirmed_at, count(*) over () as matches
+  from auth.users
+  where lower(email) = 'pranciscxz@gmail.com'
+)
+insert into public.admin_memberships (user_id)
+select id from matching_account
+where matches = 1 and email_confirmed_at is not null
+on conflict (user_id) do nothing;
+```
+
 An authorized maintainer can copy the target account's UUID from **Authentication → Users** in the Supabase dashboard and run one of these statements in the SQL Editor. Replace the example UUID with the intended account.
 
 ```sql

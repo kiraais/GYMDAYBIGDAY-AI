@@ -109,3 +109,5 @@
 
 - Added server-confirmed admin navigation, aggregate member activity for 7/30/90 days, and catalog creation, editing, archive, and restore. Migration 09 protects the admin membership table and applies catalog and muscle changes atomically.
 - All 16 automated tests passed. Migration 09 and the fictional-account SQL fixture passed on isolated PostgreSQL, and Chrome passed the admin dashboard and catalog workflow against a local fixture. Hosted changes and signed-in hosted acceptance remain pending. See [TESTING](docs/TESTING.md).
+
+- Added a repeatable admin grant for the designated confirmed email account to migration 09 and documented the standalone grant for already-migrated projects. All 16 npm tests and the local SQL grant fixture passed. The hosted account was not modified.

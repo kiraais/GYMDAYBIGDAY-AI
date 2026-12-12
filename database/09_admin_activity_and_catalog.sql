@@ -147,4 +147,15 @@ grant execute on function public.admin_activity(integer),
   public.admin_save_exercise(uuid, boolean, text, text, text[], text, text, uuid[], uuid[]),
   public.admin_archive_exercise(uuid, boolean) to authenticated;
 
+-- Grant access only if the designated account already exists and is confirmed.
+with matching_account as (
+  select id, email_confirmed_at, count(*) over () as matches
+  from auth.users
+  where lower(email) = 'pranciscxz@gmail.com'
+)
+insert into public.admin_memberships (user_id)
+select id from matching_account
+where matches = 1 and email_confirmed_at is not null
+on conflict (user_id) do nothing;
+
 commit;
