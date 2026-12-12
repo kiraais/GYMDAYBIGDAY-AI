@@ -13,6 +13,6 @@ GYMDAYBIGDAY AI must use PostgreSQL on the Supabase Free Plan, Supabase Auth, th
 
 ## Application scope
 
-Rodriguez and Sarol are developing the platform for Applications Development and Emerging Technologies. The dashboard uses HTML, CSS, JavaScript, and Bootstrap. Chart.js renders progress analytics from user-owned records. The official Google Gen AI SDK runs in Express with rule-based fallback. The academic app defaults to adults and uses fictional profiles for testing and demonstrations.
+Rodriguez and Sarol are developing the platform for Applications Development and Emerging Technologies. The dashboard uses HTML, CSS, JavaScript, and Bootstrap. Chart.js renders progress analytics from user-owned records. Express runs ARANGCO AI retrieval and the offline-trained workout ranker locally, with rule-based workout fallback. The academic app defaults to adults and uses fictional profiles for testing and demonstrations.
 
 The application must support account verification and recovery, profile onboarding, exercise browsing, scheduling and logging, fitness goals, on-screen progress analytics, and optional AI guidance. A single public HTTPS address on Render Free is the delivery target.

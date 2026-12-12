@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { recommendOptions, selectWorkoutBatch, trainingSummary, workoutSignature } from '../src/recommendation.js';
-import { enhance, sanitizeChat, validateEnhancement } from '../src/gemini.js';
+import { rankWorkouts, modelVersion } from '../ai/inference/models.js';
+import { arangcoAnswer, chatPeriod } from '../src/arangco.js';
 import { goal, measurement, profile, workout } from '../src/validation.js';
 import { reportingBounds, summarize, trackedGoals } from '../public/analytics.js';
 import { swapExercise } from '../public/exercise-preferences.js';
@@ -147,21 +148,43 @@ test('archived exercises stay in training history while new plans and swaps skip
   assert.equal(trainingSummary([sampleSession], movements, now).recent.get('quadriceps'), 3);
 });
 
-test('Gemini enhancements validate structure and fall back on malformed responses and quota failures', async () => {
+test('local ranking preserves mandatory compatibility and supports rule-based fallback', () => {
   const plans = recommendOptions(user, [], catalog, now);
-  const validBatch = plans.map(() => ({ explanation: "General workout reasoning.", recovery: "Rest when needed." }));
-  const valid = { explanation: 'General workout reasoning.', recovery: 'Rest when needed.' };
-  assert.equal(validateEnhancement({ ...valid, exercises: [] }), null);
-  assert.equal(validateEnhancement({ ...valid, recovery: '<p>HTML</p>' }), null);
-  assert.deepEqual(await enhance(plans, async prompt => {
-    assert.ok(!prompt.includes(user.display_name));
-    assert.ok(!prompt.includes(ids[0]));
-    return JSON.stringify(validBatch);
-  }), validBatch);
-  assert.equal(await enhance(plans, async () => JSON.stringify([valid])), null);
-  assert.equal(await enhance(plans, async () => 'malformed'), null);
-  assert.equal(await enhance(plans, async () => { throw new Error('quota'); }), null);
-  assert.equal(sanitizeChat('hello me@example.test eyJtest.test.test'), 'hello [email removed] [token removed]');
+  const ranked = rankWorkouts(plans, user, [], catalog);
+  assert.equal(modelVersion, 'arangco-v1');
+  assert.equal(rankWorkouts(plans, user, [], catalog, null), plans);
+  assert.deepEqual(ranked.map(workoutSignature).sort(), plans.map(workoutSignature).sort());
+  assert.ok(ranked.every(plan => plan.estimated_minutes <= 20));
+});
+
+test('ARANGCO uses approved help, handles uncertainty, and restricts personalized lookup', async () => {
+  const question = text => [{ role: 'user', text }];
+  const forbidden = () => { throw new Error('Unexpected private query'); };
+  const readers = { sessions: forbidden, profile: forbidden, catalog: forbidden };
+  const photo = await arangcoAnswer(question('How do I change my profile picture?'), readers);
+  assert.match(photo.reply, /uploads are unavailable/);
+  assert.ok(photo.sources.length);
+  assert.match((await arangcoAnswer(question('How many should I do?'), readers)).reply, /sets or repetitions/);
+  assert.match((await arangcoAnswer(question('Explain quantum mechanics'), readers)).reply, /enough verified information/);
+  assert.match((await arangcoAnswer(question('Can you write my programming assignment?'), readers)).reply, /outside/);
+  assert.match((await arangcoAnswer(question('How many workouts have I completed this week?'))).reply, /member account/);
+  const wall = exercise('wall', 'wall-press', 'chest');
+  const bench = exercise('bench', 'bench-press', 'chest', 'barbell', 'intermediate');
+  const chest = await arangcoAnswer(question('What exercises should I do for chest day?'), {
+    profile: async () => user, catalog: async () => [wall, bench],
+  });
+  assert.match(chest.reply, /wall-press/);
+  assert.doesNotMatch(chest.reply, /bench-press/);
+  const history = [...question('How many workouts have I completed this week?'),
+    { role: 'model', text: 'Prior answer' }, ...question('And last week?')];
+  const monday = Date.parse('2026-12-07T02:00:00+08:00');
+  const result = await arangcoAnswer(history, { sessions: async (start, end) => {
+    assert.equal(start, '2026-11-29T16:00:00.000Z');
+    assert.equal(end, '2026-12-06T16:00:00.000Z');
+    return [{ title: 'Fictional session' }];
+  } }, monday);
+  assert.match(result.reply, /1 workout last week/);
+  assert.equal(chatPeriod('today', monday).start, Date.parse('2026-12-06T16:00Z'));
 });
 
 test('analytics use records from the selected period', () => {

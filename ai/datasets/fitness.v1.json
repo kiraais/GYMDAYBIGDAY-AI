@@ -1,0 +1,167 @@
+[
+  {
+    "id": "volume",
+    "topic": "strength",
+    "keywords": "sets reps repetitions volume build muscle hypertrophy bigger biceps muscle building number per exercise",
+    "answer": "Build a repeatable resistance-training routine and increase training gradually as you adapt. Higher weekly set volume can support muscle growth, but start with a manageable amount and adjust as you recover.",
+    "source": {
+      "title": "ACSM resistance training position stand",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/",
+      "author": "American College of Sports Medicine",
+      "publication": "2026",
+      "license": "Original paraphrase; article copyright retained"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "strength",
+    "topic": "strength",
+    "keywords": "strength stronger weight resistance heavier lifting load gains",
+    "answer": "Strength can improve with several forms of resistance training. Practice the movements you want to improve and increase the challenge gradually when your technique is consistent.",
+    "source": {
+      "title": "ACSM resistance training position stand",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/",
+      "author": "American College of Sports Medicine",
+      "publication": "2026",
+      "license": "Original paraphrase; article copyright retained"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "frequency",
+    "topic": "frequency",
+    "keywords": "training frequency train how often workouts per week strength days weekly routine consistency",
+    "answer": "For general health, WHO recommends working the major muscle groups on at least two days each week. Choose days you can stick with and build up gradually.",
+    "source": {
+      "title": "WHO physical activity guidelines",
+      "url": "https://www.who.int/europe/publications/i/item/9789240014886",
+      "author": "World Health Organization",
+      "publication": "2020",
+      "license": "Original paraphrase; WHO publication terms apply"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "cardio",
+    "topic": "cardio",
+    "keywords": "cardio aerobic endurance weekly minutes physical activity walking running recommendation",
+    "answer": "WHO recommends 150 to 300 minutes of moderate aerobic activity per week for adults, or an equivalent amount of vigorous activity. Smaller amounts still count toward building the habit.",
+    "source": {
+      "title": "WHO physical activity guidelines",
+      "url": "https://www.who.int/europe/publications/i/item/9789240014886",
+      "author": "World Health Organization",
+      "publication": "2020",
+      "license": "Original paraphrase; WHO publication terms apply"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "intensity",
+    "topic": "cardio",
+    "keywords": "talk test how hard moderate vigorous exercise intensity breathing",
+    "answer": "During moderate aerobic exercise, you can usually carry on a conversation but singing is difficult. At vigorous intensity, you typically pause for breath after only a few words.",
+    "source": {
+      "title": "CDC activity intensity",
+      "url": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+      "author": "Centers for Disease Control and Prevention",
+      "publication": "2024",
+      "license": "Original paraphrase; only agency text consulted"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "recovery",
+    "topic": "recovery",
+    "keywords": "recovery rest between sets rest intervals tired soreness rest day sleep",
+    "answer": "Use rest between sets to recover enough to repeat the movement with control. Pick a repeatable training schedule and leave time for recovery. Persistent or worsening pain warrants professional advice.",
+    "source": {
+      "title": "ACSM resistance training position stand",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/",
+      "author": "American College of Sports Medicine",
+      "publication": "2026",
+      "license": "Original paraphrase; article copyright retained"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "weight",
+    "topic": "nutrition",
+    "keywords": "weight loss fat management lose weight calorie balance diet",
+    "answer": "For weight management, focus on sustainable eating and activity habits. Regular physical activity, sufficient sleep, and an eating pattern you can maintain are useful starting points.",
+    "source": {
+      "title": "CDC steps for losing weight",
+      "url": "https://www.cdc.gov/healthy-weight-growth/losing-weight/",
+      "author": "Centers for Disease Control and Prevention",
+      "publication": "2025",
+      "license": "Original paraphrase; only agency text consulted"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "food",
+    "topic": "nutrition",
+    "keywords": "nutrition food protein meals diet eating healthy food training",
+    "answer": "Choose a varied eating pattern that includes vegetables, fruit, whole grains, and protein foods. Match the pattern to what you can consistently prepare and enjoy.",
+    "source": {
+      "title": "CDC steps for losing weight",
+      "url": "https://www.cdc.gov/healthy-weight-growth/losing-weight/",
+      "author": "Centers for Disease Control and Prevention",
+      "publication": "2025",
+      "license": "Original paraphrase; only agency text consulted"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "warmup",
+    "topic": "recovery",
+    "keywords": "warm up warm-up prepare before exercise before lifting",
+    "answer": "Before challenging sets, start with a comfortable effort and practice the movement under control. Increase the challenge gradually as you feel ready.",
+    "source": {
+      "title": "ACSM resistance training position stand",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/",
+      "author": "American College of Sports Medicine",
+      "publication": "2026",
+      "license": "Original paraphrase; article copyright retained"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "equipment",
+    "topic": "strength",
+    "keywords": "gym equipment bands free weights machines resistance bodyweight train home",
+    "answer": "Resistance training can use weights, machines, elastic bands, or your body weight. Pick movements you can perform consistently with the equipment you have.",
+    "source": {
+      "title": "ACSM resistance training position stand",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/",
+      "author": "American College of Sports Medicine",
+      "publication": "2026",
+      "license": "Original paraphrase; article copyright retained"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "consistency",
+    "topic": "frequency",
+    "keywords": "consistent training habit start novice beginner stick to exercise routine",
+    "answer": "Start at a manageable level and build up when the routine feels repeatable. Some physical activity is better than none.",
+    "source": {
+      "title": "WHO physical activity guidelines",
+      "url": "https://www.who.int/europe/publications/i/item/9789240014886",
+      "author": "World Health Organization",
+      "publication": "2020",
+      "license": "Original paraphrase; WHO publication terms apply"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  }
+]

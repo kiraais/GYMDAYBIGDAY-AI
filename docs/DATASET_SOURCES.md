@@ -1,0 +1,13 @@
+# ARANGCO AI dataset sources
+
+| Dataset | Records | Collection and review |
+| --- | ---: | --- |
+| Exercise v1 | 77 | Extracted from repository seeds 03, 06, and 08. Slugs are stable identifiers, and muscle links and equipment IDs match the project. Goal tags are project heuristics. The records are catalog-verified, with clinical review outside this release. |
+| Fitness knowledge v1 | 11 | Project-written paraphrases checked against the source listed on each row. Entries include publication year, reviewer date, rights notes, and approval status. |
+| Intent v1 | 186 | Manually authored English questions with explicit intent labels. Includes ambiguity, out-of-scope requests, and private-data request examples without real account data. |
+| Workout v1 | 2,400 | Seeded synthetic candidate/profile pairs across 300 unique profile groups. Positive and negative labels follow the documented rule rubric. The dataset contains zero actual users or measured outcomes. |
+| Application knowledge v1 | 11 | Project-authored entries checked against the current HTML, browser routes, and Express workflows. The current Profile page displays initials and offers no photo upload. |
+
+Fitness entries use the [WHO activity guidelines](https://www.who.int/europe/publications/i/item/9789240014886) (2020), [CDC activity intensity guide](https://www.cdc.gov/physical-activity-basics/measuring/index.html) and [CDC healthy weight guidance](https://www.cdc.gov/healthy-weight-growth/losing-weight/), and the [ACSM resistance-training position stand](https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/) (2026). Sources retain their respective rights. The repository stores original short paraphrases and attribution. Collection did not import photographs, third-party exercise instructions, or external bulk datasets.
+
+English is the only evaluated language in this release. The larger exercise, knowledge, and multilingual targets require verified sources and additional review. Only approved knowledge is included in the release retrieval index. Personal records are queried at request time with the signed-in member’s session and stay outside every training dataset.

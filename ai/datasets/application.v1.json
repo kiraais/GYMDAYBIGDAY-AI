@@ -1,0 +1,145 @@
+[
+  {
+    "id": "auth",
+    "topic": "application",
+    "keywords": "registration login sign in register signup confirm email reset password recover account",
+    "answer": "Use Create account to register with an email. Follow the confirmation link if required, then sign in. Use Request reset link if you forgot your password.",
+    "source": {
+      "title": "GYMDAYBIGDAY AI application",
+      "url": "/",
+      "license": "Project-authored UI and documentation"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "profile_picture",
+    "topic": "application",
+    "keywords": "profile picture photo avatar upload change profile image",
+    "answer": "The current app shows your initials in the sidebar. Profile picture uploads are unavailable in this version.",
+    "source": {
+      "title": "GYMDAYBIGDAY AI application",
+      "url": "/",
+      "license": "Project-authored UI and documentation"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "profile",
+    "topic": "application",
+    "keywords": "profile change height weight fitness objective equipment injuries experience set preferences",
+    "answer": "Open Profile, edit your fitness details, equipment, and exclusions, then select Save profile.",
+    "source": {
+      "title": "GYMDAYBIGDAY AI application",
+      "url": "/",
+      "license": "Project-authored UI and documentation"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "duration",
+    "topic": "application",
+    "keywords": "preferred session duration workout length hours minutes change Time profile",
+    "answer": "Open Profile and change the preferred session duration. The supported range is 5 minutes to 2 hours. Select Save profile.",
+    "source": {
+      "title": "GYMDAYBIGDAY AI application",
+      "url": "/",
+      "license": "Project-authored UI and documentation"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "library",
+    "topic": "application",
+    "keywords": "exercise library browse catalog filter muscles equipment custom exercises add personal movement",
+    "answer": "Open Exercise Library and use the search, muscle, equipment, or difficulty filters. Members can browse the shared catalog. Catalog editing is an admin feature.",
+    "source": {
+      "title": "GYMDAYBIGDAY AI application",
+      "url": "/",
+      "license": "Project-authored UI and documentation"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "recommendations",
+    "topic": "application",
+    "keywords": "recommendations generate reroll workout options app page alternative shuffle",
+    "answer": "Open Recommendations and select Generate recommendations. Use Reroll recommendations for a different batch when more compatible workouts are available.",
+    "source": {
+      "title": "GYMDAYBIGDAY AI application",
+      "url": "/",
+      "license": "Project-authored UI and documentation"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "schedule",
+    "topic": "application",
+    "keywords": "schedule calendar plan reschedule date week auto fill",
+    "answer": "Open Schedule to create or reschedule a plan. Auto-Fill Week uses your weekly target to fill available days through Sunday.",
+    "source": {
+      "title": "GYMDAYBIGDAY AI application",
+      "url": "/",
+      "license": "Project-authored UI and documentation"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "logging",
+    "topic": "application",
+    "keywords": "log workout save completed sets workout log start session timestamp timer",
+    "answer": "Select Start Workout on a recommendation or scheduled plan, or open Workout Log to enter a session manually. Review your sets and timestamps, then select Save session.",
+    "source": {
+      "title": "GYMDAYBIGDAY AI application",
+      "url": "/",
+      "license": "Project-authored UI and documentation"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "progress",
+    "topic": "application",
+    "keywords": "progress chart goal measurements weight history add measurements",
+    "answer": "Open Progress, choose a date range, and select Add measurement or Add goal to update your records. The charts use your saved data.",
+    "source": {
+      "title": "GYMDAYBIGDAY AI application",
+      "url": "/",
+      "license": "Project-authored UI and documentation"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "overview",
+    "topic": "application",
+    "keywords": "overview home charts dashboard next scheduled workout stats",
+    "answer": "Overview summarizes recent training and displays your upcoming planned workout when one is available.",
+    "source": {
+      "title": "GYMDAYBIGDAY AI application",
+      "url": "/",
+      "license": "Project-authored UI and documentation"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  },
+  {
+    "id": "assistant",
+    "topic": "application",
+    "keywords": "arangco assistant chat clear conversation open close",
+    "answer": "Select ARANGCO AI to open the chat on the right. Use Enter to send, Shift+Enter for a new line, and Clear conversation to reset the chat.",
+    "source": {
+      "title": "GYMDAYBIGDAY AI application",
+      "url": "/",
+      "license": "Project-authored UI and documentation"
+    },
+    "reviewed": "2026-12-13",
+    "approval": "approved"
+  }
+]

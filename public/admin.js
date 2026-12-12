@@ -7,7 +7,7 @@ const levels = ['beginner', 'intermediate', 'advanced'];
 const exerciseName = item => item.name + (item.archived ? ' (Archived)' : '');
 
 export function adminPage(context) {
-  const sections = [['Activity', adminActivity], ['Exercise Catalog', adminCatalog]];
+  const sections = [['Activity', adminActivity], ['Exercise Catalog', adminCatalog], ['AI Models', adminModels]];
   const content = h('section', { id: 'admin-content', role: 'tabpanel', tabindex: 0 });
   const controls = sections.map(([label], index) => h('button', {
     id: 'admin-tab-' + index, type: 'button', role: 'tab', 'aria-controls': content.id,
@@ -39,6 +39,40 @@ export function adminPage(context) {
   }
   select(0);
   return stack(heading('Admin'), h('div', { class: 'actions', role: 'tablist', 'aria-label': 'Admin sections' }, controls), content);
+}
+
+function adminModels(context) {
+  const output = h('section', { class: 'stack', 'aria-live': 'polite' });
+  async function load() {
+    output.replaceChildren(empty('Loading model status…'));
+    try {
+      const data = await context.request('/admin/ai');
+      if (!output.isConnected) return;
+      if (data.state !== 'active') {
+        output.replaceChildren(panel(h('h2', {}, 'Local model unavailable'),
+          empty('Workout recommendations use the rule-based engine.')));
+        return;
+      }
+      const percent = value => Number.isFinite(value) ? (100 * value).toFixed(1) + '%' : 'Unavailable';
+      output.replaceChildren(
+        panel(h('h2', {}, 'Active release'), actions(pill(data.version), pill('Local inference')),
+          empty('Model releases require offline evaluation and manual deployment.'),
+          h('details', {}, h('summary', {}, 'Release integrity'),
+            h('div', { class: 'text-break muted' }, 'SHA-256 ' + data.model_sha256))),
+        grid(Object.entries(data.counts).map(([name, value]) =>
+          panel(h('h3', {}, name[0].toUpperCase() + name.slice(1) + ' records'), h('div', { class: 'stat' }, count.format(value))))),
+        panel(h('h2', {}, 'Held-out evaluation'),
+          empty('Intent accuracy · ' + percent(data.chat.accuracy)),
+          empty('Intent macro F1 · ' + percent(data.chat.macro_f1)),
+          empty('Knowledge retrieval accuracy · ' + percent(data.chat.retrieval_accuracy)),
+          empty('Workout precision@3 · ' + percent(data.workout.ranking.precision_at_3)),
+          empty('Workout ranking uses synthetic suitability labels.')));
+    } catch (error) {
+      if (output.isConnected) output.replaceChildren(panel(empty(error.message), button('Retry', load)));
+    }
+  }
+  queueMicrotask(load);
+  return output;
 }
 
 function adminActivity(context) {

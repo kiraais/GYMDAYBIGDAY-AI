@@ -55,6 +55,16 @@ test('admin routes require membership and use caller-scoped aggregate and catalo
     assert.deepEqual(await (await request('/access', 'admin')).json(), { admin: true });
     assert.equal((await request('/admin/activity', 'member')).status, 403);
     assert.equal((await request('/admin/catalog', 'member')).status, 403);
+    assert.equal((await request('/admin/ai', 'member')).status, 403);
+    const model = await (await request('/admin/ai', 'admin')).json();
+    assert.equal(model.version, 'arangco-v1');
+    assert.equal(model.state, 'active');
+    const adminChat = await fetch(base + '/admin/ai/chat', { method: 'POST',
+      headers: { Authorization: 'Bearer admin', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', text: 'How many workouts have I completed this week?' }] }),
+    });
+    assert.equal(adminChat.status, 200);
+    assert.match((await adminChat.json()).reply, /member account/);
     assert.equal((await request('/admin/catalog/' + exerciseId, 'member', {})).status, 403);
     for (const path of ['/profile', '/fitness', '/chat', '/schedule/auto-fill', '/workouts/session/' + exerciseId,
       '/goals/' + exerciseId, '/measurements/' + exerciseId, '/recommendations/' + exerciseId]) {
@@ -192,7 +202,7 @@ test('verified user token is forwarded to Supabase, while invalid tokens are rej
   }
 });
 
-test('AI submissions need no provider flags and fall back when the provider is rate limited', async () => {
+test('local model ranks recommendations, rerolls, and reads only the signed-in user?s history', async () => {
   const config = {
     SUPABASE_URL: 'https://fictional-project.supabase.co',
     SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture', GEMINI_API_KEY: 'fixture-key',
@@ -211,20 +221,9 @@ test('AI submissions need no provider flags and fall back when the provider is r
     exercise_muscle_groups: [{ is_primary: true, muscle_groups: { slug: group, name: group } }],
   }));
   const batches = [];
-  let aiCalls = 0;
+  let personalReads = 0;
   globalThis.fetch = async (input, options) => {
     const url = new URL(typeof input === 'string' ? input : input.url ?? input);
-    if (url.hostname === 'generativelanguage.googleapis.com') {
-      assert.match(url.pathname, /gemini-2\.5-flash-lite:generateContent$/);
-      aiCalls += 1;
-      if (aiCalls === 3 || aiCalls === 4) {
-        const system = JSON.parse(options.body).systemInstruction.parts[0].text;
-        assert.match(system, /hard constraints/);
-        assert.match(system, /"recentWorkouts":\[\],"currentSchedule":\[\]/);
-      }
-      if (aiCalls === 4) return Response.json({ candidates: [{ content: { parts: [{ text: 'Start with an easy walk.' }] } }] });
-      return Response.json({ error: { code: 429, message: 'Private fixture error' } }, { status: 429 });
-    }
     if (url.origin !== config.SUPABASE_URL) {
       assert.equal(url.hostname, '127.0.0.1');
       return originalFetch(input, options);
@@ -239,7 +238,15 @@ test('AI submissions need no provider flags and fall back when the provider is r
       return Response.json(catalog);
     }
     if (['/rest/v1/fitness_goals', '/rest/v1/progress_records'].includes(url.pathname)) return Response.json([]);
-    if (url.pathname === '/rest/v1/workout_sessions') return Response.json([]);
+    if (url.pathname === '/rest/v1/workout_sessions') {
+      assert.equal(new Headers(options.headers).get('authorization'), 'Bearer fixture');
+      if (url.searchParams.getAll('completed_at').some(filter => filter.startsWith('lt.'))) {
+        personalReads += 1;
+        assert.ok(url.searchParams.getAll('completed_at').some(filter => filter.startsWith('gte.')));
+        return Response.json([{ title: 'Fictional workout', workout_entries: [] }]);
+      }
+      return Response.json([]);
+    }
     if (url.pathname === '/rest/v1/workout_schedules') return Response.json([]);
     if (url.pathname === '/rest/v1/rpc/fill_workout_week') {
       const body = JSON.parse(options.body);
@@ -274,21 +281,27 @@ test('AI submissions need no provider flags and fall back when the provider is r
       const response = await submit('/recommendations/' + id, 'PUT', { previousBatch });
       const body = await response.json();
       assert.equal(response.status, 200, body.error);
-      assert.equal(body.source, 'rule_based');
+      assert.equal(body.source, 'ai');
+      assert.match(body.generator_version, /arangco-v1$/);
       assert.equal(body.content.options.length, 3);
       previousBatch = id;
     }
-    const chat = await submit('/chat', 'POST', { messages: [{ role: 'user', text: 'What is a good warm-up?' }] });
-    assert.equal(chat.status, 503);
-    assert.deepEqual(await chat.json(), { error: 'The fitness assistant is unavailable. Try again later.' });
-    const retry = await submit('/chat', 'POST', { messages: [{ role: 'user', text: 'What is a good warm-up?' }] });
-    assert.equal(retry.status, 200);
-    assert.deepEqual(await retry.json(), { reply: 'Start with an easy walk.' });
-    assert.equal(aiCalls, 4);
+    const ask = async text => {
+      const response = await submit('/chat', 'POST', { messages: [{ role: 'user', text }] });
+      assert.equal(response.status, 200);
+      return response.json();
+    };
+    const warmup = await ask('What is a good warm-up?');
+    assert.match(warmup.reply, /comfortable effort/i);
+    assert.ok(warmup.sources[0].url.startsWith('https://'));
+    assert.equal(personalReads, 0);
+    assert.match((await ask('How many workouts have I completed this week?')).reply, /1 workout this week/);
+    assert.equal(personalReads, 1);
+    assert.match((await ask('Who is the president of the Philippines?')).reply, /outside my supported topics/);
+    assert.equal(personalReads, 1);
     const fill = await submit('/schedule/auto-fill', 'POST', { today: new Date().toISOString().slice(0, 10) });
     assert.equal(fill.status, 200);
     assert.deepEqual(await fill.json(), { added: 3 });
-    assert.equal(aiCalls, 5);
   } finally {
     await new Promise(resolve => server.close(resolve));
     globalThis.fetch = originalFetch;

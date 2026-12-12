@@ -96,7 +96,7 @@ Open the SQL files in the IDE. Point to a foreign key in the initial schema, the
 
 **Why are there two migration 08 files?** One handles rest intervals and automatic goals. The other handles training exclusions, exercise types, and weekly auto-fill. They are separate SQL scripts with different purposes.
 
-**What if Gemini goes down?** The recommendation engine still builds workouts using exercise data and established rules. The chatbot shows a retry message when it cannot get a reply.
+**What happens if the local model cannot load?** The recommendation engine still builds workouts using exercise data and established rules. ARANGCO AI reports that its model is unavailable.
 
 **Why use a separate table for sets?** A session can contain many sets, and the sets may differ in reps, weight, or duration. Keeping each set in a row lets the app store the actual result.
 

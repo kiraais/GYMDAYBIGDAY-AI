@@ -35,7 +35,7 @@ On live Supabase after migrating, register a fictional adult, verify email if co
 4. Complete a schedule through the session form. Submit the same create UUID twice and confirm only one parent and its expected sets exist. Try a second completion with a new UUID and confirm it fails.
 5. Edit set notes and targets. Submit an invalid catalog ID with a valid row and make sure the whole write rolls back. Check schedule cancellation and workout deletion on disposable records.
 6. Add a goal and multiple measurements. Check period filters and chart details. The view should omit measurements outside the selected dates.
-7. With Gemini configured on the server, use a fictional profile and submit a recommendation and chat request without a separate confirmation. Confirm the assistant can clear its conversation. Remove the key in a test environment and confirm rule-based recommendations still work while chat reports unavailability.
+7. With the checked-in ARANGCO AI release, use a fictional profile to request recommendations, an app-help answer, and a personal workout count. Confirm answers show applicable sources and the conversation can be cleared. In an isolated test, run with the activation file absent and confirm that recommendations use rule ordering and chat reports unavailability.
 8. Sign out and confirm the UI clears private data. Repeat the ownership tests with two users and repeat the complete journey on the deployed HTTPS service using desktop and mobile widths.
 
 ## Application-phase results
@@ -143,3 +143,11 @@ All eight local tests passed. A smoke check confirmed that the preview serves th
 - Applied migrations through 10 in the isolated PostgreSQL fixture. Three Auth accounts with one admin yielded two member accounts and zero members who trained. After the first member workout, the trained count became one and the account count stayed at two across the reporting periods. Existing isolation, ranking, and archived-history assertions passed.
 - Headless Chrome with a fictional API fixture verified the role-check Retry screen, the profile-free admin landing page, an admin-only sidebar, both tabs, and a member opening the regular workout log.
 - The public Render health endpoint and admin JavaScript returned HTTP 200. The deployed admin JavaScript did not contain the new `memberAccounts` field. Matching Render to the Supabase project with the three accounts, applying migration 10 there, and validating signed-in results remain pending authorized hosted access.
+
+## Revision V4, 2026-12-13
+
+- All 17 `npm.cmd test` tests passed after removal of the hosted AI SDK. Fixtures exercised local recommendation generation and reroll, week fill, history queries with the signed-in token, scope and uncertainty, ranker fallback, protected model status, and admin chat without member records.
+- Python trained and exported both models. The checked-in evaluation records the independent English intent and retrieval holdouts and grouped synthetic workout holdouts. The actual Node recommendation comparison passed duration and equipment checks on all 45 test profiles. See [model evaluation](MODEL_EVALUATION.md).
+- Chrome with fictional local data passed desktop and 375 px chat, Enter and Shift+Enter behavior, inline sources, navigation persistence, clear, close, and logout. No application console errors were captured.
+- `npm.cmd run dev` started the preview on port 3001 with fictional Supabase configuration. The shell, health, config, and live-reload script returned HTTP 200. Signed-out member and admin model routes returned HTTP 401. The local Node model import measured 49 MiB RSS, an increase of 6 MiB in that process.
+- Hosted Auth, live Supabase reads and two-account isolation, production memory, and Render rollout were outside this run. Live accounts, records, and deployment were not changed.

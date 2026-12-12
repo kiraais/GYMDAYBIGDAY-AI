@@ -117,3 +117,8 @@
 - Added role-first sign-in and server-side separation between Admin and member operations. Admins land on one page with Activity and Exercise Catalog tabs and skip member onboarding.
 - Migration 10 adds a period-independent count of non-admin Auth accounts. The existing workout-based count appears as Members who trained.
 - Passed all 16 npm tests, the isolated PostgreSQL fixture, and the Chrome role and tab checks. The public Render asset still lacked the new account field. Hosted migration, project matching, and signed-in acceptance remain pending.
+
+## Revision V4, 2026-12-13
+
+- Replaced the hosted generative integration with ARANGCO AI and a local Random Forest workout ranker. Added five versioned datasets, reproducible offline training, a hash-checked activation manifest, and an admin model status tab. The current exercise and authentication schema is sufficient for this release.
+- Passed 17 Node tests, Python training/evaluation, the 45-profile runtime comparison, and Chrome desktop/mobile chat. The localhost preview passed HTTP startup checks with fictional configuration. Hosted verification and deployment remain pending.

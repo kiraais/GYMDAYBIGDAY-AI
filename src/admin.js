@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { modelReport } from '../ai/inference/models.js';
+import { arangcoAnswer, chatMessages } from './arangco.js';
 import { equipmentNames } from '../public/equipment.js';
 import { getCatalog, getMuscleGroups, result } from './data.js';
 import { choice, InputError, levels, requireInput, text, uuid } from './validation.js';
@@ -19,6 +21,9 @@ admin.use(async (req, res, next) => {
   if (!await hasAdminMembership(req)) throw new InputError('Admin access required.', 403);
   next();
 });
+
+admin.get('/ai', (req, res) => res.json(modelReport()));
+admin.post('/ai/chat', async (req, res) => res.json(await arangcoAnswer(chatMessages(req.body?.messages))));
 
 admin.get('/activity', async (req, res) => {
   const period = choice(req.query.days ?? '7', 'reporting period', ['7', '30', '90']);

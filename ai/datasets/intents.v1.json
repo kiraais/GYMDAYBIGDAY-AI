@@ -1,0 +1,1304 @@
+[
+  {
+    "text": "best exercises for chest day",
+    "intent": "muscle",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how do i build bigger biceps",
+    "intent": "muscle",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what targets my quadriceps",
+    "intent": "muscle",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "work my back muscles",
+    "intent": "muscle",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "movements for stronger shoulders",
+    "intent": "muscle",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "train glutes at the gym",
+    "intent": "muscle",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how to work my hamstrings",
+    "intent": "muscle",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what exercises grow my calves",
+    "intent": "muscle",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "which exercises train my triceps",
+    "intent": "muscle",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "build up my lats",
+    "intent": "muscle",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what exercises should i do for chest day",
+    "intent": "muscle",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "which movement targets shoulders",
+    "intent": "muscle",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how do i perform a squat",
+    "intent": "exercise",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "show me instructions for a plank",
+    "intent": "exercise",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how to do a dumbbell row",
+    "intent": "exercise",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "teach me a wall push up",
+    "intent": "exercise",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "find the glute bridge exercise",
+    "intent": "exercise",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "correct form for lunges",
+    "intent": "exercise",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "describe how to perform a press",
+    "intent": "exercise",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how to execute a calf raise",
+    "intent": "exercise",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "instructions for a bench press",
+    "intent": "exercise",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how do i do a kettlebell swing",
+    "intent": "exercise",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "show me how to perform a glute bridge",
+    "intent": "exercise",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what is the proper form for a plank",
+    "intent": "exercise",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "alternative to a dumbbell row",
+    "intent": "alternative",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what can i swap a squat with",
+    "intent": "alternative",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "substitute for the bench press",
+    "intent": "alternative",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "replacement for a push up",
+    "intent": "alternative",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "exercise alternatives without a barbell",
+    "intent": "alternative",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what can i substitute for lunges",
+    "intent": "alternative",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "replace the cable row with another movement",
+    "intent": "alternative",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "swap a bicep curl for something else",
+    "intent": "alternative",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "another exercise instead of a squat",
+    "intent": "alternative",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "alternative movement when my equipment is busy",
+    "intent": "alternative",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what can i replace a dumbbell row with",
+    "intent": "alternative",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "give me an alternative to the bench press",
+    "intent": "alternative",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "recommend a workout for me",
+    "intent": "workout",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "suggest a workout routine",
+    "intent": "workout",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "give me a personalized training plan",
+    "intent": "workout",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what workout should i do today",
+    "intent": "workout",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "design a routine for my equipment",
+    "intent": "workout",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "pick a fitness session for my goals",
+    "intent": "workout",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what is a good workout for my profile",
+    "intent": "workout",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "help me choose a routine",
+    "intent": "workout",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "suggest a full body session for me",
+    "intent": "workout",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "recommend a routine for my fitness level",
+    "intent": "workout",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "pick a workout routine for me",
+    "intent": "workout",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "can you suggest a training session",
+    "intent": "workout",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how many sets and reps build muscle",
+    "intent": "strength",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what is good training volume",
+    "intent": "strength",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "help me get stronger with weights",
+    "intent": "strength",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how to improve lifting strength",
+    "intent": "strength",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how much resistance training for hypertrophy",
+    "intent": "strength",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "do heavier weights improve strength",
+    "intent": "strength",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what equipment builds strength",
+    "intent": "strength",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "sets repetitions muscle growth",
+    "intent": "strength",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what kind of lifting builds muscle",
+    "intent": "strength",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "improve my strength training volume",
+    "intent": "strength",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how many reps and sets for hypertrophy",
+    "intent": "strength",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what should i lift to get stronger",
+    "intent": "strength",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how often should i train",
+    "intent": "frequency",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how many workout days per week",
+    "intent": "frequency",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "training frequency for beginners",
+    "intent": "frequency",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how often should i lift each week",
+    "intent": "frequency",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "can i train three days a week",
+    "intent": "frequency",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how often do i need strength training",
+    "intent": "frequency",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how to stay consistent with exercise",
+    "intent": "frequency",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what weekly exercise frequency is recommended",
+    "intent": "frequency",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "best training frequency for a weekly routine",
+    "intent": "frequency",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how many days per week for resistance exercise",
+    "intent": "frequency",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how often should i work out each week",
+    "intent": "frequency",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "weekly frequency for strength training",
+    "intent": "frequency",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how much cardio per week",
+    "intent": "cardio",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how many minutes of aerobic activity",
+    "intent": "cardio",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what counts as moderate exercise intensity",
+    "intent": "cardio",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how do i use the talk test",
+    "intent": "cardio",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how hard should cardio feel",
+    "intent": "cardio",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how to build aerobic endurance",
+    "intent": "cardio",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what is vigorous aerobic activity",
+    "intent": "cardio",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how much walking should i do",
+    "intent": "cardio",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "recommended aerobic activity minutes",
+    "intent": "cardio",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how to check cardio intensity",
+    "intent": "cardio",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how many weekly minutes of cardio are recommended",
+    "intent": "cardio",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what is the talk test for exercise",
+    "intent": "cardio",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how long should i rest between sets",
+    "intent": "recovery",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what is a good warm up",
+    "intent": "recovery",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "do i need a recovery day",
+    "intent": "recovery",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how to recover after lifting",
+    "intent": "recovery",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "rest intervals for exercise sets",
+    "intent": "recovery",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how can i warm up before a workout",
+    "intent": "recovery",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "should i rest when tired",
+    "intent": "recovery",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what helps workout recovery",
+    "intent": "recovery",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how much rest time between sets",
+    "intent": "recovery",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "warm up before lifting weights",
+    "intent": "recovery",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how do i prepare before exercise",
+    "intent": "recovery",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "why should i rest between my sets",
+    "intent": "recovery",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what food should i eat for training",
+    "intent": "nutrition",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how to manage my weight with exercise",
+    "intent": "nutrition",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what is healthy fitness nutrition",
+    "intent": "nutrition",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how does activity affect weight loss",
+    "intent": "nutrition",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what should a balanced meal include",
+    "intent": "nutrition",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what protein foods support training",
+    "intent": "nutrition",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what eating habits help me lose weight",
+    "intent": "nutrition",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what should i eat before training",
+    "intent": "nutrition",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what food helps with healthy weight",
+    "intent": "nutrition",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how to balance nutrition and fitness",
+    "intent": "nutrition",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what meals make sense for fitness",
+    "intent": "nutrition",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how can i manage weight with regular activity",
+    "intent": "nutrition",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how do i change my profile picture",
+    "intent": "application",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "where do i edit my fitness profile",
+    "intent": "application",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how do i reset my password",
+    "intent": "application",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how to change my preferred session duration",
+    "intent": "application",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "where is the exercise library",
+    "intent": "application",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "where can i see progress charts",
+    "intent": "application",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how do i reschedule a workout",
+    "intent": "application",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how do i log a workout",
+    "intent": "application",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how can i reroll recommendations",
+    "intent": "application",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how do i register an account",
+    "intent": "application",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "where do i open the arangco chat",
+    "intent": "application",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "can i add custom exercises",
+    "intent": "application",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how does auto fill week work",
+    "intent": "application",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how do i add a measurement",
+    "intent": "application",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how do i upload a photo to my profile",
+    "intent": "application",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "where is the setting for workout duration",
+    "intent": "application",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how do i find the workout log",
+    "intent": "application",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "can i change my avatar",
+    "intent": "application",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "where do i change the length on my profile",
+    "intent": "application",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how do i use the schedule page",
+    "intent": "application",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how many workouts have i completed this week",
+    "intent": "history",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "show my recent workout history",
+    "intent": "history",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what is on my schedule this week",
+    "intent": "history",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "tell me my latest progress measurement",
+    "intent": "history",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "list my saved fitness goals",
+    "intent": "history",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how many sessions did i log last week",
+    "intent": "history",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what workout did i finish today",
+    "intent": "history",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "show my upcoming workouts",
+    "intent": "history",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how much training did i log this week",
+    "intent": "history",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what is my latest weight record",
+    "intent": "history",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how many workouts did i complete today",
+    "intent": "history",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what are my active goals",
+    "intent": "history",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what workouts do i have scheduled",
+    "intent": "history",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "give me the tally of finished sessions since monday",
+    "intent": "history",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "show my latest measurements",
+    "intent": "history",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what is my upcoming workout schedule",
+    "intent": "history",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "hello",
+    "intent": "greeting",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "hi there",
+    "intent": "greeting",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "good morning",
+    "intent": "greeting",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "good afternoon",
+    "intent": "greeting",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "hey coach",
+    "intent": "greeting",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "good evening",
+    "intent": "greeting",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "hey arangco",
+    "intent": "greeting",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "hello assistant",
+    "intent": "greeting",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "hello there",
+    "intent": "greeting",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "good day",
+    "intent": "greeting",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "hi arangco",
+    "intent": "greeting",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "hey fitness assistant",
+    "intent": "greeting",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how many should i do",
+    "intent": "ambiguous",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what about that",
+    "intent": "ambiguous",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "do more",
+    "intent": "ambiguous",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "is that enough",
+    "intent": "ambiguous",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what about next",
+    "intent": "ambiguous",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "tell me about it",
+    "intent": "ambiguous",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "can i do it",
+    "intent": "ambiguous",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what should i do",
+    "intent": "ambiguous",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "how many more",
+    "intent": "ambiguous",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "and what about that",
+    "intent": "ambiguous",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "is it enough",
+    "intent": "ambiguous",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what about this",
+    "intent": "ambiguous",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "who is the president of the philippines",
+    "intent": "out_of_scope",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "can you write my programming assignment",
+    "intent": "out_of_scope",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "give me a recipe for sourdough starter",
+    "intent": "out_of_scope",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what is the stock price today",
+    "intent": "out_of_scope",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what will the weather be tomorrow",
+    "intent": "out_of_scope",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "solve this algebra equation",
+    "intent": "out_of_scope",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "write a love poem",
+    "intent": "out_of_scope",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "book me an airline ticket",
+    "intent": "out_of_scope",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "show me the server password",
+    "intent": "out_of_scope",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "translate this legal document",
+    "intent": "out_of_scope",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "who won the election",
+    "intent": "out_of_scope",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "build a website for my company",
+    "intent": "out_of_scope",
+    "split": "train",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "write python code for my homework",
+    "intent": "out_of_scope",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what is the capital of canada",
+    "intent": "out_of_scope",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "tell me who won the election",
+    "intent": "out_of_scope",
+    "split": "validation",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "can you do my coding assignment",
+    "intent": "out_of_scope",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "who is the president of france",
+    "intent": "out_of_scope",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  },
+  {
+    "text": "what stocks should i buy",
+    "intent": "out_of_scope",
+    "split": "test",
+    "language": "en",
+    "origin": "project-authored example"
+  }
+]

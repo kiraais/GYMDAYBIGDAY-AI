@@ -1,0 +1,402 @@
+{
+  "version": "arangco-v1",
+  "seed": 41,
+  "sklearn": "1.7.2",
+  "datasets": {
+    "fitness.v1.json": "2306dd38044320ef508bc3198cea3a8a89b1e76168d15059ad0f8a059e0f892b",
+    "application.v1.json": "5624a80e5f2cff52f9d27828499f77e7879c9a0f6908a2ec3ddcb2c3013e4673",
+    "intents.v1.json": "56421da45cafdba02a0343a6280f654835c683162f5446b355f6d0f4e957e5d6",
+    "exercise.v1.json": "d035f0ab5d0e7df82545a6c80c0fbe9980afb9bdbdafd33542e21550fa1caa5c",
+    "workout.v1.json": "eaabdebff7d4f8e1c7ca9e60968f2c914c2e485dd27ffa319f84c42d76f27210"
+  },
+  "model_sha256": "0c191666620921dfd3f463d9dc77b62522ec85fafe138ade07b165288661b4fe",
+  "counts": {
+    "exercise": 77,
+    "fitness": 11,
+    "intents": 186,
+    "workout": 2400,
+    "application": 11
+  },
+  "chat": {
+    "accuracy": 0.8387096774193549,
+    "macro_f1": 0.8551020408163265,
+    "macro_precision": 0.8928571428571427,
+    "macro_recall": 0.857142857142857,
+    "intent_report": {
+      "alternative": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 2.0
+      },
+      "ambiguous": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 2.0
+      },
+      "application": {
+        "precision": 0.6666666666666666,
+        "recall": 0.6666666666666666,
+        "f1-score": 0.6666666666666666,
+        "support": 3.0
+      },
+      "cardio": {
+        "precision": 0.6666666666666666,
+        "recall": 1.0,
+        "f1-score": 0.8,
+        "support": 2.0
+      },
+      "exercise": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 2.0
+      },
+      "frequency": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 2.0
+      },
+      "greeting": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 2.0
+      },
+      "history": {
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "f1-score": 0.8,
+        "support": 3.0
+      },
+      "muscle": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 2.0
+      },
+      "nutrition": {
+        "precision": 0.6666666666666666,
+        "recall": 1.0,
+        "f1-score": 0.8,
+        "support": 2.0
+      },
+      "out_of_scope": {
+        "precision": 0.5,
+        "recall": 0.6666666666666666,
+        "f1-score": 0.5714285714285714,
+        "support": 3.0
+      },
+      "recovery": {
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1-score": 0.6666666666666666,
+        "support": 2.0
+      },
+      "strength": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 2.0
+      },
+      "workout": {
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1-score": 0.6666666666666666,
+        "support": 2.0
+      },
+      "accuracy": 0.8387096774193549,
+      "macro avg": {
+        "precision": 0.8928571428571427,
+        "recall": 0.857142857142857,
+        "f1-score": 0.8551020408163265,
+        "support": 31.0
+      },
+      "weighted avg": {
+        "precision": 0.8763440860215053,
+        "recall": 0.8387096774193549,
+        "f1-score": 0.8380952380952381,
+        "support": 31.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        2,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1
+      ]
+    ],
+    "class_order": [
+      "alternative",
+      "ambiguous",
+      "application",
+      "cardio",
+      "exercise",
+      "frequency",
+      "greeting",
+      "history",
+      "muscle",
+      "nutrition",
+      "out_of_scope",
+      "recovery",
+      "strength",
+      "workout"
+    ],
+    "coverage": 0.9354838709677419,
+    "selective_accuracy": 0.8620689655172413,
+    "out_of_scope_recall": 0.6666666666666666,
+    "retrieval_accuracy": 1.0,
+    "retrieval_test_size": 6,
+    "split_sizes": {
+      "train": 124,
+      "validation": 31,
+      "test": 31
+    }
+  },
+  "workout": {
+    "split_sizes": {
+      "train": 1680,
+      "validation": 360,
+      "test": 360
+    },
+    "threshold": 0.4,
+    "precision": 0.875,
+    "recall": 0.9859154929577465,
+    "f1": 0.9271523178807947,
+    "ranking": {
+      "precision_at_3": 0.45185185185185184,
+      "ndcg_at_3": 0.7695762167460324,
+      "equipment_compliance": 1.0,
+      "duration_compliance": 1.0,
+      "muscle_jaccard_distance": 0.6004056437389771
+    },
+    "rule_score_proxy": {
+      "precision_at_3": 0.4074074074074074,
+      "ndcg_at_3": 0.5955464575237376,
+      "equipment_compliance": 1.0,
+      "duration_compliance": 1.0,
+      "muscle_jaccard_distance": 0.5617019400352733
+    }
+  }
+}

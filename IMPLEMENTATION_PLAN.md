@@ -7,7 +7,7 @@
 | Authentication, profile and dashboard | Implemented against Supabase Auth and the user-scoped Express API. Live email and session checks pending. |
 | Exercise library, schedules and workouts | Implemented with filters, daily and weekly planning, session editing, and logging. Live transaction and RLS checks pending. |
 | Progress and goals | On-screen, period-aware analytics. Calculation tests pass. |
-| Recommendations and assistant | Three-card batches, reroll with saved rotation, and Gemini guidance reuse implemented. Live Gemini checks pending. |
+| Recommendations and assistant | Three-card batches and saved rotation use a local workout ranker. ARANGCO AI uses approved retrieval and authorized personal record queries. |
 | Security and automated validation | Local tests cover validation, API authentication with stubbed responses, recommendations, and progress analytics. Two-account database tests pending. |
 | GitHub and Render | Native Node start command, lockfile, Blueprint, and deployment instructions prepared. Public Render URL verified. App shell, health, configuration, and browser scripts returned HTTP 200. |
 

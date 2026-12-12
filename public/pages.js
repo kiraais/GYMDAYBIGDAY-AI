@@ -110,7 +110,7 @@ function recommendationCard(context, record, plan) {
     ? (exercises.slice(0, 2).map(exercise => exercise.name).join(' & ') + ' Workout').slice(0, 100)
     : plan.title || 'Saved workout');
   const summary = h('p', { class: 'mb-0' }, plan.explanation);
-  return panel(title, actions(pill((plan.source ?? record.source) === 'ai' ? 'AI-enhanced' : 'Rule-based'),
+  return panel(title, actions(pill(plan.model_version ? 'Model-ranked' : (plan.source ?? record.source) === 'ai' ? 'Saved recommendation' : 'Rule-based'),
     pill(plan.estimated_minutes + ' min'), pill(difficulty)), tags,
   h('div', {}, h('h3', {}, 'Why this workout?'), summary),
   plan.duration_note && empty(plan.duration_note),
@@ -149,49 +149,71 @@ export function recommendationPage(context) {
     ) : empty(saved.length ? 'Generate recommendations to match your current profile.' : 'No recommendations generated yet.'));
 }
 
-export function assistantPanel({ request, close }) {
+export function assistantPanel({ request, close, endpoint = '/chat' }) {
   const conversation = [];
+  let generation = 0;
   const log = h('div', { class: 'chat-log stack', role: 'log', 'aria-label': 'Conversation' });
-  const messageField = field('Message', 'message', { multiline: true, required: true, maxlength: 1000 });
-  const send = submit('Send message');
+  const messageField = field('Message', 'message', { multiline: true, required: true, maxlength: 1000, rows: 2,
+    placeholder: 'Ask about fitness or the app…' });
+  const send = submit('➤');
+  send.setAttribute('aria-label', 'Send message');
+  send.title = 'Send message';
+  const status = h('p', { class: 'muted chat-status', role: 'status' });
+  const bubble = message => h('article', { class: 'message ' + message.role },
+    message.role === 'model' && h('strong', { class: 'message-label' }, 'ARANGCO AI'), h('div', {}, message.text),
+    message.sources?.length && h('div', { class: 'message-sources' }, message.sources.map(source =>
+      h('a', { href: source.url, target: '_blank', rel: 'noopener noreferrer' }, source.title))));
   const render = () => {
-    log.replaceChildren(...(conversation.length ? conversation.map(message => h('article', { class: 'message ' + message.role },
-      h('strong', {}, message.role === 'user' ? 'You' : 'GYMDAYBIGDAY AI'), h('div', {}, message.text))) :
-      [empty('Ask about training, exercise alternatives, or recovery.')]));
+    log.replaceChildren(...(conversation.length ? conversation.map(bubble) :
+      [empty('Ask about workouts, exercise technique, or how to use the app.')]));
     log.scrollTop = log.scrollHeight;
   };
   render();
   const composer = form(async (fields, element) => {
     const message = { role: 'user', text: fields.get('message').trim() };
     if (!message.text) throw new Error('Enter a message.');
-    log.append(h('p', { class: 'message user' }, 'You: ' + message.text));
+    const ticket = generation;
+    log.append(bubble(message));
     log.scrollTop = log.scrollHeight;
-    send.textContent = 'Sending…';
+    status.textContent = 'ARANGCO AI is working…';
     try {
-      const { reply } = await request('/chat', 'POST', {
-        messages: [...conversation.slice(-8), message], today: today(),
+      const { reply, sources } = await request(endpoint, 'POST', {
+        messages: [...conversation.slice(-8), message].map(({ role, text }) => ({ role, text })),
       });
-      conversation.push(message, { role: 'model', text: reply });
+      if (ticket !== generation) return;
+      conversation.push(message, { role: 'model', text: reply, sources });
       element.elements.message.value = '';
-      send.textContent = 'Send message';
     } catch (error) {
-      send.textContent = 'Retry';
-      throw error;
+      if (ticket === generation) throw error;
     } finally {
+      status.textContent = '';
       render();
     }
-  }, messageField, actions(send, button('Clear conversation', () => {
+  }, h('div', { class: 'chat-composer' }, messageField, send));
+  messageField.querySelector('textarea').addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      if (!send.disabled) composer.requestSubmit();
+    }
+  });
+  const clear = button('⌫', () => {
+    generation += 1;
     conversation.length = 0;
     composer.reset();
     composer.querySelector('.error')?.setAttribute('hidden', '');
-    send.textContent = 'Send message';
+    status.textContent = '';
     render();
-  })));
+  });
+  clear.setAttribute('aria-label', 'Clear conversation');
+  clear.title = 'Clear conversation';
+  const dismiss = button('×', close);
+  dismiss.setAttribute('aria-label', 'Close ARANGCO AI');
+  dismiss.title = 'Close ARANGCO AI';
   return h('div', { class: 'assistant-content' },
-    actions(h('img', { src: '/silverback.svg', alt: '', class: 'assistant-symbol', width: 32, height: 32 }),
-      h('h2', { id: 'assistant-heading', class: 'mb-0' }, 'Fitness assistant'), button('Close', close)),
-    h('p', { class: 'muted mb-0' }, 'Your question and relevant fitness preferences help tailor the reply. Keep personal information out of chat.'),
-    log, composer);
+    h('header', { class: 'chat-header' }, h('img', { src: '/silverback.svg', alt: '', width: 18, height: 18 }),
+      h('h2', { id: 'assistant-heading', class: 'mb-0' }, 'ARANGCO AI'), clear, dismiss),
+    log, h('footer', { class: 'chat-footer' }, status, composer,
+      h('p', { class: 'muted mb-0' }, 'Your fitness and application assistant.')));
 }
 
 function overviewStat(title, total, report, type, values, memory, maximum) {

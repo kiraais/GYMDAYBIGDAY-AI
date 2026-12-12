@@ -3,10 +3,10 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { createUserClient } from './supabase.js';
 import { getProfile, getCatalog, getSessions, getSchedules, getGoals, getProgress, getPlans, result } from './data.js';
-import { choice, date, goal, InputError, measurement, profile, requireInput, text, uuid, workout } from './validation.js';
-import { recommendOptions, selectWorkoutBatch, trainingSummary, workoutSignature, VERSION } from './recommendation.js';
-import { chat, enhance, modelName, rankWeek, validateEnhancement } from './gemini.js';
-import { exercisePreferences } from '../public/exercise-preferences.js';
+import { choice, date, goal, InputError, measurement, profile, requireInput, uuid, workout } from './validation.js';
+import { recommendOptions, selectWorkoutBatch, workoutSignature, VERSION } from './recommendation.js';
+import { modelVersion, rankWorkouts } from '../ai/inference/models.js';
+import { arangcoAnswer, chatMessages } from './arangco.js';
 import { admin, hasAdminMembership } from './admin.js';
 
 export async function authenticate(req, res, next) {
@@ -99,16 +99,15 @@ api.post('/schedule/auto-fill', aiLimit, async (req, res) => {
   const [account, history, catalog] = await Promise.all([
     getProfile(req.db, req.userId), getSessions(req.db, weekAgo()), getCatalog(req.db),
   ]);
-  const pool = recommendOptions(account, history, catalog);
+  const pool = rankWorkouts(recommendOptions(account, history, catalog), account, history, catalog);
   const options = selectWorkoutBatch(pool, new Set(), new Set()).options;
   const frequency = account.workout_preferences.frequency;
   const candidates = [...options, ...pool.filter(plan => !options.includes(plan))].slice(0, frequency);
-  const ranked = await rankWeek(candidates, frequency);
-  const plans = ranked.map(plan => ({
+  const plans = candidates.map(plan => ({
     title: plan.title,
     items: plan.exercises.map(exercise => ({
       exercise_id: exercise.exercise_id, target_sets: exercise.sets,
-      target_reps: exercise.reps, target_seconds: exercise.seconds,
+      target_reps: exercise.reps, target_seconds: exercise.seconds, rest_seconds: exercise.rest_seconds,
     })),
   }));
   const added = await result(req.db.rpc('fill_workout_week', { local_today: localToday, plans }));
@@ -133,12 +132,12 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
       throw new InputError('Your recommendations changed. Refresh this page and try again.', 409);
     }
 
-    const plans = recommendOptions(currentProfile, history, catalog);
+    const plans = rankWorkouts(recommendOptions(currentProfile, history, catalog), currentProfile, history, catalog);
     const profileKey = createHash('sha256').update(JSON.stringify([
       VERSION, currentProfile.experience_level, currentProfile.workout_preferences, currentProfile.training_constraints,
     ])).digest('hex');
     const poolKey = createHash('sha256').update(JSON.stringify([
-      profileKey, history, plans,
+      modelVersion, profileKey, history, plans,
     ])).digest('hex');
     const previousOptions = (latest?.content?.options ?? [latest?.content]).slice(0, 3);
     const displayed = new Set(latest?.content?.profile_key === profileKey
@@ -149,26 +148,12 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
       return res.json({ noAlternatives: true });
     }
 
-    const version = VERSION + '+' + modelName();
-    const cached = new Map();
-    for (const record of savedBatches) {
-      if (record.content?.pool_key !== poolKey || record.generator_version !== version) continue;
-      for (const option of record.content.options) {
-        const guidance = option.source === 'ai' && validateEnhancement({ explanation: option.explanation, recovery: option.recovery });
-        if (guidance) cached.set(workoutSignature(option), guidance);
-      }
-    }
-    const missing = batch.options.filter(plan => !cached.has(workoutSignature(plan)));
-    const enhanced = !currentProfile.training_constraints && missing.length && await enhance(missing);
-    if (enhanced) missing.forEach((plan, index) => cached.set(workoutSignature(plan), enhanced[index]));
-    const options = batch.options.map(plan => {
-      const guidance = cached.get(workoutSignature(plan));
-      return guidance ? { ...plan, ...guidance, source: 'ai' } : { ...plan, source: 'rule_based' };
-    });
-    const usesAI = options.some(plan => plan.source === 'ai');
+    const version = modelVersion ? VERSION + '+' + modelVersion : VERSION;
+    const source = modelVersion ? 'ai' : 'rule_based';
+    const options = batch.options.map(plan => ({ ...plan, source, model_version: modelVersion }));
     const saved = await result(records.upsert({
-      id, user_id: req.userId, source: usesAI ? 'ai' : 'rule_based',
-      generator_version: usesAI ? version : VERSION,
+      id, user_id: req.userId, source,
+      generator_version: version,
       content: { ...options[0], options, pool_key: poolKey, profile_key: profileKey,
         seen: batch.seen, previous_batch_id: latest?.id ?? 'initial' },
     }, { onConflict: 'id', ignoreDuplicates: true }).select().maybeSingle());
@@ -178,53 +163,12 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
   }
 });
 api.post('/chat', aiLimit, async (req, res) => {
-  const { messages } = req.body ?? {};
-  requireInput(Array.isArray(messages) && messages.length > 0 && messages.length <= 9, 'Invalid conversation history.');
-  const history = messages.map((message, index) => {
-    const role = index % 2 === 0 ? 'user' : 'model';
-    requireInput(message?.role === role, 'Invalid conversation order.');
-    return { role, text: text(message.text, 'chat message', role === 'user' ? 1000 : 3500) };
-  });
-  requireInput(history.at(-1).role === 'user', 'Enter a message to continue.');
-  if (!process.env.GEMINI_API_KEY) throw new InputError('The fitness assistant is unavailable. Try again later.', 503);
-  const localToday = req.body.today ? date(req.body.today) : new Date().toISOString().slice(0, 10);
-  requireInput(Math.abs(Date.parse(localToday) - Date.parse(new Date().toISOString().slice(0, 10))) <= 86400000,
-    'Choose a date in the current week.');
-  const monday = new Date(localToday);
-  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
-  const sunday = new Date(monday);
-  sunday.setUTCDate(sunday.getUTCDate() + 6);
-  const [workouts, catalog, account, schedules] = await Promise.all([
-    getSessions(req.db, weekAgo()), getCatalog(req.db), getProfile(req.db, req.userId),
-    getSchedules(req.db, monday.toISOString().slice(0, 10), sunday.toISOString().slice(0, 10)),
-  ]);
-  const safeExercises = exercisePreferences(account, catalog);
-  if (safeExercises.unresolved.length) {
-    return res.json({ reply: 'Your profile has a limitation that needs clarification before I suggest exercises. ' +
-      'Enter movements or muscle groups to exclude using names from the Exercise Library. For an injury, ask a qualified professional which movements to avoid.' });
-  }
-  const names = new Map(catalog.map(exercise => [exercise.id, exercise.name]));
-  const context = {
-    profile: account && { experience: account.experience_level, age: account.age_years,
-      heightCm: account.height_cm, weightKg: account.weight_kg, ...account.workout_preferences,
-      trainingConstraints: account.training_constraints },
-    recentWorkouts: workouts.slice(0, 7).map(session => ({
-      completedAt: session.completed_at,
-      sets: session.workout_entries.slice(0, 30).map(entry => ({
-        exercise: names.get(entry.exercise_id), reps: entry.repetitions, seconds: entry.duration_seconds, kg: entry.weight_kg,
-      })),
-    })),
-    currentSchedule: schedules.slice(0, 10).map(plan => ({
-      date: plan.scheduled_date, completed: Boolean(plan.workout_sessions?.length),
-      exercises: plan.workout_schedule_items.slice(0, 20).map(item => ({
-        exercise: names.get(item.exercise_id), sets: item.target_sets, reps: item.target_reps, seconds: item.target_seconds,
-      })),
-    })),
-    ...(account?.training_constraints ? { allowedExercises: safeExercises.eligible.map(exercise => exercise.name) } : {}),
-  };
-  try {
-    res.json({ reply: await chat(history, trainingSummary(workouts, catalog), context) });
-  } catch {
-    throw new InputError('The fitness assistant is unavailable. Try again later.', 503);
-  }
+  res.json(await arangcoAnswer(chatMessages(req.body?.messages), {
+    profile: () => getProfile(req.db, req.userId),
+    catalog: () => getCatalog(req.db),
+    sessions: (start, end) => getSessions(req.db, start, end),
+    schedules: (start, end) => getSchedules(req.db, start, end),
+    goals: () => getGoals(req.db),
+    measurements: () => getProgress(req.db),
+  }));
 });

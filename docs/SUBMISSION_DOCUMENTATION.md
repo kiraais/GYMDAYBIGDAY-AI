@@ -15,7 +15,7 @@ Open the [public application](https://gymdaybigday-ai.onrender.com/) or, after s
 | **Schedule** | Create a workout plan, switch between day and week views, or open a plan to reschedule it, cancel it, or log its completion. |
 | **Workout log** | Enter the actual start and finish times. Add each completed exercise set with repetitions, weight or duration as appropriate. Review the suggested rest, use the timer if needed, and save the session. |
 | **Progress** | Record body measurements and add goals. Choose manual progress or let the system count completed workouts, training minutes, or measurement entries recorded since the goal was created. Use date filters to review charts. |
-| **Fitness assistant** | Open the panel from a signed-in screen and send a fitness question. Avoid putting account details or other personal information in the chat. |
+| **ARANGCO AI** | Open the panel from a signed-in screen and ask about fitness, the app, or your own training records. |
 
 ## 2. Setup requirements
 
@@ -24,7 +24,7 @@ Open the [public application](https://gymdaybigday-ai.onrender.com/) or, after s
 | Runtime and packages | Node.js 22 or later and npm. Run `npm ci` from the project folder. Use `npm.cmd` in Windows PowerShell if needed. |
 | Database and authentication | Supabase PostgreSQL with the Data API and Supabase Auth email/password enabled. Apply the SQL scripts in the order below. |
 | Login accounts | For a demo, create or use an authorized fictional test account, confirm email if required, and complete onboarding. Use two separate test accounts for isolation testing. |
-| AI provider | A Gemini API key enables AI guidance and chat. Choose a supported Gemini model through configuration. Rule-based workout generation works when AI is unavailable. |
+| AI models | Express loads the checked-in model artifact. Python and scikit-learn are used only for offline training. Rule-based workout generation works if the artifact is unavailable. |
 | Ports | `npm run dev` serves the local preview on port 3001 by default. `npm start` uses `PORT` with a default of 3000. Render provides its own port. |
 | Supabase redirects | For local email flows, allow `http://localhost:3001/` and `http://localhost:3001/?reset=1`. For production, use the matching routes on the Render HTTPS origin. |
 | Hardware | A desktop or mobile device with a web browser and network access. The app does not require sensors, wearables, or gym hardware integrations. |
@@ -48,12 +48,10 @@ Copy `.env.example` to a private local `.env` for your own test run. In the subm
 ```dotenv
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_replace_me
-GEMINI_API_KEY=
-GEMINI_MODEL=gemini-3.1-flash-lite
 PORT=3000
 ```
 
-The example model can be changed by the project operator. Render reads its values from its own environment settings. Review the files in the final ZIP or repository before submitting, since Git ignore rules do not remove files from an archive created manually.
+Render reads configuration from its service environment. Review the files in the final ZIP or repository before submitting, since Git ignore rules do not remove files from an archive created manually.
 
 ## 3. Libraries, frameworks, and AI models
 
@@ -64,8 +62,8 @@ The example model can be changed by the project operator. Render reads its value
 | Node.js and Express 5 | Application server, authenticated endpoints, and static files |
 | Supabase JavaScript SDK 2 | Auth, session handling, and PostgreSQL access under row-level security |
 | PostgreSQL on Supabase | Stores profiles, catalog data, schedules, completed sessions, goals, and recommendation history |
-| Google Gen AI SDK | Server-side requests for recommendation explanations and the fitness assistant |
-| Gemini | `gemini-3.1-flash-lite` is the application default. `GEMINI_MODEL` selects the configured model. |
+| ARANGCO AI | Local TF-IDF, Logistic Regression, cosine retrieval, and response templates |
+| Workout model | Offline-trained Random Forest ranks rule-compatible workout candidates |
 | JavaScript rule-based engine | Filters and builds workout plans using catalog constraints, profile preferences, and training history |
 | dotenv, Helmet, express-rate-limit | Local environment loading, HTTP security headers, and request rate limits |
 | jsPDF | Installed dependency used to prepare the separate defense handbook PDF. The current fitness interface has no PDF export. |
@@ -73,7 +71,7 @@ The example model can be changed by the project operator. Render reads its value
 
 ## 4. Screenshots of core functions
 
-The screenshots were captured from the application UI using fictional records and simulated services. They illustrate the interface and do not demonstrate a live Supabase or Gemini connection.
+The screenshots illustrate an earlier interface using fictional records and simulated services.
 
 ### Overview and activity charts
 

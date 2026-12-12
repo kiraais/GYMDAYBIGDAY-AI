@@ -17,6 +17,8 @@ function toggleAssistant(open, focus = true) {
   assistant.hidden = !open;
   assistantToggle.setAttribute('aria-expanded', String(open));
   shell.classList.toggle('with-assistant', open);
+  const log = open && assistant.querySelector('.chat-log');
+  if (log) log.scrollTop = log.scrollHeight;
   if (focus) (open ? assistant.querySelector('textarea') : assistantToggle)?.focus();
 }
 assistantToggle.addEventListener('click', () => toggleAssistant(assistant.hidden));
@@ -308,6 +310,8 @@ async function onSession(event, next) {
       if (typeof access?.admin !== 'boolean') throw new Error('Account access could not be verified.');
       if (access.admin) {
         isAdmin = true;
+        assistant.append(assistantPanel({ request, close: () => toggleAssistant(false), endpoint: '/admin/ai/chat' }));
+        assistantToggle.hidden = false;
         await open('admin');
         return;
       }

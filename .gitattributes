@@ -1,0 +1,3 @@
+ai/datasets/*.json text eol=lf
+ai/models/*.json text eol=lf
+ai/evaluation/*.json text eol=lf

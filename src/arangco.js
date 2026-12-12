@@ -1,0 +1,160 @@
+import { classify, exerciseSource, modelVersion, rankWorkouts, retrieve } from '../ai/inference/models.js';
+import { exercisePreferences, primaryMuscles, swapExercise } from '../public/exercise-preferences.js';
+import { trackedGoals } from '../public/analytics.js';
+import { equipmentLabel } from '../public/equipment.js';
+import { recommendOptions } from './recommendation.js';
+import { InputError, requireInput, text } from './validation.js';
+
+const DAY = 86400000;
+const AUTO_TOPICS = new Set(['strength', 'frequency', 'cardio', 'recovery', 'nutrition', 'application']);
+const unknown = 'I don’t have enough verified information to answer that accurately. Try giving the exercise name or describing the fitness or app topic.';
+const outside = 'I help with fitness, workout recommendations, and GYMDAYBIGDAY AI features. That question is outside my supported topics.';
+const clarify = 'Are you asking about an exercise, sets or repetitions, workouts per week, or an app feature?';
+const aliases = new Map([
+  ['chest', /\b(?:chest|pecs|pectorals)\b/i], ['biceps', /\bbiceps?\b/i], ['triceps', /\btriceps?\b/i],
+  ['upper-back', /\b(?:upper back|back|lats)\b/i], ['lower-back', /\blower back\b/i],
+  ['quadriceps', /\b(?:quadriceps|quads|thighs|legs)\b/i], ['glutes', /\bglutes?\b/i],
+  ['hamstrings', /\bhamstrings?\b/i], ['shoulders', /\b(?:shoulders?|delts)\b/i],
+  ['core', /\b(?:abs|abdominals|core)\b/i], ['calves', /\b(?:calves|calf)\b/i], ['adductors', /\badductors?\b/i],
+]);
+const normalize = value => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const reply = (message, sources = []) => ({ reply: message, sources, modelVersion });
+
+export function chatMessages(messages) {
+  requireInput(Array.isArray(messages) && messages.length > 0 && messages.length <= 9, 'Invalid conversation history.');
+  const history = messages.map((message, index) => {
+    const role = index % 2 === 0 ? 'user' : 'model';
+    requireInput(message?.role === role, 'Invalid conversation order.');
+    return { role, text: text(message.text, 'chat message', role === 'user' ? 1000 : 3500) };
+  });
+  requireInput(history.at(-1).role === 'user', 'Enter a message to continue.');
+  return history;
+}
+
+function findExercise(question, catalog) {
+  const normalized = ' ' + normalize(question) + ' ';
+  return catalog.filter(exercise => !exercise.archived_at && [exercise.name, exercise.slug].some(name =>
+    name && normalized.includes(' ' + normalize(name) + ' ')))
+    .sort((a, b) => b.name.length - a.name.length)[0];
+}
+
+export function chatPeriod(question, now) {
+  // Manila has a fixed UTC+08:00 offset and no daylight-saving transitions.
+  const local = new Date(now + 8 * 3600000);
+  const today = local.toISOString().slice(0, 10);
+  const midnight = Date.parse(today + 'T00:00:00+08:00');
+  const monday = midnight - ((local.getUTCDay() + 6) % 7) * DAY;
+  if (/\blifetime\b|\ball time\b|\bever\b/i.test(question)) return { start: null, end: now + 1, label: 'across all recorded dates' };
+  if (/\blast week\b/i.test(question)) return { start: monday - 7 * DAY, end: monday, label: 'last week' };
+  if (/\bthis month\b/i.test(question)) return { start: Date.parse(today.slice(0, 7) + '-01T00:00:00+08:00'), end: now + 1, label: 'this month' };
+  if (/\btoday\b/i.test(question)) return { start: midnight, end: now + 1, label: 'today' };
+  return { start: monday, end: now + 1, label: 'this week' };
+}
+
+async function personal(question, readers, now) {
+  if (/\b(?:schedule|scheduled|upcoming|calendar|planned)\b/i.test(question)) {
+    const today = new Date(now + 8 * 3600000).toISOString().slice(0, 10);
+    const end = new Date(now + 14 * DAY + 8 * 3600000).toISOString().slice(0, 10);
+    const entries = (await readers.schedules(today, end)).filter(plan => !plan.workout_sessions?.length);
+    return reply(entries.length ? 'Your next planned workouts: ' +
+      entries.slice(0, 5).map(plan => plan.scheduled_date + ' — ' + plan.title).join('; ') + '.'
+      : 'You have no upcoming workouts scheduled in the next two weeks.');
+  }
+  if (/\bgoals?\b/i.test(question)) {
+    const goals = await readers.goals();
+    if (!goals.length) return reply('You have no saved fitness goals. You can add one from Progress.');
+    const automatic = goals.some(goal => goal.tracking_type && goal.tracking_type !== 'manual' && goal.status !== 'cancelled');
+    // Automatic goals use the same source data and calculation as the Progress page.
+    const [sessions, progress] = automatic ? await Promise.all([readers.sessions(), readers.measurements()]) : [[], []];
+    return reply('Your saved goals: ' + trackedGoals({ goals, sessions, progress }, now).slice(0, 5)
+      .map(goal => goal.title + ' (' + goal.progress_percent + '%, ' + goal.status + ')').join('; ') + '.');
+  }
+  if (/\b(?:measurement|measurements|progress|weight|waist)\b/i.test(question)) {
+    const [latest] = await readers.measurements();
+    if (!latest) return reply('You have no saved measurements yet. You can add one from Progress.');
+    const values = [[latest.weight_kg, ' kg body weight'], [latest.waist_cm, ' cm waist'], [latest.body_fat_percent, '% body fat']]
+      .filter(([value]) => value != null).map(([value, unit]) => value + unit);
+    return reply('Your latest saved measurements on ' + latest.measured_at.slice(0, 10) + ': ' + values.join(', ') + '.');
+  }
+  const { start, end, label } = chatPeriod(question, now);
+  const sessions = await readers.sessions(start === null ? undefined : new Date(start).toISOString(), new Date(end).toISOString());
+  const completed = sessions.length;
+  if (/\b(?:how long|minutes|training time|duration)\b/i.test(question)) {
+    const minutes = Math.round(sessions.reduce((sum, session) =>
+      sum + (Date.parse(session.completed_at) - Date.parse(session.started_at)) / 60000, 0));
+    return reply('You logged ' + minutes + ' training minutes ' + label + '.');
+  }
+  const recent = !/\b(?:how many|count|number)\b/i.test(question) && completed
+    ? ' Recent sessions: ' + sessions.slice(0, 5).map(session => session.title).join('; ') + '.' : '';
+  return reply('You completed ' + completed + (completed === 1 ? ' workout ' : ' workouts ') + label + '.' + recent);
+}
+
+export async function arangcoAnswer(messages, readers, now = Date.now()) {
+  const current = messages.at(-1).text;
+  if (/\b(?:diagnos(?:e|is)|treat my|my injury|chest pain|faint(?:ing)?|sharp pain)\b/i.test(current)) {
+    return reply('For symptoms or injuries, ask a qualified healthcare professional before changing your training.');
+  }
+  let question = current;
+  const earlier = messages.slice(0, -1).filter(item => item.role === 'user').at(-1)?.text;
+  if (/^\s*(?:and|what about|how about)\b/i.test(current) && earlier && classify(earlier).intent === 'history' &&
+      /\b(?:today|last week|this week|this month|all time)\b/i.test(current) &&
+      /^(?:and|what about|how about)\s+(?:today|last week|this week|this month|all time)[?\s]*$/i.test(current)) {
+    question = earlier.replace(/\b(?:today|last week|this week|this month|all time|ever)\b/gi, '') + ' ' + current;
+  }
+  const muscleFollowup = current.match(/^\s*(?:and|what about|how about)\s+([a-z -]+)[?\s]*$/i);
+  if (muscleFollowup && earlier && classify(earlier).intent === 'muscle' &&
+      [...aliases.values()].some(alias => alias.test(muscleFollowup[1]))) {
+    question = 'What exercises train my ' + muscleFollowup[1].trim() + '?';
+  }
+  const { intent } = classify(question);
+  if (intent === 'unavailable') throw new InputError('ARANGCO AI could not load its reviewed model release. Try again later.', 503);
+  if (intent === 'out_of_scope') return reply(outside);
+  if (intent === 'greeting' && /^\s*(?:h(?:i|ey|ello)(?: there| coach| arangco| assistant| fitness assistant)?|good (?:day|morning|afternoon|evening))[!.\s]*$/i.test(current)) {
+    return reply('Hello! I’m ARANGCO AI. How can I help with training or the app today?');
+  }
+  if (intent === 'ambiguous') return reply(clarify);
+  if (intent === 'history') return readers ? personal(question, readers, now)
+    : reply('Personal training records are available from a member account.');
+  if (AUTO_TOPICS.has(intent)) {
+    const answer = retrieve(question, intent);
+    return answer ? reply(answer.answer, [answer.source]) : reply(unknown);
+  }
+  if (!['muscle', 'exercise', 'alternative', 'workout'].includes(intent)) return reply(unknown);
+  if (!readers) return reply('Profile-matched exercise suggestions are available from a member account. You can ask about general fitness or app features here.');
+  const [account, catalog] = await Promise.all([readers.profile(), readers.catalog()]);
+  if (!account?.workout_preferences?.minutes) return reply('Complete your Fitness Profile so I can suggest movements that fit your experience and equipment.');
+  const { eligible, unresolved } = exercisePreferences(account, catalog);
+  if (unresolved.length) return reply('Your profile has an exclusion I couldn’t match. Use names from the Exercise Library before requesting movement suggestions.');
+  if (intent === 'workout') {
+    const history = await readers.sessions(new Date(now - 7 * DAY).toISOString(), new Date(now + 1).toISOString());
+    try {
+      const options = recommendOptions(account, history, catalog, now);
+      const [plan] = rankWorkouts(options, account, history, catalog);
+      return reply(plan.title + ' · about ' + plan.estimated_minutes + ' minutes. ' + plan.explanation +
+        ' Open Recommendations to generate and schedule a routine.', [exerciseSource()]);
+    } catch (error) {
+      if (error instanceof InputError) return reply(error.message);
+      throw error;
+    }
+  }
+  if (intent === 'muscle') {
+    const muscles = [...aliases].filter(([, alias]) => alias.test(question)).map(([name]) => name);
+    if (!muscles.length) return reply('Which muscle group would you like to train?');
+    const examples = eligible.filter(exercise => primaryMuscles(exercise).some(group => muscles.includes(group.slug))).slice(0, 3);
+    if (examples.length) return reply('These exercises fit your profile: ' +
+      examples.map(item => item.name + ' (' + equipmentLabel(item.equipment) + ')').join(', ') +
+      '. Open the Exercise Library for instructions.', [exerciseSource()]);
+    const guidance = retrieve('build muscle weekly set volume', 'strength');
+    const noMatch = 'I couldn’t find an exercise for that muscle group that matches your equipment, experience, and exclusions.';
+    return guidance ? reply(noMatch + ' ' + guidance.answer, [guidance.source]) : reply(noMatch);
+  }
+  const exercise = findExercise(question, catalog);
+  if (!exercise) return reply('What is the exercise name as shown in the Exercise Library?');
+  if (intent === 'alternative') {
+    const candidate = swapExercise(catalog, account, exercise.id);
+    return candidate ? reply(candidate.name + ' is a compatible alternative. ' + candidate.instructions, [exerciseSource()])
+      : reply('I couldn’t find a compatible alternative targeting the same primary muscle.');
+  }
+  if (!eligible.some(item => item.id === exercise.id)) return reply('That exercise does not match your current equipment, experience, or exclusions.');
+  return reply(exercise.name + ': ' + exercise.instructions, [exerciseSource()]);
+}
