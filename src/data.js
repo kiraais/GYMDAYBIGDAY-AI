@@ -5,7 +5,7 @@ export async function result(query) {
   if (response.error) {
     const code = response.error.code;
     if (response.status === 401) throw new InputError('Your session expired. Sign in again.', 401);
-    if (['42703', 'PGRST202', 'PGRST204'].includes(code)) {
+    if (['42703', '42P01', 'PGRST202', 'PGRST204', 'PGRST205'].includes(code)) {
       throw new InputError('This feature needs a database update. Apply the missing migration and try again.', 503);
     }
     if (code === 'P0002' || code === 'PGRST116') throw new InputError('Record not found.', 404);

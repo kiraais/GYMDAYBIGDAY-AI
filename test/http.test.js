@@ -15,8 +15,10 @@ test('admin routes require membership and use caller-scoped aggregate and catalo
   const memberId = '10000000-0000-4000-8000-000000000002';
   const exerciseId = '10000000-0000-4000-8000-000000000003';
   const muscleId = '10000000-0000-4000-8000-000000000004';
-  const report = { activeMembers: 2, completedWorkouts: 3, loggedSets: 4, exercises: [], muscles: [] };
+  const report = { memberAccounts: 2, activeMembers: 2, completedWorkouts: 3, loggedSets: 4, exercises: [], muscles: [] };
   let adminEnabled = true;
+  let roleUnavailable = false;
+  let oldReport = false;
   const invoked = [];
   globalThis.fetch = async (input, options) => {
     const url = new URL(typeof input === 'string' ? input : input.url ?? input);
@@ -26,6 +28,7 @@ test('admin routes require membership and use caller-scoped aggregate and catalo
     if (url.pathname === '/auth/v1/user') return Response.json({ id: userId });
     if (url.pathname === '/rest/v1/admin_memberships') {
       assert.equal(url.searchParams.get('user_id'), 'eq.' + userId);
+      if (roleUnavailable) return Response.json({ code: 'PGRST205' }, { status: 404 });
       return Response.json(userId === adminId && adminEnabled ? [{ user_id: userId }] : []);
     }
     assert.equal(token, 'Bearer admin');
@@ -33,6 +36,7 @@ test('admin routes require membership and use caller-scoped aggregate and catalo
     if (url.pathname === '/rest/v1/muscle_groups') return Response.json([{ id: muscleId, name: 'Chest' }]);
     assert.ok(url.pathname.startsWith('/rest/v1/rpc/'));
     const rpc = url.pathname.split('/').at(-1);
+    if (rpc === 'admin_activity' && oldReport) return Response.json({ activeMembers: 0 });
     invoked.push([rpc, JSON.parse(options.body)]);
     return Response.json(rpc === 'admin_activity' ? report : exerciseId);
   };
@@ -46,13 +50,26 @@ test('admin routes require membership and use caller-scoped aggregate and catalo
       body: body ? JSON.stringify(body) : undefined,
     });
     assert.equal((await request('/admin/activity')).status, 401);
+    assert.equal((await request('/profile')).status, 401);
     assert.deepEqual(await (await request('/access', 'member')).json(), { admin: false });
     assert.deepEqual(await (await request('/access', 'admin')).json(), { admin: true });
     assert.equal((await request('/admin/activity', 'member')).status, 403);
     assert.equal((await request('/admin/catalog', 'member')).status, 403);
     assert.equal((await request('/admin/catalog/' + exerciseId, 'member', {})).status, 403);
+    for (const path of ['/profile', '/fitness', '/chat', '/schedule/auto-fill', '/workouts/session/' + exerciseId,
+      '/goals/' + exerciseId, '/measurements/' + exerciseId, '/recommendations/' + exerciseId]) {
+      assert.equal((await request(path, 'admin', path === '/fitness' ? undefined : {})).status, 403, path);
+    }
+    assert.equal((await request('/profile', 'admin')).status, 403);
+    roleUnavailable = true;
+    assert.equal((await request('/access', 'admin')).status, 503);
+    assert.equal((await request('/fitness', 'admin')).status, 503);
+    roleUnavailable = false;
     assert.equal((await request('/admin/activity?days=8', 'admin')).status, 400);
     assert.deepEqual(await (await request('/admin/activity?days=30', 'admin')).json(), report);
+    oldReport = true;
+    assert.equal((await request('/admin/activity', 'admin')).status, 503);
+    oldReport = false;
     assert.deepEqual(await (await request('/admin/catalog', 'admin')).json(), {
       catalog: [], muscles: [{ id: muscleId, name: 'Chest' }],
     });
@@ -133,6 +150,7 @@ test('verified user token is forwarded to Supabase, while invalid tokens are rej
     }
     assert.equal(headers.get('apikey'), config.SUPABASE_PUBLISHABLE_KEY);
     if (url.pathname === '/auth/v1/user') return Response.json({ id: userId, aud: 'authenticated' });
+    if (url.pathname === '/rest/v1/admin_memberships') return Response.json([]);
     assert.equal(url.pathname, '/rest/v1/profiles');
     if (options.method === 'POST') {
       const profile = JSON.parse(options.body);
@@ -212,6 +230,7 @@ test('AI submissions need no provider flags and fall back when the provider is r
       return originalFetch(input, options);
     }
     if (url.pathname === '/auth/v1/user') return Response.json({ id: userId, aud: 'authenticated' });
+    if (url.pathname === '/rest/v1/admin_memberships') return Response.json([]);
     if (url.pathname === '/rest/v1/profiles') return Response.json([profile]);
     if (url.pathname === '/rest/v1/exercises') {
       const select = url.searchParams.get('select');

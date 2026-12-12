@@ -6,8 +6,6 @@ import { choice, InputError, levels, requireInput, text, uuid } from './validati
 export async function hasAdminMembership(req) {
   const membership = await req.db.from('admin_memberships').select('user_id')
     .eq('user_id', req.userId).maybeSingle();
-  // Keep existing member sign-in usable before migration 09 is applied.
-  if (['42P01', 'PGRST205'].includes(membership.error?.code)) return false;
   return Boolean(await result(membership));
 }
 
@@ -24,7 +22,11 @@ admin.use(async (req, res, next) => {
 
 admin.get('/activity', async (req, res) => {
   const period = choice(req.query.days ?? '7', 'reporting period', ['7', '30', '90']);
-  res.json(await result(req.db.rpc('admin_activity', { period_days: Number(period) })));
+  const report = await result(req.db.rpc('admin_activity', { period_days: Number(period) }));
+  if (!Number.isSafeInteger(report?.memberAccounts) || report.memberAccounts < 0) {
+    throw new InputError('Member account totals are unavailable. Apply migration 10 and try again.', 503);
+  }
+  res.json(report);
 });
 
 admin.get('/catalog', async (req, res) => {

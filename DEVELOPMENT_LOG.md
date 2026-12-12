@@ -111,3 +111,9 @@
 - All 16 automated tests passed. Migration 09 and the fictional-account SQL fixture passed on isolated PostgreSQL, and Chrome passed the admin dashboard and catalog workflow against a local fixture. Hosted changes and signed-in hosted acceptance remain pending. See [TESTING](docs/TESTING.md).
 
 - Added a repeatable admin grant for the designated confirmed email account to migration 09 and documented the standalone grant for already-migrated projects. All 16 npm tests and the local SQL grant fixture passed. The hosted account was not modified.
+
+## Admin role separation and member totals, 2026-12-12
+
+- Added role-first sign-in and server-side separation between Admin and member operations. Admins land on one page with Activity and Exercise Catalog tabs and skip member onboarding.
+- Migration 10 adds a period-independent count of non-admin Auth accounts. The existing workout-based count appears as Members who trained.
+- Passed all 16 npm tests, the isolated PostgreSQL fixture, and the Chrome role and tab checks. The public Render asset still lacked the new account field. Hosted migration, project matching, and signed-in acceptance remain pending.

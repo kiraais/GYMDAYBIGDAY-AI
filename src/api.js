@@ -38,6 +38,10 @@ export const api = Router();
 api.use(authenticate);
 api.get('/access', async (req, res) => res.json({ admin: await hasAdminMembership(req) }));
 api.use('/admin', admin);
+api.use(async (req, res, next) => {
+  if (await hasAdminMembership(req)) throw new InputError('This action is available to members only.', 403);
+  next();
+});
 
 api.get('/profile', async (req, res) => res.json(await getProfile(req.db, req.userId)));
 api.put('/profile', async (req, res) => {

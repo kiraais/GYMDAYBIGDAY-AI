@@ -6,17 +6,42 @@ const count = new Intl.NumberFormat('en');
 const levels = ['beginner', 'intermediate', 'advanced'];
 const exerciseName = item => item.name + (item.archived ? ' (Archived)' : '');
 
-function adminHeader(context, current) {
-  return stack(heading(current === 'admin-activity' ? 'Admin activity' : 'Admin exercise catalog'),
-    h('nav', { class: 'actions', 'aria-label': 'Admin navigation' },
-      ...[['admin-activity', 'Activity Dashboard'], ['admin-catalog', 'Exercise Catalog']].map(([page, label]) => {
-        const link = button(label, () => context.open(page), page === current ? 'accent' : 'outline-light');
-        if (page === current) link.setAttribute('aria-current', 'page');
-        return link;
-      })));
+export function adminPage(context) {
+  const sections = [['Activity', adminActivity], ['Exercise Catalog', adminCatalog]];
+  const content = h('section', { id: 'admin-content', role: 'tabpanel', tabindex: 0 });
+  const controls = sections.map(([label], index) => h('button', {
+    id: 'admin-tab-' + index, type: 'button', role: 'tab', 'aria-controls': content.id,
+    onclick: () => select(index),
+    onkeydown: event => {
+      const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      const target = direction ? (index + direction + sections.length) % sections.length
+        : { Home: 0, End: sections.length - 1 }[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      select(target);
+      controls[target].focus();
+    },
+  }, label));
+  let active;
+  function select(index) {
+    if (index === active) return;
+    active = index;
+    context.memory.cleanup?.();
+    delete context.memory.cleanup;
+    for (const [position, control] of controls.entries()) {
+      const selected = position === index;
+      control.className = selected ? 'btn btn-accent' : 'btn btn-outline-light';
+      control.setAttribute('aria-selected', String(selected));
+      control.tabIndex = selected ? 0 : -1;
+    }
+    content.setAttribute('aria-labelledby', controls[index].id);
+    content.replaceChildren(sections[index][1](context));
+  }
+  select(0);
+  return stack(heading('Admin'), h('div', { class: 'actions', role: 'tablist', 'aria-label': 'Admin sections' }, controls), content);
 }
 
-export function adminActivity(context) {
+function adminActivity(context) {
   const output = h('div', { class: 'stack', 'aria-live': 'polite' });
   const charts = [];
   const destroy = () => charts.splice(0).forEach(chart => chart.destroy());
@@ -63,10 +88,11 @@ export function adminActivity(context) {
       if (report.muscles.length) showMuscle(report.muscles[0]);
       output.replaceChildren(
         h('p', { class: 'muted mb-0' }, calendarDate(report.startDate) + ' – ' + calendarDate(report.endDate) + ' · Asia/Manila'),
-        grid([['Active members', report.activeMembers], ['Completed workouts', report.completedWorkouts], ['Logged sets', report.loggedSets]]
+        grid([['Member accounts', report.memberAccounts], ['Members who trained', report.activeMembers],
+          ['Completed workouts', report.completedWorkouts], ['Logged sets', report.loggedSets]]
           .map(([label, value]) => panel(h('h2', {}, label), h('div', { class: 'stat' }, count.format(value))))),
         report.completedWorkouts ? stack(
-          empty('Active members completed at least one workout. Each set counts once for every primary muscle it trains, so muscle totals can exceed logged sets.'),
+          empty('Members who trained completed at least one workout in this period. Each set counts once for every primary muscle it trains, so muscle totals can exceed logged sets.'),
           grid(ranking('Most-trained body parts', report.muscles, muscle => showMuscle(muscle, true)),
             ranking('Most-logged exercises', report.exercises)),
           report.muscles.length > 0 && drilldown,
@@ -79,10 +105,10 @@ export function adminActivity(context) {
     }
   }
   queueMicrotask(load);
-  return stack(adminHeader(context, 'admin-activity'), days, output);
+  return stack(days, output);
 }
 
-export function adminCatalog(context) {
+function adminCatalog(context) {
   const editor = h('div');
   const list = h('div', { class: 'stack', 'aria-live': 'polite' });
   const toolbar = actions();
@@ -124,7 +150,6 @@ export function adminCatalog(context) {
           difficulty: fields.get('difficulty'), exercise_type: fields.get('exercise_type'),
           equipment: equipmentIds.length ? equipmentIds : ['none'], primary, secondary,
         });
-        context.invalidateCatalog();
         if (!list.isConnected) return;
         close();
         context.notify('Exercise saved.');
@@ -153,7 +178,6 @@ export function adminCatalog(context) {
     control.disabled = true;
     try {
       await context.request('/admin/catalog/' + exercise.id + '/archive', 'PUT', { archive });
-      context.invalidateCatalog();
       if (!list.isConnected) return;
       editor.replaceChildren();
       context.notify(archive ? 'Exercise archived.' : 'Exercise restored.');
@@ -194,5 +218,5 @@ export function adminCatalog(context) {
   }
   filters.addEventListener('input', draw);
   queueMicrotask(load);
-  return stack(adminHeader(context, 'admin-catalog'), filters, toolbar, editor, list);
+  return stack(filters, toolbar, editor, list);
 }

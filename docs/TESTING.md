@@ -136,3 +136,10 @@ All eight local tests passed. A smoke check confirmed that the preview serves th
 - Hosted Supabase migration, real signed-in role checks, and Render deployment were outside this run. The project requires explicit permission to change live services or use live accounts.
 
 - The email-based admin grant passed a local PostgreSQL fixture for missing, unconfirmed, confirmed, repeated, and ambiguous email matches. All 16 npm tests passed. The grant was not executed on hosted Supabase.
+
+## Admin role separation and member totals, 2026-12-12
+
+- `npm test` passed all 16 tests. HTTP fixtures covered signed-out 401, cross-role 403, revoked admin access, a 503 when the membership lookup is unavailable, and a 503 when the old reporting function lacks the account total.
+- Applied migrations through 10 in the isolated PostgreSQL fixture. Three Auth accounts with one admin yielded two member accounts and zero members who trained. After the first member workout, the trained count became one and the account count stayed at two across the reporting periods. Existing isolation, ranking, and archived-history assertions passed.
+- Headless Chrome with a fictional API fixture verified the role-check Retry screen, the profile-free admin landing page, an admin-only sidebar, both tabs, and a member opening the regular workout log.
+- The public Render health endpoint and admin JavaScript returned HTTP 200. The deployed admin JavaScript did not contain the new `memberAccounts` field. Matching Render to the Supabase project with the three accounts, applying migration 10 there, and validating signed-in results remain pending authorized hosted access.

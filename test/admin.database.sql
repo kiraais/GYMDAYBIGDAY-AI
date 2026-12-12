@@ -1,4 +1,4 @@
--- Run on an isolated fixture database after migrations 05, 06, both 08 scripts, and 09.
+-- Run on an isolated fixture database after migrations 05, 06, both 08 scripts, 09, and 10.
 begin;
 
 insert into auth.users (id) values
@@ -55,6 +55,10 @@ begin
     raise exception 'Anonymous users have activity access';
   end if;
   if public.admin_activity(7)->>'completedWorkouts' <> '0' then raise exception 'Fixture database must be empty'; end if;
+  if (public.admin_activity(7)->>'memberAccounts')::int is distinct from 2
+     or (public.admin_activity(7)->>'activeMembers')::int is distinct from 0 then
+    raise exception 'Expected two member accounts and zero members who trained';
+  end if;
   perform public.admin_save_exercise(exercise, false, 'Fictional multi-muscle exercise', 'Fixture instructions',
     array['dumbbell', 'flat-bench'], 'beginner', 'repetitions', primary_groups, secondary_groups);
   perform public.admin_save_exercise(exercise, true, 'Fictional multi-muscle exercise', 'Edited instructions',
@@ -80,10 +84,28 @@ $$;
 reset role;
 
 insert into public.workout_sessions (id, user_id, title, started_at, completed_at)
+select 'b0000000-0000-4000-8000-000000000001',
+  'a0000000-0000-4000-8000-000000000002', 'Fictional session', completed.time - interval '30 minutes', completed.time
+from (select (((now() at time zone 'Asia/Manila')::date - 6)::timestamp at time zone 'Asia/Manila') as time) completed;
+
+set local role authenticated;
+do $$
+begin
+  if (public.admin_activity(7)->>'memberAccounts')::int is distinct from 2
+     or (public.admin_activity(7)->>'activeMembers')::int is distinct from 1
+     or (public.admin_activity(30)->>'memberAccounts')::int is distinct from 2
+     or (public.admin_activity(90)->>'memberAccounts')::int is distinct from 2 then
+    raise exception 'Account totals must stay constant after the first workout and across periods';
+  end if;
+end;
+$$;
+reset role;
+
+insert into public.workout_sessions (id, user_id, title, started_at, completed_at)
 select ('b0000000-0000-4000-8000-00000000000' || fixture.session_id)::uuid,
   ('a0000000-0000-4000-8000-00000000000' || fixture.owner_id)::uuid, 'Fictional session',
   completed.time - interval '30 minutes', completed.time
-from (values (1, 2, 6), (2, 2, 5), (3, 3, 5), (4, 3, 7), (5, 1, 5), (6, 3, 29), (7, 3, 89), (8, 3, 90)) fixture(session_id, owner_id, days_ago)
+from (values (2, 2, 5), (3, 3, 5), (4, 3, 7), (5, 1, 5), (6, 3, 29), (7, 3, 89), (8, 3, 90)) fixture(session_id, owner_id, days_ago)
 cross join lateral (select (((now() at time zone 'Asia/Manila')::date - fixture.days_ago)::timestamp
   at time zone 'Asia/Manila') as time) completed;
 insert into public.workout_entries (session_id, user_id, exercise_id, position, repetitions)

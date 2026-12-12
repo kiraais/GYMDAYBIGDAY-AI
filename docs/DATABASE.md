@@ -109,8 +109,10 @@ delete from public.admin_memberships
 where user_id = '11111111-1111-4111-8111-111111111111';
 ```
 
-Sign out and back in to refresh the Admin navigation. The API checks membership again on each admin request, and each privileged database function checks it independently. The authenticated role can read only its own membership and has no permission to write membership rows. Regular application queries, including an admin's own member dashboard, retain their existing owner policies.
+Sign out and back in to refresh the navigation. After sign-in, the app checks membership before opening either dashboard. Admins go directly to Admin and use its Activity and Exercise Catalog tabs. Express checks membership again on protected requests and rejects access to the other role's endpoints. Privileged database functions check admin membership independently. The authenticated role can read only its own membership and has no permission to write membership rows. Existing owner RLS policies remain in place.
 
-Activity reports use 7, 30, or 90 Asia/Manila calendar days, including the current day up to the report time. They count sessions owned by accounts without a current admin membership. An active member has at least one completed session in that window. Each logged set counts once per primary muscle in the exercise's current catalog mapping. Reports include archived exercises. They return counts and catalog labels without account identifiers or workout details.
+Apply [10_admin_member_account_count.sql](../database/10_admin_member_account_count.sql) after migration 09 and before deploying the updated app. Migration 10 adds **Member accounts**, the total number of Supabase Auth accounts without admin membership, including unconfirmed accounts and accounts without a fitness profile. **Members who trained** uses the existing distinct-member workout count.
+
+Workout activity uses 7, 30, or 90 Asia/Manila calendar days, including the current day up to the report time. The account total does not depend on the date filter. Each logged set counts once per primary muscle in the exercise's current catalog mapping. Reports include archived exercises and return counts and catalog labels without account identifiers or workout details.
 
 Archiving retains the exercise ID and its relationships. The member library, recommendations, swaps, and new selections omit archived exercises. Existing session and schedule rows can still display and retain their assigned exercise. An exercise can be restored from **Admin → Exercise Catalog**.
