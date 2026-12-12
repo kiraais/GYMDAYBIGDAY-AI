@@ -6,7 +6,7 @@ import { exercisePreferences, primaryMuscles, swapExercise, timedExercise } from
 
 const musclesOf = exercise => exercise.exercise_muscle_groups.map(item => item.muscle_groups?.name).filter(Boolean);
 export function catalogPage(context) {
-  const { catalog } = context.data;
+  const catalog = context.data.catalog.filter(exercise => !exercise.archived_at);
   const matches = h('div', { class: 'grid' });
   const count = h('p', { role: 'status', class: 'muted' });
   const filters = grid(

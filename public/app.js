@@ -2,6 +2,7 @@ import { h, button, actions, equipmentPicker, empty, field, form, grid, heading,
 import { catalogPage, recommendationPage, assistantPanel, overviewPage } from './pages.js';
 import { workoutPage } from './workouts.js';
 import { progressPage } from './progress.js';
+import { adminActivity, adminCatalog } from './admin.js';
 
 const view = document.querySelector('#view');
 const navigation = document.querySelector('#navigation');
@@ -35,6 +36,7 @@ function renderIdentity() {
 let client;
 let session;
 let account;
+let isAdmin = false;
 let mode = 'login';
 let recovery = false;
 let passwordChanged = false;
@@ -212,20 +214,30 @@ const pages = {
   schedule: context => workoutPage(context, 'schedule'),
   workouts: context => workoutPage(context, 'session'),
   progress: progressPage, profile: profilePage,
+  'admin-activity': adminActivity, 'admin-catalog': adminCatalog,
 };
 
 async function open(name = route, reload = false, message = '') {
   if (!session || recovery) return;
-  route = completeProfile() ? name : 'profile';
+  const adminPage = name === 'admin-activity' || name === 'admin-catalog';
+  if (adminPage && !isAdmin) return;
+  const ready = completeProfile();
+  route = ready || adminPage ? name : 'profile';
   const version = ++revision;
   memory.cleanup?.();
   delete memory.cleanup;
-  navigation.hidden = !completeProfile();
+  navigation.hidden = !ready && !isAdmin;
   for (const link of navigation.querySelectorAll('button')) {
-    if (link.dataset.page === route) link.setAttribute('aria-current', 'page');
+    const adminLink = link.dataset.page === 'admin-activity';
+    link.hidden = adminLink ? !isAdmin : !ready && link.dataset.page !== 'profile';
+    if (link.dataset.page === route || (adminLink && adminPage)) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
   notify(message);
+  if (adminPage) {
+    view.replaceChildren(pages[route]({ request, open, memory, notify, invalidateCatalog: () => { workspace = null; } }));
+    return;
+  }
   if (route === 'profile') {
     view.replaceChildren(profilePage());
     return;
@@ -254,6 +266,7 @@ async function onSession(event, next) {
   if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return;
   if (event === 'PASSWORD_RECOVERY') {
     recovery = true;
+    isAdmin = false;
     assistantToggle.hidden = true;
     toggleAssistant(false, false);
     assistant.replaceChildren();
@@ -269,6 +282,7 @@ async function onSession(event, next) {
   const version = ++revision;
   renderedUser = session?.user.id;
   account = null;
+  isAdmin = false;
   renderIdentity();
   toggleAssistant(false, false);
   assistant.replaceChildren();
@@ -293,9 +307,10 @@ async function onSession(event, next) {
   view.replaceChildren(empty('Loading your profile…'));
   const loadProfile = async () => {
     try {
-      const value = await request('/profile');
+      const [value, access] = await Promise.all([request('/profile'), request('/access').catch(() => null)]);
       if (version !== revision || !session || recovery) return;
       account = value;
+      isAdmin = access?.admin === true;
       renderIdentity();
       assistant.append(assistantPanel({ request, close: () => toggleAssistant(false) }));
       assistantToggle.hidden = false;

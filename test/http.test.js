@@ -1,9 +1,87 @@
 import '../public/pages.js';
 import '../public/workouts.js';
+import '../public/admin.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { once } from 'node:events';
 import { createApp } from '../src/server.js';
+
+test('admin routes require membership and use caller-scoped aggregate and catalog functions', async () => {
+  const config = { SUPABASE_URL: 'https://fictional-admin.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture' };
+  const restore = Object.fromEntries(Object.keys(config).map(key => [key, process.env[key]]));
+  Object.assign(process.env, config);
+  const originalFetch = globalThis.fetch;
+  const adminId = '10000000-0000-4000-8000-000000000001';
+  const memberId = '10000000-0000-4000-8000-000000000002';
+  const exerciseId = '10000000-0000-4000-8000-000000000003';
+  const muscleId = '10000000-0000-4000-8000-000000000004';
+  const report = { activeMembers: 2, completedWorkouts: 3, loggedSets: 4, exercises: [], muscles: [] };
+  let adminEnabled = true;
+  const invoked = [];
+  globalThis.fetch = async (input, options) => {
+    const url = new URL(typeof input === 'string' ? input : input.url ?? input);
+    if (url.origin !== config.SUPABASE_URL) return originalFetch(input, options);
+    const token = new Headers(options.headers).get('authorization');
+    const userId = token === 'Bearer admin' ? adminId : memberId;
+    if (url.pathname === '/auth/v1/user') return Response.json({ id: userId });
+    if (url.pathname === '/rest/v1/admin_memberships') {
+      assert.equal(url.searchParams.get('user_id'), 'eq.' + userId);
+      return Response.json(userId === adminId && adminEnabled ? [{ user_id: userId }] : []);
+    }
+    assert.equal(token, 'Bearer admin');
+    if (url.pathname === '/rest/v1/exercises') return Response.json([]);
+    if (url.pathname === '/rest/v1/muscle_groups') return Response.json([{ id: muscleId, name: 'Chest' }]);
+    assert.ok(url.pathname.startsWith('/rest/v1/rpc/'));
+    const rpc = url.pathname.split('/').at(-1);
+    invoked.push([rpc, JSON.parse(options.body)]);
+    return Response.json(rpc === 'admin_activity' ? report : exerciseId);
+  };
+  const server = createApp().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const base = 'http://127.0.0.1:' + server.address().port + '/api';
+    const request = (path, role, body) => fetch(base + path, {
+      method: body ? 'PUT' : 'GET',
+      headers: { ...(role ? { Authorization: 'Bearer ' + role } : {}), 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    assert.equal((await request('/admin/activity')).status, 401);
+    assert.deepEqual(await (await request('/access', 'member')).json(), { admin: false });
+    assert.deepEqual(await (await request('/access', 'admin')).json(), { admin: true });
+    assert.equal((await request('/admin/activity', 'member')).status, 403);
+    assert.equal((await request('/admin/catalog', 'member')).status, 403);
+    assert.equal((await request('/admin/catalog/' + exerciseId, 'member', {})).status, 403);
+    assert.equal((await request('/admin/activity?days=8', 'admin')).status, 400);
+    assert.deepEqual(await (await request('/admin/activity?days=30', 'admin')).json(), report);
+    assert.deepEqual(await (await request('/admin/catalog', 'admin')).json(), {
+      catalog: [], muscles: [{ id: muscleId, name: 'Chest' }],
+    });
+    const payload = { editing: false, name: 'Fixture exercise', instructions: 'Fixture instructions',
+      equipment: ['dumbbell', 'flat-bench'], difficulty: 'beginner', exercise_type: 'repetitions',
+      primary: [muscleId], secondary: [] };
+    const editPath = '/admin/catalog/' + exerciseId;
+    assert.equal((await request(editPath, 'admin', { ...payload, secondary: [muscleId] })).status, 400);
+    assert.equal((await request(editPath, 'admin', { ...payload, equipment: ['none', 'dumbbell'] })).status, 400);
+    assert.deepEqual(await (await request(editPath, 'admin', payload)).json(), { id: exerciseId });
+    assert.deepEqual(await (await request(editPath + '/archive', 'admin', { archive: true })).json(), { id: exerciseId });
+    adminEnabled = false;
+    assert.equal((await request('/admin/activity', 'admin')).status, 403);
+    assert.deepEqual(invoked, [
+      ['admin_activity', { period_days: 30 }],
+      ['admin_save_exercise', { exercise_key: exerciseId, editing: false, exercise_name: payload.name,
+        exercise_instructions: payload.instructions, equipment_ids: payload.equipment, exercise_difficulty: 'beginner',
+        movement_type: 'repetitions', primary_ids: [muscleId], secondary_ids: [] }],
+      ['admin_archive_exercise', { exercise_key: exerciseId, archive: true }],
+    ]);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    globalThis.fetch = originalFetch;
+    for (const [key, value] of Object.entries(restore)) {
+      if (value == null) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
 
 test('HTTP shell, assets, security headers, and configuration failure', async () => {
   const restore = { SUPABASE_URL: process.env.SUPABASE_URL,

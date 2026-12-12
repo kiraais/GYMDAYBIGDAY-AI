@@ -136,6 +136,17 @@ test('swap requires a shared primary muscle, matching targets, and eligible equi
   assert.equal(swapExercise(candidates, { ...account, training_constraints: 'unknown' }, current.id), null);
 });
 
+test('archived exercises stay in training history while new plans and swaps skip them', () => {
+  const archived = { ...catalog[0], archived_at: '2026-12-05T00:00:00Z' };
+  const replacement = exercise(ids[4], 'fixture-lunge', 'quadriceps');
+  const movements = [archived, replacement, catalog[1]];
+  assert.ok(recommendOptions(user, [], movements, now).every(plan =>
+    plan.exercises.every(item => item.exercise_id !== archived.id)));
+  assert.equal(swapExercise(movements, user, replacement.id), null);
+  assert.equal(swapExercise(movements, user, archived.id)?.id, replacement.id);
+  assert.equal(trainingSummary([sampleSession], movements, now).recent.get('quadriceps'), 3);
+});
+
 test('Gemini enhancements validate structure and fall back on malformed responses and quota failures', async () => {
   const plans = recommendOptions(user, [], catalog, now);
   const validBatch = plans.map(() => ({ explanation: "General workout reasoning.", recovery: "Rest when needed." }));

@@ -77,3 +77,26 @@ Apply [08_workout_rest_and_goal_targets.sql](../database/08_workout_rest_and_goa
 ## Training exclusions, exercise types, and weekly scheduling
 
 Apply [08_training_preferences_and_week_fill.sql](../database/08_training_preferences_and_week_fill.sql) after migration 06 as well. The two migration 08 files add different features. Apply each missing script once. Migration 07 remains optional. Weekly fill adds plans through Sunday while preserving existing plans.
+
+## Admin activity and exercise catalog
+
+Apply [09_admin_activity_and_catalog.sql](../database/09_admin_activity_and_catalog.sql) after both migration 08 scripts. It adds admin membership, exercise archival, a reporting index, and restricted database functions for activity and catalog updates. The app uses the existing Supabase publishable key and signed-in session.
+
+An authorized maintainer can copy the target account's UUID from **Authentication → Users** in the Supabase dashboard and run one of these statements in the SQL Editor. Replace the example UUID with the intended account.
+
+```sql
+-- Grant
+insert into public.admin_memberships (user_id)
+values ('11111111-1111-4111-8111-111111111111')
+on conflict (user_id) do nothing;
+
+-- Revoke
+delete from public.admin_memberships
+where user_id = '11111111-1111-4111-8111-111111111111';
+```
+
+Sign out and back in to refresh the Admin navigation. The API checks membership again on each admin request, and each privileged database function checks it independently. The authenticated role can read only its own membership and has no permission to write membership rows. Regular application queries, including an admin's own member dashboard, retain their existing owner policies.
+
+Activity reports use 7, 30, or 90 Asia/Manila calendar days, including the current day up to the report time. They count sessions owned by accounts without a current admin membership. An active member has at least one completed session in that window. Each logged set counts once per primary muscle in the exercise's current catalog mapping. Reports include archived exercises. They return counts and catalog labels without account identifiers or workout details.
+
+Archiving retains the exercise ID and its relationships. The member library, recommendations, swaps, and new selections omit archived exercises. Existing session and schedule rows can still display and retain their assigned exercise. An exercise can be restored from **Admin → Exercise Catalog**.

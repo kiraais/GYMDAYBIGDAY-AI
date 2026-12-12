@@ -33,6 +33,7 @@ export const getProfile = (db, userId) => result(db.from('profiles').select('*')
 export const getCatalog = db => list(() => db.from('exercises')
   .select('*, exercise_muscle_groups(is_primary,muscle_groups(slug,name))')
   .order('name'));
+export const getMuscleGroups = db => list(() => db.from('muscle_groups').select('id,slug,name').order('name'));
 export function getSessions(db, start, end) {
   return list(() => {
     let query = db.from('workout_sessions').select('*, workout_entries(*)')

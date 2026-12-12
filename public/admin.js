@@ -1,0 +1,198 @@
+import { equipmentLabel, equipmentNames, requiredEquipment } from './equipment.js';
+import { timedExercise } from './exercise-preferences.js';
+import { actions, button, calendarDate, createFitnessChart, empty, field, form, grid, h, heading, panel, pill, stack, submit } from './ui.js';
+
+const count = new Intl.NumberFormat('en');
+const levels = ['beginner', 'intermediate', 'advanced'];
+const exerciseName = item => item.name + (item.archived ? ' (Archived)' : '');
+
+function adminHeader(context, current) {
+  return stack(heading(current === 'admin-activity' ? 'Admin activity' : 'Admin exercise catalog'),
+    h('nav', { class: 'actions', 'aria-label': 'Admin navigation' },
+      ...[['admin-activity', 'Activity Dashboard'], ['admin-catalog', 'Exercise Catalog']].map(([page, label]) => {
+        const link = button(label, () => context.open(page), page === current ? 'accent' : 'outline-light');
+        if (page === current) link.setAttribute('aria-current', 'page');
+        return link;
+      })));
+}
+
+export function adminActivity(context) {
+  const output = h('div', { class: 'stack', 'aria-live': 'polite' });
+  const charts = [];
+  const destroy = () => charts.splice(0).forEach(chart => chart.destroy());
+  context.memory.cleanup = destroy;
+  let revision = 0;
+  const days = field('Reporting period', 'days', { values: [['7', 'Past 7 days'], ['30', 'Past 30 days'], ['90', 'Past 90 days']],
+    value: context.memory.adminDays ?? '7', onchange: event => {
+      context.memory.adminDays = event.target.value;
+      void load();
+    } });
+
+  function ranking(title, items, selectMuscle) {
+    if (!items.length) return panel(h('h2', {}, title), empty('No logged sets in this category.'));
+    const top = items.slice(0, 8);
+    const canvas = h('canvas', { role: 'img', 'aria-label': title + ' by set count' });
+    queueMicrotask(() => {
+      if (!canvas.isConnected) return;
+      const chart = createFitnessChart(canvas, 'Logged sets', top.map(exerciseName), top.map(item => item.sets));
+      if (chart) charts.push(chart);
+    });
+    return panel(h('h2', {}, title), h('div', { class: 'chart' }, canvas),
+      h('ol', { class: 'admin-ranking' }, items.map(item => {
+        const label = exerciseName(item);
+        return h('li', {}, selectMuscle ? button(label, () => selectMuscle(item)) : h('span', {}, label),
+          h('strong', {}, count.format(item.sets) + ' sets'));
+      })));
+  }
+
+  async function load() {
+    const ticket = ++revision;
+    destroy();
+    output.replaceChildren(empty('Loading activity…'));
+    try {
+      const report = await context.request('/admin/activity?days=' + (context.memory.adminDays ?? '7'));
+      if (ticket !== revision || !output.isConnected) return;
+      const drilldown = h('section', { class: 'panel stack', 'aria-live': 'polite' });
+      const title = h('h2', { tabindex: -1 });
+      function showMuscle(muscle, focus = false) {
+        title.textContent = muscle.name + ' exercises';
+        drilldown.replaceChildren(title, h('ol', { class: 'admin-ranking' }, muscle.exercises.map(item =>
+          h('li', {}, h('span', {}, exerciseName(item)), h('strong', {}, count.format(item.sets) + ' sets')))));
+        if (focus) title.focus();
+      }
+      if (report.muscles.length) showMuscle(report.muscles[0]);
+      output.replaceChildren(
+        h('p', { class: 'muted mb-0' }, calendarDate(report.startDate) + ' – ' + calendarDate(report.endDate) + ' · Asia/Manila'),
+        grid([['Active members', report.activeMembers], ['Completed workouts', report.completedWorkouts], ['Logged sets', report.loggedSets]]
+          .map(([label, value]) => panel(h('h2', {}, label), h('div', { class: 'stat' }, count.format(value))))),
+        report.completedWorkouts ? stack(
+          empty('Active members completed at least one workout. Each set counts once for every primary muscle it trains, so muscle totals can exceed logged sets.'),
+          grid(ranking('Most-trained body parts', report.muscles, muscle => showMuscle(muscle, true)),
+            ranking('Most-logged exercises', report.exercises)),
+          report.muscles.length > 0 && drilldown,
+        ) : panel(empty('No member workouts were completed in this period.')),
+      );
+    } catch (error) {
+      if (ticket === revision && output.isConnected) {
+        output.replaceChildren(panel(empty(error.message), actions(button('Retry', load))));
+      }
+    }
+  }
+  queueMicrotask(load);
+  return stack(adminHeader(context, 'admin-activity'), days, output);
+}
+
+export function adminCatalog(context) {
+  const editor = h('div');
+  const list = h('div', { class: 'stack', 'aria-live': 'polite' });
+  const toolbar = actions();
+  const filters = grid(field('Search exercises', 'search', { type: 'search' }),
+    field('Status', 'status', { values: [['', 'All statuses'], ['active', 'Active'], ['archived', 'Archived']] }),
+    field('Difficulty', 'difficulty', { values: [['', 'All levels'], ...levels] }),
+    field('Equipment', 'equipment', { values: [['', 'All equipment'], ...equipmentNames] }));
+  let data;
+  const value = name => filters.querySelector('[name=' + name + ']').value;
+
+  async function load() {
+    toolbar.replaceChildren();
+    list.replaceChildren(empty('Loading the exercise catalog…'));
+    try {
+      const response = await context.request('/admin/catalog');
+      if (!list.isConnected) return;
+      data = response;
+      toolbar.replaceChildren(button('Add exercise', () => edit(), 'accent'));
+      draw();
+    } catch (error) {
+      data = null;
+      if (list.isConnected) list.replaceChildren(panel(empty(error.message), actions(button('Retry', load))));
+    }
+  }
+
+  function edit(exercise) {
+    const id = exercise?.id ?? crypto.randomUUID();
+    const membership = new Map((exercise?.exercise_muscle_groups ?? [])
+      .map(link => [link.muscle_groups?.slug, link.is_primary ? 'primary' : 'secondary']));
+    const equipment = new Set(requiredEquipment(exercise?.equipment));
+    const close = () => editor.replaceChildren();
+    editor.replaceChildren(panel(h('h2', {}, exercise ? 'Edit exercise' : 'Add exercise'),
+      form(async fields => {
+        const primary = data.muscles.filter(group => fields.get('muscle-' + group.id) === 'primary').map(group => group.id);
+        const secondary = data.muscles.filter(group => fields.get('muscle-' + group.id) === 'secondary').map(group => group.id);
+        const equipmentIds = fields.getAll('equipment');
+        await context.request('/admin/catalog/' + id, 'PUT', {
+          editing: Boolean(exercise), name: fields.get('name'), instructions: fields.get('instructions'),
+          difficulty: fields.get('difficulty'), exercise_type: fields.get('exercise_type'),
+          equipment: equipmentIds.length ? equipmentIds : ['none'], primary, secondary,
+        });
+        context.invalidateCatalog();
+        if (!list.isConnected) return;
+        close();
+        context.notify('Exercise saved.');
+        await load();
+      },
+      grid(field('Name', 'name', { value: exercise?.name, maxlength: 100, required: true }),
+        field('Difficulty', 'difficulty', { values: levels, value: exercise?.difficulty }),
+        field('Exercise type', 'exercise_type', { values: [['repetitions', 'Repetitions'], ['timed', 'Timed']],
+          value: exercise && timedExercise(exercise) ? 'timed' : 'repetitions' })),
+      field('Instructions', 'instructions', { value: exercise?.instructions, multiline: true, maxlength: 2000, required: true }),
+      h('fieldset', { class: 'equipment-group' },
+        h('legend', { class: 'fs-6' }, 'Equipment'),
+        empty('Leave all equipment unchecked for a bodyweight exercise.'),
+        h('div', { class: 'admin-equipment equipment-list' }, [...equipmentNames].filter(([key]) => key !== 'none').map(([key, label]) =>
+          h('label', { class: 'checkbox' }, h('input', { type: 'checkbox', name: 'equipment', value: key, checked: equipment.has(key) }), label)))),
+      h('fieldset', { class: 'equipment-group' }, h('legend', { class: 'fs-6' }, 'Muscle groups'),
+        empty('Choose at least one primary muscle.'),
+        grid(data.muscles.map(group => field(group.name, 'muscle-' + group.id,
+          { values: [['', 'None'], ['primary', 'Primary'], ['secondary', 'Secondary']], value: membership.get(group.slug) })))),
+      actions(submit('Save exercise'), button('Cancel', close)))));
+    editor.querySelector('[name=name]').focus();
+  }
+
+  async function archive(exercise, control) {
+    const archive = !exercise.archived_at;
+    control.disabled = true;
+    try {
+      await context.request('/admin/catalog/' + exercise.id + '/archive', 'PUT', { archive });
+      context.invalidateCatalog();
+      if (!list.isConnected) return;
+      editor.replaceChildren();
+      context.notify(archive ? 'Exercise archived.' : 'Exercise restored.');
+      await load();
+    } catch (error) {
+      if (list.isConnected) context.notify(error.message, true);
+      control.disabled = false;
+    }
+  }
+
+  function draw() {
+    if (!data) return;
+    const search = value('search').trim().toLowerCase();
+    const status = value('status');
+    const difficulty = value('difficulty');
+    const equipment = value('equipment');
+    const matches = data.catalog.filter(exercise => {
+      const groups = exercise.exercise_muscle_groups.map(link => link.muscle_groups?.name);
+      return [exercise.name, equipmentLabel(exercise.equipment), ...groups].join(' ').toLowerCase().includes(search) &&
+        (!status || Boolean(exercise.archived_at) === (status === 'archived')) &&
+        (!difficulty || exercise.difficulty === difficulty) &&
+        (!equipment || requiredEquipment(exercise.equipment).includes(equipment));
+    });
+    list.replaceChildren(empty(count.format(matches.length) + ' exercises'),
+      matches.length ? grid(matches.map(exercise => panel(
+        h('h2', {}, exercise.name),
+        actions(pill(exercise.archived_at ? 'Archived' : 'Active'), pill(exercise.difficulty), pill(equipmentLabel(exercise.equipment)),
+          pill(timedExercise(exercise) ? 'Timed' : 'Repetitions')),
+        ...[true, false].map(primary => {
+          const groups = exercise.exercise_muscle_groups.filter(link => link.is_primary === primary)
+            .map(link => link.muscle_groups?.name).filter(Boolean);
+          return groups.length > 0 && empty((primary ? 'Primary · ' : 'Secondary · ') + groups.join(', '));
+        }),
+        h('p', { class: 'mb-0' }, exercise.instructions),
+        actions(button('Edit', () => edit(exercise)),
+          button(exercise.archived_at ? 'Restore' : 'Archive', event => archive(exercise, event.currentTarget))),
+      ))) : empty('No exercises match these filters.'));
+  }
+  filters.addEventListener('input', draw);
+  queueMicrotask(load);
+  return stack(adminHeader(context, 'admin-catalog'), filters, toolbar, editor, list);
+}

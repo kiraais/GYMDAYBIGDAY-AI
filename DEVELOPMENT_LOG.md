@@ -104,3 +104,8 @@
 
 - Read-only checks confirmed the configured Supabase database was missing the exercise type and training constraints columns. The dashboard catalog now reads successfully with or without the optional exercise type, and ordinary profile saves omit blank training constraints on the older schema.
 - All 14 tests passed, including an authenticated dashboard fixture with the older catalog. Live signed-in acceptance remains pending. Apply 08_training_preferences_and_week_fill.sql for the new profile field, explicit exercise types, and weekly auto-fill.
+
+## Admin activity and catalog, 2026-12-12
+
+- Added server-confirmed admin navigation, aggregate member activity for 7/30/90 days, and catalog creation, editing, archive, and restore. Migration 09 protects the admin membership table and applies catalog and muscle changes atomically.
+- All 16 automated tests passed. Migration 09 and the fictional-account SQL fixture passed on isolated PostgreSQL, and Chrome passed the admin dashboard and catalog workflow against a local fixture. Hosted changes and signed-in hosted acceptance remain pending. See [TESTING](docs/TESTING.md).

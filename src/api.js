@@ -7,6 +7,7 @@ import { choice, date, goal, InputError, measurement, profile, requireInput, tex
 import { recommendOptions, selectWorkoutBatch, trainingSummary, workoutSignature, VERSION } from './recommendation.js';
 import { chat, enhance, modelName, rankWeek, validateEnhancement } from './gemini.js';
 import { exercisePreferences } from '../public/exercise-preferences.js';
+import { admin, hasAdminMembership } from './admin.js';
 
 export async function authenticate(req, res, next) {
   res.set('Cache-Control', 'no-store');
@@ -35,6 +36,8 @@ const aiLimit = rateLimit({
 const weekAgo = () => new Date(Date.now() - 7 * 86400000).toISOString();
 export const api = Router();
 api.use(authenticate);
+api.get('/access', async (req, res) => res.json({ admin: await hasAdminMembership(req) }));
+api.use('/admin', admin);
 
 api.get('/profile', async (req, res) => res.json(await getProfile(req.db, req.userId)));
 api.put('/profile', async (req, res) => {

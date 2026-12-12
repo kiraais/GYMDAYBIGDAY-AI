@@ -137,6 +137,7 @@ export function exerciseSelect(catalog, selected) {
   const groups = new Map();
   let selectedType = '';
   for (const exercise of catalog) {
+    if (exercise.archived_at && exercise.id !== selected) continue;
     const primary = exercise.exercise_muscle_groups?.find(item => item.is_primary)?.muscle_groups;
     const type = exerciseTypeNames.get(primary?.slug) ?? primary?.name ?? 'Uncategorized';
     if (!groups.has(type)) groups.set(type, []);
@@ -145,11 +146,18 @@ export function exerciseSelect(catalog, selected) {
   }
   const exerciseField = field('Exercise', 'exercise_id', { values: [], required: true });
   const exerciseControl = exerciseField.querySelector('select');
+  exerciseControl.addEventListener('change', () => {
+    for (const option of exerciseControl.querySelectorAll('option[data-archived]')) {
+      if (!option.selected) option.remove();
+    }
+  });
   const showExercises = (type, exerciseId = '') => {
-    const exercises = [...(groups.get(type) ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+    const exercises = (groups.get(type) ?? []).filter(exercise => !exercise.archived_at || exercise.id === exerciseId)
+      .sort((a, b) => a.name.localeCompare(b.name));
     const prompt = type ? 'Choose an exercise' : 'Choose an exercise type first';
     exerciseControl.replaceChildren(h('option', { value: '' }, prompt), ...exercises.map(exercise =>
-      h('option', { value: exercise.id }, exercise.name +
+      h('option', { value: exercise.id, 'data-archived': Boolean(exercise.archived_at) },
+        exercise.name + (exercise.archived_at ? ' (Archived)' : '') +
         (exercise.equipment === 'none' ? '' : ' / ' + equipmentLabel(exercise.equipment)))));
     exerciseControl.value = exerciseId;
     exerciseControl.disabled = !type;
