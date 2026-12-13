@@ -2,6 +2,47 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { once } from 'node:events';
 import { createApp } from '../src/server.js';
+import { recoveryUrl } from '../src/recovery.js';
+import { createClient } from '@supabase/supabase-js';
+
+test('reset redirects stay on Render in production and preserve the local request port in development', () => {
+  const req = { protocol: 'http', get: () => 'localhost:4317' };
+  assert.equal(recoveryUrl(req, {}), 'http://localhost:4317/?reset=1');
+  assert.equal(recoveryUrl(req, { NODE_ENV: 'production', APP_URL: 'http://localhost:3000' }),
+    'https://gymdaybigday-ai.onrender.com/?reset=1');
+  assert.equal(recoveryUrl(req, { RENDER_EXTERNAL_URL: 'https://sample.onrender.com/' }),
+    'https://sample.onrender.com/?reset=1');
+});
+
+test('managed recovery verifies the token, updates with the session and signs out', async () => {
+  const user = { id: 'fictional', email: 'fixture@example.com' };
+  const events = [];
+  const client = createClient('https://fixture.supabase.co', 'sb_publishable_fixture', {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: async (url, options) => {
+      const path = new URL(url).pathname;
+      if (path === '/auth/v1/verify') {
+        const body = JSON.parse(options.body);
+        assert.equal(body.type, 'recovery');
+        if (body.token_hash !== 'valid') return Response.json({ message: 'Expired' }, { status: 403 });
+        return Response.json({ access_token: 'fixture', refresh_token: 'refresh', expires_in: 3600, user });
+      }
+      assert.equal(new Headers(options.headers).get('authorization'), 'Bearer fixture');
+      if (path === '/auth/v1/logout') return new Response(null, { status: 204 });
+      assert.equal(path, '/auth/v1/user');
+      assert.equal(JSON.parse(options.body).password, 'Fixture-new-password');
+      return Response.json(user);
+    } },
+  });
+  client.auth.onAuthStateChange(event => { events.push(event); });
+  assert.ok((await client.auth.verifyOtp({ token_hash: 'expired', type: 'recovery' })).error);
+  assert.ok(!events.includes('PASSWORD_RECOVERY'));
+  assert.equal((await client.auth.verifyOtp({ token_hash: 'valid', type: 'recovery' })).error, null);
+  assert.ok(events.includes('PASSWORD_RECOVERY'));
+  assert.equal((await client.auth.updateUser({ password: 'Fixture-new-password' })).error, null);
+  assert.equal((await client.auth.signOut({ scope: 'local' })).error, null);
+  assert.equal(events.at(-1), 'SIGNED_OUT');
+});
 
 test('recovery isolates demo credentials and logs delivery failures', async t => {
   const original = process.env;

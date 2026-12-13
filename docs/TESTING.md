@@ -172,3 +172,9 @@ All eight local tests passed. A smoke check confirmed that the preview serves th
 ## 2026-12-14 password recovery
 
 Added rate-limited reset requests, redacted Supabase error logs, demo-only recovery tokens and lime accents scoped to recovery. npm test passed 18/18 outside the sandbox after worker spawn EPERM. In-process tests also passed 18/18, including simulated SMTP failure and demo isolation. Frontend syntax and diff checks passed. Live Render diagnostics, email delivery and browser password changes remain unverified pending authorized access.
+
+## 2026-12-14 Render recovery and physical limitations
+
+Reset redirects use the configured origin or Render production fallback. Added recovery token-hash handling and an opt-in shorter Express testing window. Fitness Profile stores tags and a private note in workout_preferences JSONB. Shared catalog filtering covers workout generation, swaps and ARANGCO. Only tags drive injury filtering.
+
+npm test and the in-process run passed 21/21. Frontend syntax and git diff checks passed. Tests used fictional data and mocked Supabase responses for token verification, password update and sign-out. Live email redirects, account updates, browser interaction, profile persistence and deployment remain unverified pending authorization.

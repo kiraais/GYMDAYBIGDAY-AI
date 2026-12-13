@@ -3,6 +3,7 @@ import { catalogPage, recommendationPage, assistantPanel, overviewPage } from '.
 import { workoutPage } from './workouts.js';
 import { progressPage } from './progress.js';
 import { adminPage } from './admin.js';
+import { injuryTags } from './exercise-preferences.js';
 
 const view = document.querySelector('#view');
 const navigation = document.querySelector('#navigation');
@@ -55,7 +56,10 @@ let route = 'overview';
 let revision = 0;
 let workspace = null;
 const memory = {};
-const startingReset = new URL(location.href).searchParams.has('reset');
+const callback = new URLSearchParams(location.search);
+const recoveryToken = callback.get('type') === 'recovery' && callback.get('token_hash');
+const startingReset = callback.has('reset') || Boolean(recoveryToken);
+if (recoveryToken) history.replaceState(null, '', '/');
 const callbackError = new URLSearchParams(location.hash.slice(1)).has('error');
 
 function notify(message, error = false) {
@@ -103,7 +107,8 @@ function authForm() {
     if (selected === 'reset') {
       if (!recovery || !session) throw new Error('Request a new reset link.');
       const { error } = await client.auth.updateUser({ password: secret });
-      if (error) throw new Error('Password could not be updated. Request a fresh link and try again.');
+      if (error) throw new Error(error.code === 'same_password' ? 'Choose a different password.' :
+        error.code === 'weak_password' ? 'Choose a stronger password.' : 'Password could not be updated. Request a fresh link and try again.');
       recovery = false;
       passwordChanged = true;
       history.replaceState(null, '', '/');
@@ -193,6 +198,20 @@ function preferredDuration(savedMinutes = 0) {
   return { node, total };
 }
 
+function injuryPicker(preferences) {
+  const inputs = ['None', ...injuryTags].map(value => h('input', {
+    type: 'checkbox', class: 'btn-check', id: 'injury-' + value.replace(/\W/g, '-'),
+    name: 'injuries', value, checked: value === 'None' ? !preferences.injuries?.length : preferences.injuries?.includes(value),
+  }));
+  const [none, ...areas] = inputs;
+  return h('fieldset', { class: 'stack', onchange: event => {
+    if (event.target === none) areas.forEach(input => { input.checked = false; });
+    none.checked = !areas.some(input => input.checked);
+  } }, h('legend', { class: 'h6' }, 'Injuries / Physical Limitations'),
+  actions(inputs.map(input => [input, h('label', { class: 'btn btn-outline-light', for: input.id }, input.value)])),
+  field('Optional note (for your reference only)', 'injury_note', { maxlength: 240, value: preferences.injury_note }));
+}
+
 function profilePage() {
   const current = account ?? {};
   const preferences = current.workout_preferences ?? {};
@@ -212,6 +231,7 @@ function profilePage() {
         ...(Object.hasOwn(current, 'training_constraints') || fields.get('training_constraints')?.trim()
           ? { training_constraints: fields.get('training_constraints') } : {}),
         workout_preferences: { objective: fields.get('objective'), equipment: fields.getAll('equipment'),
+          injuries: fields.getAll('injuries').filter(value => value !== 'None'), injury_note: fields.get('injury_note'),
           frequency: numeric(fields, 'frequency'), minutes },
       });
       renderIdentity();
@@ -225,7 +245,8 @@ function profilePage() {
       field('Fitness objective', 'objective', { values: ['General Fitness', 'Weight Management', 'Muscle Building', 'Strength Improvement', 'Endurance Improvement'], value: preferences.objective }),
       field('Workouts per week', 'frequency', { type: 'number', value: preferences.frequency, min: 1, max: 7, required: true }),
     ), duration.node, equipmentPicker(preferences.equipment),
-    field('Injuries, limitations, or excluded exercises', 'training_constraints', {
+    injuryPicker(preferences),
+    field('Additional exercise or muscle exclusions', 'training_constraints', {
       value: current.training_constraints, multiline: true, maxlength: 1000,
       'aria-describedby': 'training-constraints-help',
     }),
@@ -294,7 +315,9 @@ let renderedUser;
 async function onSession(event, next) {
   session = next;
   if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return;
-  if (event === 'PASSWORD_RECOVERY') {
+  if (event === 'PASSWORD_RECOVERY' && next?.user) {
+    ++revision;
+    history.replaceState(null, '', '/');
     recovery = true;
     isAdmin = null;
     assistantToggle.hidden = true;
@@ -397,6 +420,10 @@ try {
   if (!response.ok) throw new Error(config.error);
   client = window.supabase.createClient(config.url, config.publishableKey);
   client.auth.onAuthStateChange((event, value) => setTimeout(() => onSession(event, value), 0));
+  if (recoveryToken) {
+    const { error } = await client.auth.verifyOtp({ token_hash: recoveryToken, type: 'recovery' });
+    if (error) notify('This link is invalid or expired. Request a new reset link.', true);
+  }
 } catch (error) {
   view.replaceChildren(heading('Service unavailable'), panel(empty(error.message || 'Unable to start the application.')));
 }

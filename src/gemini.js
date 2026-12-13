@@ -16,6 +16,7 @@ export async function generalAnswer(question) {
       config: {
         abortSignal: AbortSignal.timeout(7000), maxOutputTokens: 700,
         systemInstruction: 'Answer general questions as ARANGCO AI in plain text. Ask for clarification if needed. ' +
+          'Do not prescribe exercises or workouts. Direct movement requests to Recommendations, which filters saved limitations. ' +
           'You have no application access. Never assert application functionality, user records, or actions. ' +
           'Do not claim sources you cannot verify or give diagnoses, treatment, or unsafe exercise advice.',
       },

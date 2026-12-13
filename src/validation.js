@@ -1,4 +1,5 @@
 import { equipmentId, equipmentNames } from '../public/equipment.js';
+import { injuryTags } from '../public/exercise-preferences.js';
 
 export const objectives = ['Weight Management', 'Muscle Building', 'Strength Improvement', 'General Fitness', 'Endurance Improvement'];
 export const levels = ['beginner', 'intermediate', 'advanced'];
@@ -42,6 +43,9 @@ export function timestamp(value) {
 }
 export function profile(body) {
   const preferences = body.workout_preferences ?? {};
+  const injuries = preferences.injuries ?? [];
+  requireInput(Array.isArray(injuries) && injuries.length <= injuryTags.length &&
+    injuries.every(area => injuryTags.includes(area)), 'Choose valid physical limitations.');
   requireInput(Array.isArray(preferences.equipment) && preferences.equipment.every(value => equipmentNames.has(equipmentId(value))), 'Choose valid equipment.');
   return {
     display_name: text(body.display_name, 'display name', 80),
@@ -53,6 +57,8 @@ export function profile(body) {
       training_constraints: text(body.training_constraints?.trim?.() ?? body.training_constraints, 'training constraints', 1000, true),
     } : {}),
     workout_preferences: {
+      injuries: [...new Set(injuries)],
+      injury_note: text(preferences.injury_note?.trim?.() ?? preferences.injury_note, 'injury note', 240, true),
       objective: choice(preferences.objective, 'objective', objectives),
       equipment: [...new Set(['none', ...preferences.equipment.map(equipmentId)])],
       frequency: number(preferences.frequency, 'workouts per week', 1, 7, true),

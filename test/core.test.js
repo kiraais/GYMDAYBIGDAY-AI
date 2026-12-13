@@ -6,7 +6,7 @@ import { rankWorkouts, modelVersion } from '../ai/inference/models.js';
 import { arangcoAnswer, chatPeriod } from '../src/arangco.js';
 import { goal, measurement, profile, workout } from '../src/validation.js';
 import { reportingBounds, summarize, trackedGoals } from '../public/analytics.js';
-import { swapExercise } from '../public/exercise-preferences.js';
+import { exercisePreferences, swapExercise } from '../public/exercise-preferences.js';
 
 const user = {
   display_name: 'Alex Example', age_years: 25, height_cm: 170, weight_kg: 67,
@@ -26,6 +26,26 @@ const catalog = [
   exercise(ids[3], 'push-up', 'chest', 'none', 'intermediate'),
 ];
 const now = Date.parse('2026-12-05T12:00:00.000Z');
+test('physical limitations combine across plans, secondary muscles and ARANGCO', async () => {
+  const limited = injuries => profile({ ...user, workout_preferences: {
+    ...user.workout_preferences, injuries, injury_note: '  Fixture only  ',
+  } });
+  assert.throws(() => limited(['unknown']), /limitations/);
+  const account = limited(['Knee', 'Shoulder']);
+  assert.equal(account.workout_preferences.injury_note, 'Fixture only');
+  const secondary = exercise('linked', 'upper-movement', 'core');
+  secondary.exercise_muscle_groups.push({ is_primary: false, muscle_groups: { slug: 'shoulders' } });
+  const choices = [...catalog, secondary, exercise('wall', 'wall-press', 'chest'),
+    exercise('calf', 'standing-calf-raise', 'calves'), exercise('jump', 'jump-rope', 'core')];
+  const plans = recommendOptions(account, [], choices, now);
+  assert.deepEqual(plans[0].exercises.map(item => item.exercise_id), ['calf']);
+  assert.equal(exercisePreferences(limited(['Wrist/Ankle']), choices).eligible.some(item => item.id === 'calf'), false);
+  assert.equal(exercisePreferences(limited(['Lower Back']), [exercise('hinge', 'deadlift', 'glutes')]).eligible.length, 0);
+  const response = await arangcoAnswer([{ role: 'user', text: 'What exercises should I do for chest day?' }],
+    { profile: async () => account, catalog: async () => choices });
+  assert.doesNotMatch(response.reply, /wall-press|Fixture only/);
+  assert.match(response.reply, /standing-calf-raise/);
+});
 const sampleSession = {
   title: 'Sample session', completed_at: '2026-12-05T11:00:00.000Z', started_at: '2026-12-05T10:30:00.000Z',
   workout_entries: [

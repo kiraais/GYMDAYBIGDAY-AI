@@ -146,7 +146,8 @@ export function recommendationPage(context) {
     options.length ? stack(
       options.length < 3 && empty('Fewer than three different workouts fit your current profile and session length.'),
       grid(options.map(plan => recommendationCard(context, latest, plan))),
-    ) : empty(saved.length ? 'Generate recommendations to match your current profile.' : 'No recommendations generated yet.'));
+    ) : empty(saved.length ? 'Generate recommendations to match your current profile.' : 'No recommendations generated yet.'),
+    h('small', { class: 'muted' }, 'Note: Workout suggestions are AI-generated. Consult a physician before exercising with an existing injury.'));
 }
 
 export function assistantPanel({ request, close, endpoint = '/chat' }) {

@@ -136,6 +136,10 @@ async function localAnswer(messages, readers, now) {
   const [account, catalog] = await Promise.all([readers.profile(), readers.catalog()]);
   if (!account?.workout_preferences?.minutes) return reply('Complete your Fitness Profile so I can suggest movements that fit your experience and equipment.');
   const { eligible, unresolved } = exercisePreferences(account, catalog);
+  const filteredAlternatives = () => account.workout_preferences.injuries?.length && eligible.length
+    ? reply('I found no matching movement within your profile limits. Other filtered options include ' +
+      eligible.slice(0, 3).map(item => item.name).join(', ') + '. Consult a physician before exercising with an injury.')
+    : null;
   if (unresolved.length) return reply('Your profile has an exclusion I couldn’t match. Use names from the Exercise Library before requesting movement suggestions.');
   if (intent === 'workout') {
     const history = await readers.sessions(new Date(now - 7 * DAY).toISOString(), new Date(now + 1).toISOString());
@@ -156,6 +160,9 @@ async function localAnswer(messages, readers, now) {
     if (examples.length) return reply('These exercises fit your profile: ' +
       examples.map(item => item.name + ' (' + equipmentLabel(item.equipment) + ')').join(', ') +
       '. Open the Exercise Library for instructions.', [exerciseSource()]);
+    if (account.workout_preferences.injuries?.length) {
+      return filteredAlternatives() ?? reply('No movements match your current limitations and equipment.');
+    }
     const guidance = retrieve('build muscle weekly set volume', 'strength');
     const noMatch = 'I couldn’t find an exercise for that muscle group that matches your equipment, experience, and exclusions.';
     return guidance ? reply(noMatch + ' ' + guidance.answer, [guidance.source]) : reply(noMatch);
@@ -164,10 +171,15 @@ async function localAnswer(messages, readers, now) {
   if (!exercise) return reply('What is the exercise name as shown in the Exercise Library?');
   if (intent === 'alternative') {
     const candidate = swapExercise(catalog, account, exercise.id);
+    if (!candidate && account.workout_preferences.injuries?.length) {
+      return filteredAlternatives() ?? reply('No alternatives match your current limitations and equipment.');
+    }
     return candidate ? reply(candidate.name + ' is a compatible alternative. ' + candidate.instructions, [exerciseSource()])
       : reply('I couldn’t find a compatible alternative targeting the same primary muscle.');
   }
-  if (!eligible.some(item => item.id === exercise.id)) return reply('That exercise does not match your current equipment, experience, or exclusions.');
+  if (!eligible.some(item => item.id === exercise.id)) {
+    return filteredAlternatives() ?? reply('That exercise does not match your current equipment, experience, or exclusions.');
+  }
   return reply(exercise.name + ': ' + exercise.instructions, [exerciseSource()]);
 }
 
@@ -180,6 +192,13 @@ export async function arangcoAnswer(messages, readers, now = Date.now(), generat
   }
   if (/^\s*(?:and|what about|how about|can you elaborate|tell me more)\b/i.test(question)) {
     return reply('Could you specify the topic or question you want me to expand on?');
+  }
+  // Keep injury information local. Never let a general model override the catalog filter.
+  if (readers && /\b(exercises?|workouts?|train\w*|movements?|routine|lifting|injur\w*|pain|stretches?|squats?|push[- ]?ups?|cardio)\b/i.test(question)) {
+    const account = await readers.profile();
+    if (account?.workout_preferences?.injuries?.length) {
+      return reply('Open Recommendations to generate a workout filtered by your physical limitations. Consult a physician before exercising with an injury.');
+    }
   }
   const generated = await generate(question);
   return generated ? reply(generated, [], 'general_ai') : reply(unknown, [], 'fallback_unavailable');

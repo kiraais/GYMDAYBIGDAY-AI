@@ -11,6 +11,15 @@ const normalize = value => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(
 const contains = (value, term) => (' ' + value + ' ').includes(' ' + term + ' ');
 const levels = ['beginner', 'intermediate', 'advanced'];
 
+// Match catalog names and all muscle links, including secondary loading.
+const limitations = {
+  Knee: /\b(knees?|quadriceps|quads?|squats?|lunges?|step ups?|stairs?|leg (press|extension|curl)|hamstring curl|bike|cycling|elliptical|rowing|bird dog|kneeling|running|sprint)\b/,
+  'Lower Back': /\b(lower back|lumbar|spinal|erector|deadlift|hinge|good morning|bent over|row|rowing|squat|swing|back extension|crunch|sit up|twist|hip thrust|bridge|leg press|overhead|plank|superman)\b/,
+  Shoulder: /\b(shoulders?|deltoids?|delts?|rotator cuff|chest|upper back|lats?|push ups?|pull ups?|chin ups?|plank|press|fly|row|rowing|pulldown|dip|overhead|lateral raise|front raise|bird dog|air bike|battle rope|burpee|crawl)\b/,
+  'Wrist/Ankle': /\b(wrists?|ankles?|forearms?|calves|calf|push ups?|pull ups?|chin ups?|plank|press|row|rowing|dip|crawl|bird dog|burpee|grip|curl|squat|lunge|step|stair|walk|running|sprint|bike|elliptical|dumbbell|barbell|kettlebell|rope|deadlift)\b/,
+};
+export const injuryTags = Object.keys(limitations);
+
 export function exercisePreferences(account, catalog) {
   const terms = (account?.training_constraints ?? '').split(/[,;\n]+/).map(normalize).filter(Boolean);
   const tags = exercise => [exercise.name, exercise.slug, ...(exercise.exercise_muscle_groups ?? [])
@@ -19,7 +28,13 @@ export function exercisePreferences(account, catalog) {
   const catalogTags = catalog.flatMap(tags);
   const unresolved = terms.filter(term => !catalogTags.some(tag => contains(tag, term)));
   const equipment = new Set(['none', ...(account?.workout_preferences?.equipment ?? [])]);
+  const injuries = account?.workout_preferences?.injuries ?? [];
   const eligible = unresolved.length ? [] : catalog.filter(exercise => {
+    if (injuries.length) {
+      const movement = tags(exercise).join(' ');
+      if (/\b(jump\w*|plyometric\w*|burpees?|sprints?|hops?|bounding|box jumps?)\b/.test(movement) ||
+          injuries.some(area => !injuryTags.includes(area) || limitations[area].test(movement))) return false;
+    }
     const level = levels.indexOf(exercise.difficulty);
     return !exercise.archived_at && level >= 0 && level <= levels.indexOf(account?.experience_level) &&
       requiredEquipment(exercise.equipment).every(id => equipment.has(id)) &&

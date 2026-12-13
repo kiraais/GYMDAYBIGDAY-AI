@@ -40,8 +40,8 @@ export function createApp({ liveReload = false } = {}) {
     res.json(config);
   });
   app.post('/api/forgot-password', rateLimit({
-    windowMs: 60000, limit: 5, legacyHeaders: false,
-    message: { error: 'Too many reset requests. Wait a minute before retrying.' },
+    windowMs: process.env.RESET_TEST_MODE === 'true' ? 5000 : 60000, limit: 5, legacyHeaders: false,
+    message: { error: 'Too many reset requests. Please retry shortly.' },
   }), express.json({ limit: '2kb' }), requestReset);
   app.use('/api', rateLimit({
     windowMs: 60000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false,

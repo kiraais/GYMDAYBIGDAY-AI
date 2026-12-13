@@ -2,6 +2,20 @@ import { createClient } from '@supabase/supabase-js';
 import { publicConfig } from './supabase.js';
 
 const demoEmail = 'gymday-reset@example.com';
+export function recoveryUrl(req, env = process.env) {
+  const hosted = env.NODE_ENV === 'production' || env.RENDER === 'true' || env.RENDER_EXTERNAL_URL;
+  const production = 'https://gymdaybigday-ai.onrender.com';
+  for (const base of [env.APP_URL, env.RENDER_EXTERNAL_URL, hosted ? production : req.protocol + '://' + req.get('host')]) {
+    if (!base || !URL.canParse(base)) continue;
+    const url = new URL(base);
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if (hosted && local) continue;
+    if (url.protocol === 'https:' || (!hosted && local && url.protocol === 'http:')) {
+      return url.origin + '/?reset=1';
+    }
+  }
+  throw new Error('Set APP_URL to a trusted HTTPS origin');
+}
 const auth = { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false };
 
 export async function requestReset(req, res) {
@@ -25,10 +39,7 @@ export async function requestReset(req, res) {
       if (!token) throw new Error('Supabase returned no recovery token');
       return res.json({ token });
     }
-    const base = process.env.APP_URL || process.env.RENDER_EXTERNAL_URL ||
-      (process.env.RENDER !== 'true' && 'http://localhost:' + req.socket.localPort);
-    if (!base) throw new Error('Missing APP_URL or RENDER_EXTERNAL_URL');
-    const redirectTo = new URL('/?reset=1', base).href;
+    const redirectTo = recoveryUrl(req);
     const client = createClient(config.url, config.publishableKey, { auth });
     const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
     if (error) throw error;
@@ -37,7 +48,7 @@ export async function requestReset(req, res) {
     const message = String(error.message).replace(/https?:\/\/\S+|\S+@\S+|sb_\S+|[\w.-]{40,}/gi, '[redacted]');
     console.error('[recovery]', { operation: demo ? 'generateLink' : 'resetPasswordForEmail',
       status: error.status, code: error.code || error.cause?.code, message });
-    if (error.status === 429) return res.status(429).json({ error: 'Reset limit reached. Wait before requesting another link.' });
+    if (error.status === 429) return res.status(429).json({ error: 'Supabase limited reset requests. Check your inbox for the last link or retry later.' });
     return res.status(502).json({ error: demo ? 'Demo reset unavailable. Check the demo account and server settings.'
       : 'Password recovery is unavailable. Ask the administrator to check Supabase Auth and email delivery logs.' });
   }
