@@ -8,6 +8,7 @@ import { result } from './data.js';
 import { InputError } from './validation.js';
 import { publicConfig } from './supabase.js';
 import { setupLiveReload } from './live-reload.js';
+import { requestReset } from './recovery.js';
 
 export function createApp({ liveReload = false } = {}) {
   const app = express();
@@ -15,6 +16,10 @@ export function createApp({ liveReload = false } = {}) {
   if (process.env.RENDER === 'true') app.set('trust proxy', 1);
 
   const config = publicConfig();
+  if (!config) {
+    const missing = ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY'].filter(name => !process.env[name]);
+    console.error('[recovery]', missing.length ? 'Missing ' + missing.join(', ') : 'Invalid SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY');
+  }
   app.use(helmet({
     strictTransportSecurity: process.env.NODE_ENV === 'production' ? undefined : false,
     contentSecurityPolicy: { directives: {
@@ -34,6 +39,10 @@ export function createApp({ liveReload = false } = {}) {
     if (!config) throw new InputError('Supabase is not configured. Set the project URL and publishable key.', 503);
     res.json(config);
   });
+  app.post('/api/forgot-password', rateLimit({
+    windowMs: 60000, limit: 5, legacyHeaders: false,
+    message: { error: 'Too many reset requests. Wait a minute before retrying.' },
+  }), express.json({ limit: '2kb' }), requestReset);
   app.use('/api', rateLimit({
     windowMs: 60000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false,
     message: { error: 'Too many requests. Try again in a minute.' },

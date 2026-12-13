@@ -139,3 +139,7 @@
 
 - Applied charcoal and burnt orange to shared UI styles and added an accessible sidebar icon. Removed workout timer and manual incomplete saving. Existing unfinished workouts can still be opened, completed, or deleted.
 - All 17 Node tests passed, including incomplete submission rejection and timed-set validation. Local dev health returned 200. The Edge fixture checked the theme, sidebar, chat, completion controls, required set inputs, history permissions, and mobile width. Live verification and deployment were outside this run.
+
+## 2026-12-14 password recovery
+
+Added rate-limited reset requests, redacted Supabase error logs, demo-only recovery tokens and lime accents scoped to recovery. npm test passed 18/18 outside the sandbox after worker spawn EPERM. In-process tests also passed 18/18, including simulated SMTP failure and demo isolation. Frontend syntax and diff checks passed. Live Render diagnostics, email delivery and browser password changes remain unverified pending authorized access.

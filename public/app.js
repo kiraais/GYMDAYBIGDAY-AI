@@ -55,8 +55,6 @@ let route = 'overview';
 let revision = 0;
 let workspace = null;
 const memory = {};
-const resetLink = new URL('/', location.origin);
-resetLink.searchParams.set('reset', '1');
 const startingReset = new URL(location.href).searchParams.has('reset');
 const callbackError = new URLSearchParams(location.hash.slice(1)).has('error');
 
@@ -98,7 +96,8 @@ function authForm() {
     type: 'password', required: true, autocomplete: selected === 'login' ? 'current-password' : 'new-password',
     minlength: selected === 'login' ? 1 : 8, maxlength: 72,
   });
-  const authenticate = async fields => {
+  const confirmation = selected === 'recovery' && h('div', { class: 'stack', role: 'status', hidden: true });
+  const authenticate = async (fields, element) => {
     const address = fields.get('email');
     const secret = fields.get('password');
     if (selected === 'reset') {
@@ -112,9 +111,29 @@ function authForm() {
       return;
     }
     if (selected === 'recovery') {
-      const { error } = await client.auth.resetPasswordForEmail(address, { redirectTo: resetLink.href });
-      if (error) throw new Error('Could not request a reset link. Try again later.');
-      notify('If this email has an account, a reset link will be sent.');
+      confirmation.hidden = true;
+      confirmation.replaceChildren();
+      const response = await fetch('/api/forgot-password', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: address }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!element.isConnected) return;
+      if (!response.ok || !result) throw new Error(result?.error || 'Recovery service unavailable. Please retry.');
+      confirmation.hidden = false;
+      if (!result.token) {
+        confirmation.textContent = 'If this email has an account, check your inbox for a reset link.';
+        return;
+      }
+      const reset = button('Set new password', async () => {
+        reset.disabled = true;
+        try {
+          const { error } = await client.auth.verifyOtp({ token_hash: result.token, type: 'recovery' });
+          if (error) throw error;
+        } catch {
+          confirmation.textContent = 'Demo link unavailable or expired. Request a new link.';
+        }
+      }, 'accent');
+      confirmation.append('Demo account only. No email was sent.', reset);
       return;
     }
     if (selected === 'register') {
@@ -132,8 +151,10 @@ function authForm() {
   };
   const brand = shell.querySelector('.rail .brand').cloneNode(true);
   brand.classList.add('auth-brand');
-  return h('div', { class: 'auth-layout' }, brand,
+  const resetMode = selected === 'recovery' || selected === 'reset';
+  return h('div', { class: resetMode ? 'auth-layout password-recovery' : 'auth-layout' }, brand,
     panel(h('h1', { class: 'auth-title' }, labels[selected]), form(authenticate, email, password, actions(submit(labels[selected]))),
+      confirmation,
       selected === 'reset' ? actions(button('Sign out', () => logout.click())) : actions(
         selected !== 'login' && button('Sign in', () => changeMode('login')),
         selected !== 'register' && button('Create account', () => changeMode('register')),

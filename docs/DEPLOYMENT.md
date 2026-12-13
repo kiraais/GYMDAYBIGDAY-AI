@@ -14,3 +14,11 @@
 5. Visit the public URL, check `/health`, register a fictional test account, and verify email confirmation and password recovery redirect to the correct host. Complete the full acceptance path in [TESTING](TESTING.md) and record the verified public URL.
 
 Render's Free service may sleep and take time to respond on the first request. Supabase projects are subject to their plan limits. [Render Free plan](https://render.com/docs/free)
+
+## Password recovery on Render
+
+Allow the exact public /?reset=1 URL in Supabase Auth redirect settings. The server uses RENDER_EXTERNAL_URL by default. Set APP_URL to the public HTTPS origin for a custom domain or to override the local localhost default. Email delivery is managed by Supabase Auth. Check Render logs for [recovery] and Supabase Auth logs for SMTP details if the provider returns a generic error.
+
+For an isolated demo project only, provision a confirmed, disposable gymday-reset@example.com Auth user with no admin rights or private data. Set RESET_DEMO=true and SUPABASE_SECRET_KEY to that project's server-only secret in Render or an ignored local .env. Anyone who can reach this deployment can sign into and change the password of this demo account. Never enable this on a shared production project. Disable RESET_DEMO and remove the secret after testing.
+
+Request a link for that exact address and click Set new password. The demo skips email and verifies a single-use Supabase recovery token. Other addresses always require inbox access. No SQL migration is needed.

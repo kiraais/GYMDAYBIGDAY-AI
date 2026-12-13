@@ -67,6 +67,7 @@ p { overflow-wrap: anywhere; }
 .auth-brand .brand-mark { width: clamp(3.5rem, 14vw, 5rem); height: auto; aspect-ratio: 1; padding: .45rem; }
 .auth-title { font-size: 1.65rem; letter-spacing: -.02em; margin: 0; }
 .auth-layout form .btn-accent { width: 100%; }
+.auth-layout.password-recovery { --accent: #A3E635; --accent-hover: #BEF264; --accent-ink: #101410; }
 .stat { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 720; color: var(--ink); font-variant-numeric: tabular-nums; }
 .pill { font-size: .875rem; font-weight: 600; padding: .15rem .45rem; border-radius: .2rem; color: var(--accent); background: var(--accent-surface); display: inline-block; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
