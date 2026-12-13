@@ -19,7 +19,7 @@ Render's Free service may sleep and take time to respond on the first request. S
 
 For this deployment set the Supabase Auth Site URL to `https://gymdaybigday-ai.onrender.com` and allow `https://gymdaybigday-ai.onrender.com/?reset=1` and `https://gymdaybigday-ai.onrender.com/`. Use the standard recovery email template with `{{ .ConfirmationURL }}`. Remove any hardcoded local email links. Request a fresh link after saving the settings.
 
-For short tests set `RESET_TEST_MODE=true` to shorten the Express limit window from 60 seconds to 5 seconds for five requests per IP. Remove the flag after testing. Supabase enforces its own email limits. Use the isolated demo below to test without email.
+Registration, password changes and recovery requests have no application cooldown. Supabase Auth enforces its own limits. Review Authentication → Rate Limits for project quotas. For immediate sign-in in a test project, open Authentication → Providers → Email, disable Confirm email and save. This allows registration without proving ownership of the email address. Re-enable confirmation before accepting real users. Recovery emails remain subject to provider quotas.
 
 Allow the exact public /?reset=1 URL in Supabase Auth redirect settings. The server uses RENDER_EXTERNAL_URL by default. Set APP_URL to the public HTTPS origin for a custom domain or to override the local localhost default. Email delivery is managed by Supabase Auth. Check Render logs for [recovery] and Supabase Auth logs for SMTP details if the provider returns a generic error.
 

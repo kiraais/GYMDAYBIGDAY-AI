@@ -4,6 +4,23 @@ import { once } from 'node:events';
 import { createApp } from '../src/server.js';
 import { recoveryUrl } from '../src/recovery.js';
 import { createClient } from '@supabase/supabase-js';
+import { authLimitMessage } from '../public/auth-errors.js';
+
+test('registration uses immediate sessions and preserves provider cooldown messages', async () => {
+  const message = 'For security purposes, you can only request this after 27 seconds.';
+  let limited = false;
+  const client = createClient('https://fixture.supabase.co', 'sb_publishable_fixture', {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: async () => limited ? Response.json({ message }, { status: 429 }) :
+      Response.json({ access_token: 'fixture', refresh_token: 'refresh', expires_in: 3600, user: { id: 'new' } }) },
+  });
+  const signup = () => client.auth.signUp({ email: 'new@example.com', password: 'Fixture-password' });
+  assert.equal((await signup()).data.session.user.id, 'new');
+  limited = true;
+  assert.equal(authLimitMessage((await signup()).error), message);
+  assert.equal(authLimitMessage({ code: 'over_email_send_rate_limit', message: 'Email quota' }), 'Email quota');
+  assert.equal(authLimitMessage({ status: 500, message: 'Database error' }), null);
+});
 
 test('reset redirects stay on Render in production and preserve the local request port in development', () => {
   const req = { protocol: 'http', get: () => 'localhost:4317' };
@@ -69,6 +86,7 @@ test('recovery isolates demo credentials and logs delivery failures', async t =>
     assert.equal(key, 'sb_publishable_fixture');
     assert.equal(url.pathname, '/auth/v1/recover');
     assert.equal(url.searchParams.get('redirect_to'), 'https://gym.example.com/?reset=1');
+    if (fail === 429) return Response.json({ message: 'Email rate limit exceeded' }, { status: 429 });
     return fail ? Response.json({ message: 'SMTP failed for member@example.com' }, { status: 500 }) : Response.json({});
   });
   assert.equal((await send('')).status, 400);
@@ -82,4 +100,9 @@ test('recovery isolates demo credentials and logs delivery failures', async t =>
   fail = false;
   process.env.RESET_DEMO = 'false';
   assert.deepEqual(await (await send('gymday-reset@example.com')).json(), { ok: true });
+  for (let i = 0; i < 7; i++) assert.equal((await send('member@example.com')).status, 200);
+  fail = 429;
+  const limited = await send('member@example.com');
+  assert.equal(limited.status, 429);
+  assert.deepEqual(await limited.json(), { error: 'Email rate limit exceeded' });
 });

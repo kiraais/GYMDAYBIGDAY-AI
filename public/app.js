@@ -4,6 +4,7 @@ import { workoutPage } from './workouts.js';
 import { progressPage } from './progress.js';
 import { adminPage } from './admin.js';
 import { injuryTags } from './exercise-preferences.js';
+import { authLimitMessage } from './auth-errors.js';
 
 const view = document.querySelector('#view');
 const navigation = document.querySelector('#navigation');
@@ -107,8 +108,8 @@ function authForm() {
     if (selected === 'reset') {
       if (!recovery || !session) throw new Error('Request a new reset link.');
       const { error } = await client.auth.updateUser({ password: secret });
-      if (error) throw new Error(error.code === 'same_password' ? 'Choose a different password.' :
-        error.code === 'weak_password' ? 'Choose a stronger password.' : 'Password could not be updated. Request a fresh link and try again.');
+      if (error) throw new Error(authLimitMessage(error) ?? (error.code === 'same_password' ? 'Choose a different password.' :
+        error.code === 'weak_password' ? 'Choose a stronger password.' : 'Password could not be updated. Request a fresh link and try again.'));
       recovery = false;
       passwordChanged = true;
       history.replaceState(null, '', '/');
@@ -134,8 +135,8 @@ function authForm() {
         try {
           const { error } = await client.auth.verifyOtp({ token_hash: result.token, type: 'recovery' });
           if (error) throw error;
-        } catch {
-          confirmation.textContent = 'Demo link unavailable or expired. Request a new link.';
+        } catch (error) {
+          confirmation.textContent = authLimitMessage(error) ?? 'Demo link unavailable or expired. Request a new link.';
         }
       }, 'accent');
       confirmation.append('Demo account only. No email was sent.', reset);
@@ -144,7 +145,8 @@ function authForm() {
     if (selected === 'register') {
       const { data, error } = await client.auth.signUp({ email: address, password: secret,
         options: { emailRedirectTo: location.origin + '/' } });
-      if (error) throw new Error('Registration failed. Check your email, password, and project registration settings.');
+      if (error) throw new Error(authLimitMessage(error) ?? 'Registration failed. Check your email, password, and project registration settings.');
+      // Supabase emits SIGNED_IN automatically when email confirmation is disabled.
       if (!data.session) {
         changeMode('login');
         notify('Check your email for a confirmation link, then sign in.');
@@ -422,7 +424,7 @@ try {
   client.auth.onAuthStateChange((event, value) => setTimeout(() => onSession(event, value), 0));
   if (recoveryToken) {
     const { error } = await client.auth.verifyOtp({ token_hash: recoveryToken, type: 'recovery' });
-    if (error) notify('This link is invalid or expired. Request a new reset link.', true);
+    if (error) notify(authLimitMessage(error) ?? 'This link is invalid or expired. Request a new reset link.', true);
   }
 } catch (error) {
   view.replaceChildren(heading('Service unavailable'), panel(empty(error.message || 'Unable to start the application.')));

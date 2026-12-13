@@ -149,3 +149,9 @@ Added rate-limited reset requests, redacted Supabase error logs, demo-only recov
 Reset redirects use the configured origin or Render production fallback. Added recovery token-hash handling and an opt-in shorter Express testing window. Fitness Profile stores tags and a private note in workout_preferences JSONB. Shared catalog filtering covers workout generation, swaps and ARANGCO. Only tags drive injury filtering.
 
 npm test and the in-process run passed 21/21. Frontend syntax and git diff checks passed. Tests used fictional data and mocked Supabase responses for token verification, password update and sign-out. Live email redirects, account updates, browser interaction, profile persistence and deployment remain unverified pending authorization.
+
+## 2026-12-14 auth request limits
+
+Removed the Express recovery limiter and preserved Supabase rate-limit messages for signup, recovery, token verification and password changes. Signup and password changes already use Supabase directly. npm test and the in-process run passed 22/22, including repeated reset submissions, immediate signup sessions and exact provider messages with fictional fixtures. Frontend syntax and diff checks passed.
+
+Read-only hosted settings showed signup enabled and email auto-confirmation disabled. Dashboard configuration and quota inspection were unavailable without management access. No deployment, live registration or reset email was attempted.

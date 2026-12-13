@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { authLimitMessage } from '../public/auth-errors.js';
 import { publicConfig } from './supabase.js';
 
 const demoEmail = 'gymday-reset@example.com';
@@ -48,7 +49,8 @@ export async function requestReset(req, res) {
     const message = String(error.message).replace(/https?:\/\/\S+|\S+@\S+|sb_\S+|[\w.-]{40,}/gi, '[redacted]');
     console.error('[recovery]', { operation: demo ? 'generateLink' : 'resetPasswordForEmail',
       status: error.status, code: error.code || error.cause?.code, message });
-    if (error.status === 429) return res.status(429).json({ error: 'Supabase limited reset requests. Check your inbox for the last link or retry later.' });
+    const limit = authLimitMessage(error);
+    if (limit) return res.status(429).json({ error: limit });
     return res.status(502).json({ error: demo ? 'Demo reset unavailable. Check the demo account and server settings.'
       : 'Password recovery is unavailable. Ask the administrator to check Supabase Auth and email delivery logs.' });
   }
