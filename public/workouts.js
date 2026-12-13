@@ -1,61 +1,49 @@
 import { actions, button, calendarDate, dateTime, empty, exerciseSelect, field, form, grid, h, heading, localValue, panel, pill, stack, submit, today } from './ui.js';
-import { swapExercise } from './exercise-preferences.js';
+import { swapExercise, timedExercise } from './exercise-preferences.js';
 
 const sorted = rows => [...(rows ?? [])].sort((a, b) => a.position - b.position);
 const nameOf = (catalog, id) => catalog.find(exercise => exercise.id === id)?.name || 'Catalog exercise';
 
-function restTimer() {
-  const output = h('span', { class: 'stat', role: 'timer' }, '0:00');
-  const label = h('span', { role: 'status' });
-  let timeout;
-  let until;
-  function stop() {
-    clearTimeout(timeout);
-    output.textContent = '0:00';
-    label.textContent = '';
-  }
-  const node = panel(h('h3', {}, 'Rest timer'), actions(output, button('Reset timer', stop)), label);
-  function tick() {
-    if (!node.isConnected) return;
-    const seconds = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-    output.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-    if (seconds > 0) timeout = setTimeout(tick, 200);
-    else label.textContent = 'Rest complete.';
-  }
-  return { node, start(seconds) {
-    if (!Number.isInteger(seconds) || seconds < 1 || seconds > 3600) {
-      label.textContent = 'Enter a rest time from 1 to 3600 seconds.';
-      return;
-    }
-    stop();
-    until = Date.now() + seconds * 1000;
-    tick();
-  } };
-}
-
-function setRow(catalog, kind, record, remove, swap, timer) {
+function setRow(catalog, kind, record, remove, swap) {
   const schedule = kind === 'schedule';
-  const rest = field('Rest (seconds)', 'rest_seconds', { type: 'number', min: 0, max: 3600, value: record.rest_seconds });
-  return h('fieldset', { class: 'set stack' }, h('legend', { class: 'fs-6' }, schedule ? 'Planned exercise' : 'Completed set'),
+  const reps = field('Repetitions', schedule ? 'target_reps' : 'repetitions', { type: 'number', min: 1, max: 1000,
+    value: schedule ? record.target_reps : record.repetitions });
+  const duration = field('Duration (seconds)', schedule ? 'target_seconds' : 'duration_seconds', { type: 'number', min: 1, max: 86400,
+    value: schedule ? record.target_seconds : record.duration_seconds });
+  const rest = schedule
+    ? field('Rest (seconds)', 'rest_seconds', { type: 'number', min: 0, max: 3600, value: record.rest_seconds })
+    : h('input', { type: 'hidden', name: 'rest_seconds', value: record.rest_seconds ?? '' });
+  const row = h('fieldset', { class: 'set stack' }, h('legend', { class: 'fs-6' }, schedule ? 'Planned exercise' : 'Completed set'),
     grid(...exerciseSelect(catalog, record.exercise_id),
       schedule
         ? field('Sets', 'target_sets', { type: 'number', min: 1, max: 20, value: record.target_sets ?? 1, required: true })
         : field('Load (kg)', 'weight_kg', { type: 'number', min: 0, max: 750, step: '.01', value: record.weight_kg }),
-      field('Repetitions', schedule ? 'target_reps' : 'repetitions', { type: 'number', min: 1, max: 1000,
-        value: schedule ? record.target_reps : record.repetitions }),
-      field('Duration (seconds)', schedule ? 'target_seconds' : 'duration_seconds', { type: 'number', min: 1, max: 86400,
-        value: schedule ? record.target_seconds : record.duration_seconds }),
-      rest,
+      reps, duration, rest,
       !schedule && field('Set notes', 'set_notes', { maxlength: 500, value: record.notes }),
-    ), actions(timer && button('Start rest', () => timer.start(rest.querySelector('input').valueAsNumber)), swap && button('Swap', swap), button('Remove row', remove)));
+    ), actions(swap && button('Swap', swap), button(schedule ? 'Remove exercise' : 'Remove set', remove)));
+  if (!schedule) {
+    const update = () => {
+      const id = row.querySelector('[name=exercise_id]').value;
+      const exercise = catalog.find(item => item.id === id);
+      const timed = exercise && timedExercise(exercise);
+      reps.hidden = Boolean(timed);
+      duration.hidden = Boolean(exercise && !timed);
+      reps.querySelector('input').required = Boolean(exercise && !timed);
+      reps.querySelector('input').disabled = reps.hidden;
+      duration.querySelector('input').required = Boolean(timed);
+      duration.querySelector('input').disabled = duration.hidden;
+    };
+    row.addEventListener('change', event => { if (event.target.tagName === 'SELECT') update(); });
+    update();
+  }
+  return row;
 }
 
 function workoutEditor(context, kind, record = {}, editing = false, close) {
   const schedule = kind === 'schedule';
-  const live = !schedule && record.live && !editing;
+  const live = !schedule && record.live;
   const id = editing ? record.id : crypto.randomUUID();
   const rows = h('div', { class: 'stack' });
-  const timer = schedule ? null : restTimer();
   const catalog = context.data.catalog;
   const pick = row => row.querySelector('[name=exercise_id]');
   const started = record.started_at ? localValue(record.started_at) : '';
@@ -72,21 +60,26 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
         const [type, exercise] = exerciseSelect(catalog, candidate.id);
         typeField.replaceWith(type);
         exerciseField.replaceWith(exercise);
+        exercise.querySelector('select').dispatchEvent(new Event('change', { bubbles: true }));
       }
       context.notify('Swapped to ' + candidate.name + '.');
-    }), timer);
+    }));
     rows.append(row);
   };
   const entries = schedule ? record.workout_schedule_items : record.workout_entries;
   if (entries?.length) sorted(entries).forEach(add);
   else add();
 
-  return panel(h('h2', {}, editing ? (schedule ? 'Edit or reschedule plan' : 'Edit session')
+  const editor = panel(h('h2', {}, editing ? (schedule ? 'Edit or reschedule plan' : 'Edit session')
     : (schedule ? 'Plan a workout' : live ? 'Workout in progress' : 'Log a completed workout')),
   form(async (fields, element) => {
+    validation.textContent = '';
     const items = [...rows.children].map(row => {
       const exercise_id = pick(row).value;
-      const read = name => row.querySelector('[name=' + name + ']').value;
+      const read = name => {
+        const input = row.querySelector('[name=' + name + ']');
+        return input.disabled ? '' : input.value;
+      };
       const number = name => read(name) === '' ? null : Number(read(name));
       return schedule ? { exercise_id, target_sets: number('target_sets'), target_reps: number('target_reps'),
         target_seconds: number('target_seconds'), rest_seconds: number('rest_seconds') }
@@ -94,6 +87,7 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
           weight_kg: number('weight_kg'), notes: read('set_notes'), rest_seconds: number('rest_seconds') };
     });
     const payload = { editing, title: fields.get('title'), notes: fields.get('notes'), items };
+    if (!items.length) throw new Error(schedule ? 'Add at least one exercise.' : 'Add at least one completed set.');
     if (schedule) payload.scheduled_date = fields.get('scheduled_date');
     else {
       payload.schedule_id = record.schedule_id;
@@ -104,19 +98,34 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
     }
     await context.request('/workouts/' + kind + '/' + id, 'PUT', payload);
     element.inert = true;
-    await context.refresh(schedule ? 'Plan saved.' : 'Session saved.');
+    delete context.memory.hasUnsavedWorkout;
+    await context.refresh(schedule ? 'Plan saved.' : 'Workout completed.');
   }, field('Title', 'title', { value: record.title, maxlength: 100, required: true }),
   schedule ? field('Workout date', 'scheduled_date', { value: record.scheduled_date ?? today(), type: 'date', required: true })
     : grid(field('Started', 'started_at', { value: started, type: 'datetime-local', required: true }),
       field(live ? 'Completed (defaults to save time)' : 'Completed', 'completed_at',
         { value: record.completed_at ? localValue(record.completed_at) : '', type: 'datetime-local', required: !live })),
   !schedule && empty('Use your actual start and finish times for accurate training totals.'),
-  timer?.node,
   field('Workout notes', 'notes', { value: record.notes, multiline: true, maxlength: 1000 }), rows,
   actions(button(schedule ? 'Add exercise' : 'Add set', () => {
     if (rows.children.length < 80) add();
     else context.notify('A workout supports up to 80 rows.', true);
-  }), submit(schedule ? 'Save plan' : 'Save session'), button('Close editor', close))));
+  }), submit(schedule ? 'Save plan' : 'Complete Workout'), button('Close', close))));
+  const workoutForm = editor.querySelector('form');
+  const validation = h('p', { class: 'error mb-0', role: 'status', hidden: true });
+  workoutForm.prepend(validation);
+  workoutForm.addEventListener('invalid', event => {
+    const label = event.target.closest('label')?.querySelector('.form-label')?.textContent;
+    validation.textContent = label ? label + ': ' + event.target.validationMessage : event.target.validationMessage;
+    validation.hidden = false;
+  }, true);
+  workoutForm.addEventListener('input', () => { validation.hidden = true; });
+  if (!schedule) {
+    const snapshot = () => JSON.stringify([...new FormData(workoutForm)]);
+    const initial = snapshot();
+    context.memory.hasUnsavedWorkout = () => snapshot() !== initial;
+  }
+  return editor;
 }
 
 function weekFor(value) {
@@ -135,7 +144,7 @@ function completeDraft(plan) {
     Array.from({ length: entry.target_sets }, () => ({
       exercise_id: entry.exercise_id, repetitions: entry.target_reps, duration_seconds: entry.target_seconds, rest_seconds: entry.rest_seconds,
     })));
-  return { schedule_id: plan.workout_sessions?.length ? undefined : plan.id, title: plan.title,
+  return { schedule_id: plan.id, title: plan.title,
     notes: plan.notes, workout_entries: entries,
     started_at: new Date().toISOString(), live: true };
 }
@@ -143,28 +152,45 @@ function completeDraft(plan) {
 export function workoutPage(context, kind) {
   const schedule = kind === 'schedule';
   const editor = h('div');
+  const closeEditor = () => {
+    if (context.memory.hasUnsavedWorkout?.() && !window.confirm('Discard your unsaved workout changes?')) return false;
+    delete context.memory.hasUnsavedWorkout;
+    editor.replaceChildren();
+    return true;
+  };
   const showEditor = (record, editing) => {
-    editor.replaceChildren(workoutEditor(context, kind, record, editing, () => editor.replaceChildren()));
+    if (!closeEditor()) return;
+    editor.replaceChildren(workoutEditor(context, kind, record, editing, closeEditor));
     editor.querySelector('input')?.focus();
   };
   const remove = async (record, control) => {
-    if (!window.confirm(schedule ? 'Cancel this planned workout?' : 'Delete this completed workout and its sets?')) return;
+    if (!window.confirm(schedule ? 'Cancel this planned workout?' : 'Delete this incomplete workout?')) return;
     control.disabled = true;
     try {
       await context.request('/workouts/' + kind + '/' + record.id, 'DELETE');
-      await context.refresh(schedule ? 'Plan cancelled.' : 'Session deleted.');
+      await context.refresh(schedule ? 'Plan cancelled.' : 'Incomplete workout deleted.');
     } catch (error) {
       context.notify(error.message, true);
       control.disabled = false;
     }
   };
+  const drafts = context.data.drafts ?? [];
+  const draftRecord = record => ({ ...record, live: true,
+    workout_entries: (record.draft_items ?? []).map((item, position) => ({ ...item, position: position + 1 })),
+  });
   const card = record => {
-    const complete = schedule && record.workout_sessions?.length > 0;
-    const rows = sorted(schedule ? record.workout_schedule_items : record.workout_entries);
-    return panel(h('h3', {}, record.title),
-      h('div', {}, pill(schedule ? (complete ? 'Completed' : 'Planned') : 'Completed'),
-        h('span', { class: 'muted ms-2' }, schedule ? calendarDate(record.scheduled_date) : dateTime(record.completed_at))),
-      !schedule && h('p', { class: 'muted mb-0' }, Math.round((Date.parse(record.completed_at) - Date.parse(record.started_at)) / 60000) + ' minutes'),
+    const completion = schedule ? record.workout_sessions?.[0] : null;
+    const incomplete = !schedule && record.completed_at == null;
+    const planned = schedule && !completion && !record.cancelled_at;
+    const status = schedule ? completion ? 'Completed' : record.cancelled_at ? 'Cancelled' : 'Planned'
+      : incomplete ? 'Incomplete' : 'Completed';
+    const rows = sorted(schedule ? record.workout_schedule_items : incomplete ? draftRecord(record).workout_entries : record.workout_entries);
+    const existing = planned && drafts.find(item => item.schedule_id === record.id);
+    const details = h('details', { class: 'workout-record' }, h('summary', {}, record.title, ' ', pill(status)),
+      stack(h('div', { class: 'muted' }, schedule ? calendarDate(record.scheduled_date) : dateTime(record.completed_at ?? record.started_at)),
+      completion?.completed_at && h('p', {}, 'Completed ' + dateTime(completion.completed_at)),
+      record.cancelled_at && h('p', {}, 'Cancelled ' + dateTime(record.cancelled_at)),
+      !schedule && !incomplete && h('p', { class: 'muted mb-0' }, Math.round((Date.parse(record.completed_at) - Date.parse(record.started_at)) / 60000) + ' minutes'),
       record.notes && h('p', { class: 'mb-0' }, record.notes),
       rows.length ? h('ol', { class: 'mb-0' }, rows.map(entry => {
         const reps = schedule ? entry.target_reps : entry.repetitions;
@@ -173,17 +199,18 @@ export function workoutPage(context, kind) {
           sec && sec + ' seconds', entry.rest_seconds > 0 && entry.rest_seconds + ' sec rest', entry.weight_kg != null && entry.weight_kg + ' kg', entry.notes].filter(value => value || value === 0);
         return h('li', {}, nameOf(context.data.catalog, entry.exercise_id) + (details.length ? ' · ' + details.join(' · ') : ''));
       })) : empty('No exercise rows saved.'),
-      actions(schedule && button('Start Workout', () => {
-          const draft = completeDraft(record);
+      (planned || incomplete) && actions(planned && button(existing ? 'Continue workout' : 'Start Workout', () => {
+          const draft = existing ? draftRecord(existing) : completeDraft(record);
           if (draft.workout_entries.length > 80) {
             context.notify('This plan exceeds 80 sets. Reduce its targets before logging it.', true);
             return;
           }
-          context.memory.workoutDraft = { kind: 'session', record: draft };
+          context.memory.workoutDraft = { kind: 'session', record: draft, editing: Boolean(existing) };
           context.open('workouts');
         }, 'accent'),
-        button(schedule ? 'Edit or reschedule' : 'Edit', () => showEditor(record, true)),
-        button(schedule ? 'Cancel plan' : 'Delete', event => remove(record, event.currentTarget))));
+        button(schedule ? 'Edit or reschedule' : 'Continue', () => showEditor(schedule ? record : draftRecord(record), true)),
+        button(schedule ? 'Cancel plan' : 'Delete', event => remove(record, event.currentTarget)))));
+    return panel(details);
   };
   const recordList = h('div', { class: 'stack' });
   const drawSchedule = () => {
@@ -214,15 +241,18 @@ export function workoutPage(context, kind) {
     recordList.replaceChildren(filters, actions(previous, next), weekday);
   };
   if (schedule) drawSchedule();
-  else recordList.replaceChildren(context.data.sessions.length ? grid(context.data.sessions.map(card)) : empty('No completed workouts yet.'));
+  else recordList.replaceChildren(
+    h('h2', {}, 'Incomplete workouts'), drafts.length ? grid(drafts.map(card)) : empty('No incomplete workouts.'),
+    h('h2', {}, 'Completed workouts'), context.data.sessions.length ? grid(context.data.sessions.map(card)) : empty('No completed workouts yet.'),
+  );
   if (context.memory.workoutDraft?.kind === kind) {
-    const record = context.memory.workoutDraft.record;
+    const { record, editing = false } = context.memory.workoutDraft;
     delete context.memory.workoutDraft;
     if (schedule) { context.memory.scheduleDate = record.scheduled_date || today(); drawSchedule(); }
-    showEditor(record, false);
+    showEditor(record, editing);
   }
   return stack(heading(schedule ? 'Workout schedule' : 'Workout log',
-    schedule ? 'Plan a session, move it to another date, or log it when completed.' : 'Review completed sessions, including individual sets.'),
+    schedule ? 'Plan a session, move it to another date, or log it when completed.' : 'Continue incomplete workouts or review completed sets.'),
   actions(button(schedule ? 'New plan' : 'Log workout',
     () => showEditor(schedule ? { scheduled_date: context.memory.scheduleDate || today() } : {}, false), 'accent')),
   schedule && form(async () => {

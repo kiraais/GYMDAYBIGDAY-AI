@@ -11,3 +11,7 @@
 | Actual candidate generator and rotation | 45 held-out synthetic profiles, 86.7% precision@3 and 0.867 NDCG@3 for both forest and rule ordering. Mean exercise-set diversity was 0.231 for the forest and 0.212 for rule ordering. Both had 100% duration and equipment compliance and no immediate repeated signatures. |
 
 The full confusion matrix, intent-level report, split sizes, and SHA-256 hashes are in [the evaluation artifact](../ai/evaluation/arangco.v1.json). The runtime comparison is reproducible with `node ai/training/evaluate-runtime.js`. Recommendation scores measure agreement with project-authored synthetic labels. The small English answer and retrieval checks are regression evidence, with generalization and real-world workout outcomes still unevaluated.
+
+## ARANGCO v2 chat evaluation
+
+The independent V5 holdout had 35 English intent questions, 30 correct (85.7%), and macro F1 of 87.3%. The validation-selected threshold accepted 34 of 35 predictions. All nine held-out retrieval checks passed. V1 used a different holdout, so its accuracy is not a direct comparison. The Random Forest is structurally identical to v1. The 45-profile runtime ranking check again reported 100% duration and equipment compliance. Run ai/training/train.py with --chat-v2 and a staging --output directory to reproduce the candidate.

@@ -62,6 +62,7 @@ export function profile(body) {
 }
 export function workout(body, kind, id, editing) {
   const schedule = kind === 'schedule';
+  requireInput(schedule || body.incomplete !== true, 'Complete the workout before saving.');
   requireInput(Array.isArray(body.items) && body.items.length >= 1 && body.items.length <= 80, 'Enter 1 to 80 exercises or sets.');
   const params = {
     kind, record_id: uuid(id), editing,

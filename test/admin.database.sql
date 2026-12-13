@@ -1,4 +1,4 @@
--- Run on an isolated fixture database after migrations 05, 06, both 08 scripts, 09, and 10.
+-- Run on an isolated fixture database after migrations 05, 06, both 08 scripts, 09, 10, and 11.
 begin;
 
 insert into auth.users (id) values
@@ -85,8 +85,11 @@ reset role;
 
 insert into public.workout_sessions (id, user_id, title, started_at, completed_at)
 select 'b0000000-0000-4000-8000-000000000001',
-  'a0000000-0000-4000-8000-000000000002', 'Fictional session', completed.time - interval '30 minutes', completed.time
+  'a0000000-0000-4000-8000-000000000002', 'Fictional session', completed.time - interval '30 minutes', null
 from (select (((now() at time zone 'Asia/Manila')::date - 6)::timestamp at time zone 'Asia/Manila') as time) completed;
+insert into public.workout_entries (session_id, user_id, exercise_id, position, repetitions)
+select id, user_id, 'e0000000-0000-4000-8000-000000000001', 1, 10 from public.workout_sessions;
+update public.workout_sessions set completed_at = started_at + interval '30 minutes';
 
 set local role authenticated;
 do $$
@@ -104,12 +107,13 @@ reset role;
 insert into public.workout_sessions (id, user_id, title, started_at, completed_at)
 select ('b0000000-0000-4000-8000-00000000000' || fixture.session_id)::uuid,
   ('a0000000-0000-4000-8000-00000000000' || fixture.owner_id)::uuid, 'Fictional session',
-  completed.time - interval '30 minutes', completed.time
+  completed.time - interval '30 minutes', null
 from (values (2, 2, 5), (3, 3, 5), (4, 3, 7), (5, 1, 5), (6, 3, 29), (7, 3, 89), (8, 3, 90)) fixture(session_id, owner_id, days_ago)
 cross join lateral (select (((now() at time zone 'Asia/Manila')::date - fixture.days_ago)::timestamp
   at time zone 'Asia/Manila') as time) completed;
 insert into public.workout_entries (session_id, user_id, exercise_id, position, repetitions)
-select id, user_id, 'e0000000-0000-4000-8000-000000000001', 1, 10 from public.workout_sessions;
+select id, user_id, 'e0000000-0000-4000-8000-000000000001', 1, 10 from public.workout_sessions where completed_at is null;
+update public.workout_sessions set completed_at = started_at + interval '30 minutes' where completed_at is null;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a0000000-0000-4000-8000-000000000001', true);

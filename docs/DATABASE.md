@@ -116,3 +116,7 @@ Apply [10_admin_member_account_count.sql](../database/10_admin_member_account_co
 Workout activity uses 7, 30, or 90 Asia/Manila calendar days, including the current day up to the report time. The account total does not depend on the date filter. Each logged set counts once per primary muscle in the exercise's current catalog mapping. Reports include archived exercises and return counts and catalog labels without account identifiers or workout details.
 
 Archiving retains the exercise ID and its relationships. The member library, recommendations, swaps, and new selections omit archived exercises. Existing session and schedule rows can still display and retain their assigned exercise. An exercise can be restored from **Admin → Exercise Catalog**.
+
+## Migration 11 and workout history
+
+Apply [11_workout_lifecycle.sql](../database/11_workout_lifecycle.sql) after both migration 08 files and migrations 09 and 10. Existing completed records remain completed. Incomplete sessions keep rough sets in draft_items and have no completion timestamp, so they stay outside completed-workout analytics. Cancelling a plan records a timestamp instead of deleting the row. Completion protects the linked plan and all set rows inside the same transaction. Run test/workout.lifecycle.sql only in an isolated fixture database.

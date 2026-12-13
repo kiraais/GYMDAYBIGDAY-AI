@@ -2,13 +2,13 @@ import { classify, exerciseSource, modelVersion, rankWorkouts, retrieve } from '
 import { exercisePreferences, primaryMuscles, swapExercise } from '../public/exercise-preferences.js';
 import { trackedGoals } from '../public/analytics.js';
 import { equipmentLabel } from '../public/equipment.js';
+import { generalAnswer } from './gemini.js';
 import { recommendOptions } from './recommendation.js';
 import { InputError, requireInput, text } from './validation.js';
 
 const DAY = 86400000;
 const AUTO_TOPICS = new Set(['strength', 'frequency', 'cardio', 'recovery', 'nutrition', 'application']);
 const unknown = 'I don’t have enough verified information to answer that accurately. Try giving the exercise name or describing the fitness or app topic.';
-const outside = 'I help with fitness, workout recommendations, and GYMDAYBIGDAY AI features. That question is outside my supported topics.';
 const clarify = 'Are you asking about an exercise, sets or repetitions, workouts per week, or an app feature?';
 const aliases = new Map([
   ['chest', /\b(?:chest|pecs|pectorals)\b/i], ['biceps', /\bbiceps?\b/i], ['triceps', /\btriceps?\b/i],
@@ -18,7 +18,8 @@ const aliases = new Map([
   ['core', /\b(?:abs|abdominals|core)\b/i], ['calves', /\b(?:calves|calf)\b/i], ['adductors', /\badductors?\b/i],
 ]);
 const normalize = value => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const reply = (message, sources = []) => ({ reply: message, sources, modelVersion });
+const reply = (message, sources = [], source = sources.length ? 'verified' : 'local') =>
+  ({ reply: message, sources, source, modelVersion });
 
 export function chatMessages(messages) {
   requireInput(Array.isArray(messages) && messages.length > 0 && messages.length <= 9, 'Invalid conversation history.');
@@ -55,7 +56,7 @@ async function personal(question, readers, now) {
   if (/\b(?:schedule|scheduled|upcoming|calendar|planned)\b/i.test(question)) {
     const today = new Date(now + 8 * 3600000).toISOString().slice(0, 10);
     const end = new Date(now + 14 * DAY + 8 * 3600000).toISOString().slice(0, 10);
-    const entries = (await readers.schedules(today, end)).filter(plan => !plan.workout_sessions?.length);
+    const entries = (await readers.schedules(today, end)).filter(plan => !plan.cancelled_at && !plan.workout_sessions?.length);
     return reply(entries.length ? 'Your next planned workouts: ' +
       entries.slice(0, 5).map(plan => plan.scheduled_date + ' — ' + plan.title).join('; ') + '.'
       : 'You have no upcoming workouts scheduled in the next two weeks.');
@@ -89,7 +90,7 @@ async function personal(question, readers, now) {
   return reply('You completed ' + completed + (completed === 1 ? ' workout ' : ' workouts ') + label + '.' + recent);
 }
 
-export async function arangcoAnswer(messages, readers, now = Date.now()) {
+async function localAnswer(messages, readers, now) {
   const current = messages.at(-1).text;
   if (/\b(?:diagnos(?:e|is)|treat my|my injury|chest pain|faint(?:ing)?|sharp pain)\b/i.test(current)) {
     return reply('For symptoms or injuries, ask a qualified healthcare professional before changing your training.');
@@ -106,20 +107,31 @@ export async function arangcoAnswer(messages, readers, now = Date.now()) {
       [...aliases.values()].some(alias => alias.test(muscleFollowup[1]))) {
     question = 'What exercises train my ' + muscleFollowup[1].trim() + '?';
   }
+  const personalRequest = /\b(?:my|i|me)\b/i.test(question) &&
+    /\b(?:how many|how much|how long|did|have i|show|latest|upcoming|logged|scheduled|recorded|completed)\b/i.test(question) &&
+    /\b(?:workouts?|sessions?|training|schedule|progress|goals?|measurements?|weight|waist)\b/i.test(question);
   const { intent } = classify(question);
-  if (intent === 'unavailable') throw new InputError('ARANGCO AI could not load its reviewed model release. Try again later.', 503);
-  if (intent === 'out_of_scope') return reply(outside);
+  if (personalRequest || intent === 'history') {
+    if (!readers) return reply('Personal training records are available from a member account.');
+    return { ...await personal(question, readers, now), source: 'personal_records' };
+  }
+  if (intent === 'unavailable' || intent === 'out_of_scope') return null;
   if (intent === 'greeting' && /^\s*(?:h(?:i|ey|ello)(?: there| coach| arangco| assistant| fitness assistant)?|good (?:day|morning|afternoon|evening))[!.\s]*$/i.test(current)) {
     return reply('Hello! I’m ARANGCO AI. How can I help with training or the app today?');
   }
   if (intent === 'ambiguous') return reply(clarify);
-  if (intent === 'history') return readers ? personal(question, readers, now)
-    : reply('Personal training records are available from a member account.');
   if (AUTO_TOPICS.has(intent)) {
     const answer = retrieve(question, intent);
-    return answer ? reply(answer.answer, [answer.source]) : reply(unknown);
+    if (!answer) return intent === 'application' ? reply(unknown) : null;
+    if (answer.id === 'workout_draft') {
+      return reply('To finish an existing incomplete workout, open Workout Log, select Continue, and choose Complete Workout after entering your sets and times. New workouts are saved on completion.', [answer.source]);
+    }
+    if (answer.id === 'logging') {
+      return reply('Start a planned or recommended workout, or use Log workout to record a past session. Enter each completed set and the workout times, then choose Complete Workout.', [answer.source]);
+    }
+    return reply(answer.answer, [answer.source]);
   }
-  if (!['muscle', 'exercise', 'alternative', 'workout'].includes(intent)) return reply(unknown);
+  if (!['muscle', 'exercise', 'alternative', 'workout'].includes(intent)) return null;
   if (!readers) return reply('Profile-matched exercise suggestions are available from a member account. You can ask about general fitness or app features here.');
   const [account, catalog] = await Promise.all([readers.profile(), readers.catalog()]);
   if (!account?.workout_preferences?.minutes) return reply('Complete your Fitness Profile so I can suggest movements that fit your experience and equipment.');
@@ -157,4 +169,18 @@ export async function arangcoAnswer(messages, readers, now = Date.now()) {
   }
   if (!eligible.some(item => item.id === exercise.id)) return reply('That exercise does not match your current equipment, experience, or exclusions.');
   return reply(exercise.name + ': ' + exercise.instructions, [exerciseSource()]);
+}
+
+export async function arangcoAnswer(messages, readers, now = Date.now(), generate = generalAnswer) {
+  const verified = await localAnswer(messages, readers, now);
+  if (verified) return verified;
+  const question = messages.at(-1).text;
+  if (/\b(?:arangco|gymdaybigday|admin|dashboard|my account|my records|my profile|my workout|other users?)\b/i.test(question)) {
+    return reply(unknown);
+  }
+  if (/^\s*(?:and|what about|how about|can you elaborate|tell me more)\b/i.test(question)) {
+    return reply('Could you specify the topic or question you want me to expand on?');
+  }
+  const generated = await generate(question);
+  return generated ? reply(generated, [], 'general_ai') : reply(unknown, [], 'fallback_unavailable');
 }

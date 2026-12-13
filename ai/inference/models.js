@@ -12,17 +12,20 @@ const featureNames = ['durationRatio', 'levelGap', 'missingEquipment', 'gearRati
 
 function loadRelease() {
   try {
-    const bytes = read('models/arangco.v1.json');
     const activation = parse('models/active.json');
-    const evaluation = parse('evaluation/arangco.v1.json');
+    if (!['arangco-v1', 'arangco-v2'].includes(activation.version)) return null;
+    const revision = activation.version.at(-1);
+    const bytes = read('models/arangco.v' + revision + '.json');
+    const evaluation = parse('evaluation/arangco.v' + revision + '.json');
     const model = JSON.parse(bytes);
     if (hash(bytes) !== evaluation.model_sha256 || activation.sha256 !== evaluation.model_sha256 ||
         activation.version !== model.version || model.version !== evaluation.version ||
         model.workout.features.join() !== featureNames.join()) return null;
-    for (const name of ['fitness.v1.json', 'application.v1.json', 'exercise.v1.json', 'intents.v1.json', 'workout.v1.json']) {
+    for (const name of ['fitness.v' + revision + '.json', 'application.v' + revision + '.json',
+      'intents.v' + revision + '.json', 'exercise.v1.json', 'workout.v1.json']) {
       if (hash(read('datasets/' + name)) !== evaluation.datasets[name]) return null;
     }
-    const knowledge = [...parse('datasets/fitness.v1.json'), ...parse('datasets/application.v1.json')]
+    const knowledge = [...parse('datasets/fitness.v' + revision + '.json'), ...parse('datasets/application.v' + revision + '.json')]
       .filter(item => item.approval === 'approved');
     if (knowledge.map(item => item.id).join() !== model.chat.retrieval.ids.join()) return null;
     return { model, evaluation, knowledge };

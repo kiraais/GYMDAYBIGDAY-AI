@@ -151,3 +151,20 @@ All eight local tests passed. A smoke check confirmed that the preview serves th
 - Chrome with fictional local data passed desktop and 375 px chat, Enter and Shift+Enter behavior, inline sources, navigation persistence, clear, close, and logout. No application console errors were captured.
 - `npm.cmd run dev` started the preview on port 3001 with fictional Supabase configuration. The shell, health, config, and live-reload script returned HTTP 200. Signed-out member and admin model routes returned HTTP 401. The local Node model import measured 49 MiB RSS, an increase of 6 MiB in that process.
 - Hosted Auth, live Supabase reads and two-account isolation, production memory, and Render rollout were outside this run. Live accounts, records, and deployment were not changed.
+
+## Revision V5, 2026-12-14
+
+- Passed all 17 Node tests. Verified local-first chat, mocked Gemini routing, missing-provider fallback, caller-scoped records, contextual follow-up, and existing ranking.
+- Python v2 held-out results were 30/35 correct (85.7%), macro F1 of 87.3%, and 9/9 retrieval checks. The v1 forest was verified structurally identical and the runtime ranking fixture passed equipment and duration constraints across 45 synthetic profiles.
+- Applied migration 11 in disposable PostgreSQL with simulated Supabase roles. Workout lifecycle and existing admin SQL fixtures passed, including atomic rollback, duplicate completion prevention, history protection, and cross-account reads.
+- Started the dev server and exercised the browser UI separately using a fictional Edge fixture. Verified navigation and chat toggles, retained conversation, status-based actions, Progress close, and 375 px layout. Live Supabase, Gemini and Render were not used.
+
+## Minimal dashboard theme, 2026-12-14
+
+- Updated shared styling to charcoal surfaces, tighter spacing, clearer borders, and muted green accents. All 17 automated tests passed.
+- Edge verified the desktop dashboard and the 375 px layout, including independent sidebar and chat controls, workout actions, and the Progress editor. The browser check used fictional fixtures.
+
+## Iron Forge theme and workout cleanup
+
+- Applied charcoal and burnt orange to shared UI styles and added an accessible sidebar icon. Removed workout timer and manual incomplete saving. Existing unfinished workouts can still be opened, completed, or deleted.
+- All 17 Node tests passed, including incomplete submission rejection and timed-set validation. Local dev health returned 200. The Edge fixture checked the theme, sidebar, chat, completion controls, required set inputs, history permissions, and mobile width. Live verification and deployment were outside this run.

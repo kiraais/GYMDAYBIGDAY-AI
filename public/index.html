@@ -15,7 +15,7 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <div id="shell" class="shell auth-shell">
-    <aside class="rail" aria-label="Primary navigation">
+    <aside id="navigation-rail" class="rail" aria-label="Primary navigation">
       <div class="brand"><img class="brand-mark" src="/silverback.svg" alt="" width="44" height="44"><span>GYMDAY<br>BIGDAY <em>AI</em></span></div>
       <nav id="navigation" hidden>
         <button type="button" data-page="overview">Overview</button>
@@ -33,7 +33,7 @@
       </div>
     </aside>
     <main id="main" tabindex="-1">
-      <div class="assistant-toolbar"><button id="assistant-toggle" type="button" class="btn btn-outline-light" aria-controls="assistant-panel" aria-expanded="false" hidden><img src="/silverback.svg" alt="">ARANGCO AI</button></div>
+      <div class="assistant-toolbar"><button id="navigation-toggle" type="button" class="btn btn-outline-light" aria-controls="navigation-rail" aria-expanded="true" aria-label="Collapse navigation" title="Collapse navigation" hidden><img src="/sidebar-toggle.svg" alt=""></button><button id="assistant-toggle" type="button" class="btn btn-outline-light" aria-controls="assistant-panel" aria-expanded="false" hidden><img src="/silverback.svg" alt="">ARANGCO AI</button></div>
       <div id="notice" role="status" aria-live="polite" hidden></div>
       <section id="view" aria-label="Current view"><p class="muted">Loading application…</p></section>
     </main>

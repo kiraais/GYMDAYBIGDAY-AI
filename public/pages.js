@@ -160,7 +160,10 @@ export function assistantPanel({ request, close, endpoint = '/chat' }) {
   send.title = 'Send message';
   const status = h('p', { class: 'muted chat-status', role: 'status' });
   const bubble = message => h('article', { class: 'message ' + message.role },
-    message.role === 'model' && h('strong', { class: 'message-label' }, 'ARANGCO AI'), h('div', {}, message.text),
+    message.role === 'model' && h('strong', { class: 'message-label' }, 'ARANGCO AI'),
+    message.source === 'general_ai' && h('small', { class: 'muted' }, 'General AI guidance'),
+    message.source === 'verified' && h('small', { class: 'muted' }, 'Verified information'),
+    message.source === 'personal_records' && h('small', { class: 'muted' }, 'From your records'), h('div', {}, message.text),
     message.sources?.length && h('div', { class: 'message-sources' }, message.sources.map(source =>
       h('a', { href: source.url, target: '_blank', rel: 'noopener noreferrer' }, source.title))));
   const render = () => {
@@ -177,11 +180,11 @@ export function assistantPanel({ request, close, endpoint = '/chat' }) {
     log.scrollTop = log.scrollHeight;
     status.textContent = 'ARANGCO AI is working…';
     try {
-      const { reply, sources } = await request(endpoint, 'POST', {
+      const { reply, sources, source } = await request(endpoint, 'POST', {
         messages: [...conversation.slice(-8), message].map(({ role, text }) => ({ role, text })),
       });
       if (ticket !== generation) return;
-      conversation.push(message, { role: 'model', text: reply, sources });
+      conversation.push(message, { role: 'model', text: reply, sources, source });
       element.elements.message.value = '';
     } catch (error) {
       if (ticket === generation) throw error;
@@ -213,7 +216,7 @@ export function assistantPanel({ request, close, endpoint = '/chat' }) {
     h('header', { class: 'chat-header' }, h('img', { src: '/silverback.svg', alt: '', width: 18, height: 18 }),
       h('h2', { id: 'assistant-heading', class: 'mb-0' }, 'ARANGCO AI'), clear, dismiss),
     log, h('footer', { class: 'chat-footer' }, status, composer,
-      h('p', { class: 'muted mb-0' }, 'Your fitness and application assistant.')));
+      h('p', { class: 'muted mb-0' }, 'General questions may use online AI. Keep private details out of chat.')));
 }
 
 function overviewStat(title, total, report, type, values, memory, maximum) {
@@ -237,7 +240,7 @@ export function overviewPage(context) {
   context.memory.cleanup = () => {
     for (const chart of context.memory.overviewCharts.splice(0)) chart.destroy();
   };
-  const next = context.data.schedules.find(plan => plan.scheduled_date >= today() && !plan.workout_sessions?.length);
+  const next = context.data.schedules.find(plan => plan.scheduled_date >= today() && !plan.cancelled_at && !plan.workout_sessions?.length);
   return stack(h('section', { class: 'hero' }, heading('Hello, ' + context.account.display_name,
     'Your training activity for the past 30 days.'), actions(
     button(report.sessions.length ? 'Log workout' : 'Generate your first workout',

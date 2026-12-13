@@ -10,6 +10,7 @@ export async function result(query) {
     }
     if (code === 'P0002' || code === 'PGRST116') throw new InputError('Record not found.', 404);
     if (code === '23505') throw new InputError('That record already exists or the plan is already complete.', 409);
+    if (code === '55000') throw new InputError('That workout or plan is already closed.', 409);
     if (code === '42501') throw new InputError('You do not have permission for this action.', 403);
     if (code?.startsWith('22') || code?.startsWith('23')) {
       throw new InputError('Check the record values and selected exercises.');
@@ -43,8 +44,11 @@ export function getSessions(db, start, end) {
     return query;
   });
 }
+export const getDrafts = db => list(() => db.from('workout_sessions').select('*')
+  .is('completed_at', null).order('created_at', { ascending: false }).order('id'));
 export const getSchedules = (db, start, end) => list(() => {
-  let query = db.from('workout_schedules').select('*, workout_schedule_items(*), workout_sessions(id)')
+  let query = db.from('workout_schedules').select('*, workout_schedule_items(*), workout_sessions(id, completed_at)')
+    .not('workout_sessions.completed_at', 'is', null)
     .order('scheduled_date').order('id');
   if (start) query = query.gte('scheduled_date', start);
   if (end) query = query.lte('scheduled_date', end);

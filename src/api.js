@@ -1,8 +1,9 @@
+import { timedExercise } from "../public/exercise-preferences.js";
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { createUserClient } from './supabase.js';
-import { getProfile, getCatalog, getSessions, getSchedules, getGoals, getProgress, getPlans, result } from './data.js';
+import { getProfile, getCatalog, getDrafts, getSessions, getSchedules, getGoals, getProgress, getPlans, result } from './data.js';
 import { choice, date, goal, InputError, measurement, profile, requireInput, uuid, workout } from './validation.js';
 import { recommendOptions, selectWorkoutBatch, workoutSignature, VERSION } from './recommendation.js';
 import { modelVersion, rankWorkouts } from '../ai/inference/models.js';
@@ -49,22 +50,52 @@ api.put('/profile', async (req, res) => {
   res.json(await result(req.db.from('profiles').upsert({ ...value, user_id: req.userId }).select().single()));
 });
 api.get('/fitness', async (req, res) => {
-  const [catalog, sessions, schedules, goals, progress, recommendations] = await Promise.all([
-    getCatalog(req.db), getSessions(req.db), getSchedules(req.db), getGoals(req.db), getProgress(req.db), getPlans(req.db),
+  const [catalog, sessions, schedules, goals, progress, recommendations, drafts] = await Promise.all([
+    getCatalog(req.db), getSessions(req.db), getSchedules(req.db), getGoals(req.db), getProgress(req.db), getPlans(req.db), getDrafts(req.db),
   ]);
-  res.json({ catalog, sessions, schedules, goals, progress, recommendations });
+  res.json({ catalog, sessions, schedules, goals, progress, recommendations, drafts });
 });
 api.put('/workouts/:kind/:id', async (req, res) => {
   const kind = choice(req.params.kind, 'workout type', ['schedule', 'session']);
   const body = req.body ?? {};
   requireInput(typeof body.editing === 'boolean', 'Specify whether this is an edit.');
-  const id = await result(req.db.rpc('save_workout', workout(body, kind, req.params.id, body.editing)));
+  const recordId = uuid(req.params.id);
+  if (body.editing && kind === 'session') {
+    const draft = await result(req.db.from('workout_sessions').select('id').eq('user_id', req.userId)
+      .eq('id', recordId).is('completed_at', null).maybeSingle());
+    if (!draft) throw new InputError('Only incomplete workouts may be edited.', 409);
+  }
+  if (body.editing && kind === 'schedule') {
+    const plan = await result(req.db.from('workout_schedules').select('*, workout_sessions(completed_at)')
+      .eq('user_id', req.userId).eq('id', recordId).maybeSingle());
+    if (!plan || plan.cancelled_at || plan.workout_sessions.some(session => session.completed_at)) {
+      throw new InputError('Only planned workouts may be changed.', 409);
+    }
+  }
+  const params = workout(body, kind, recordId, body.editing);
+  if (kind === 'session') {
+    const exerciseIds = [...new Set(params.items.map(item => item.exercise_id))];
+    const exercises = await result(req.db.from('exercises').select('*').in('id', exerciseIds));
+    const catalog = new Map(exercises.map(exercise => [exercise.id, exercise]));
+    for (const [index, item] of params.items.entries()) {
+      const exercise = catalog.get(item.exercise_id);
+      requireInput(exercise, 'Choose a valid exercise for set ' + (index + 1) + '.');
+      const timed = timedExercise(exercise);
+      requireInput(timed ? item.duration_seconds !== null : item.repetitions !== null,
+        'Set ' + (index + 1) + ' requires ' + (timed ? 'a duration' : 'repetitions') + '.');
+    }
+  }
+  const id = await result(req.db.rpc('save_workout', params));
   res.json({ id });
 });
-const workoutTables = { schedule: 'workout_schedules', session: 'workout_sessions' };
 api.delete('/workouts/:kind/:id', async (req, res) => {
-  const kind = choice(req.params.kind, 'workout type', Object.keys(workoutTables));
-  await result(req.db.from(workoutTables[kind]).delete().eq('user_id', req.userId).eq('id', uuid(req.params.id)).select('id').single());
+  const kind = choice(req.params.kind, 'workout type', ['schedule', 'session']);
+  const id = uuid(req.params.id);
+  const query = kind === 'schedule'
+    ? req.db.from('workout_schedules').update({ cancelled_at: new Date().toISOString() }).is('cancelled_at', null)
+    : req.db.from('workout_sessions').delete().is('completed_at', null);
+  const changed = await result(query.eq('user_id', req.userId).eq('id', id).select('id').maybeSingle());
+  if (!changed) throw new InputError('That workout or plan is already closed or unavailable.', 409);
   res.sendStatus(204);
 });
 
@@ -107,7 +138,7 @@ api.post('/schedule/auto-fill', aiLimit, async (req, res) => {
     title: plan.title,
     items: plan.exercises.map(exercise => ({
       exercise_id: exercise.exercise_id, target_sets: exercise.sets,
-      target_reps: exercise.reps, target_seconds: exercise.seconds, rest_seconds: exercise.rest_seconds,
+      target_reps: exercise.reps, target_seconds: exercise.seconds, rest_seconds: exercise.rest_seconds, rest_seconds: exercise.rest_seconds,
     })),
   }));
   const added = await result(req.db.rpc('fill_workout_week', { local_today: localToday, plans }));

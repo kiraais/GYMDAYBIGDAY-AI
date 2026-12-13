@@ -57,7 +57,7 @@ test('admin routes require membership and use caller-scoped aggregate and catalo
     assert.equal((await request('/admin/catalog', 'member')).status, 403);
     assert.equal((await request('/admin/ai', 'member')).status, 403);
     const model = await (await request('/admin/ai', 'admin')).json();
-    assert.equal(model.version, 'arangco-v1');
+    assert.equal(model.version, 'arangco-v2');
     assert.equal(model.state, 'active');
     const adminChat = await fetch(base + '/admin/ai/chat', { method: 'POST',
       headers: { Authorization: 'Bearer admin', 'Content-Type': 'application/json' },
@@ -224,6 +224,10 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
   let personalReads = 0;
   globalThis.fetch = async (input, options) => {
     const url = new URL(typeof input === 'string' ? input : input.url ?? input);
+    if (url.hostname === 'generativelanguage.googleapis.com') {
+      assert.doesNotMatch(options.body, /Fictional workout|fictional-project/);
+      return Response.json({ candidates: [{ content: { parts: [{ text: 'General fixture answer.' }] } }] });
+    }
     if (url.origin !== config.SUPABASE_URL) {
       assert.equal(url.hostname, '127.0.0.1');
       return originalFetch(input, options);
@@ -232,6 +236,7 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
     if (url.pathname === '/rest/v1/admin_memberships') return Response.json([]);
     if (url.pathname === '/rest/v1/profiles') return Response.json([profile]);
     if (url.pathname === '/rest/v1/exercises') {
+      if (url.searchParams.has('id')) return Response.json([{ id: '00000000-0000-4000-8000-000000000009', exercise_type: 'timed' }]);
       const select = url.searchParams.get('select');
       if (select.includes('exercise_type')) return Response.json({ code: '42703' }, { status: 400 });
       assert.match(select, /^\*,exercise_muscle_groups\(/);
@@ -256,6 +261,12 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
       assert.equal(new Headers(options.headers).get('authorization'), 'Bearer fixture');
       return Response.json(3);
     }
+    if (url.pathname === '/rest/v1/rpc/save_workout') {
+      const workout = JSON.parse(options.body);
+      assert.equal(workout.items[0].duration_seconds, 45);
+      assert.ok(workout.session_end);
+      return Response.json(workout.record_id);
+    }
     assert.equal(url.pathname, '/rest/v1/ai_recommendations');
     if (options.method === 'POST') {
       const record = JSON.parse(options.body);
@@ -275,6 +286,20 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
     const dashboard = await fetch(base + '/fitness', { headers: { Authorization: 'Bearer fixture' } });
     assert.equal(dashboard.status, 200);
     assert.equal((await dashboard.json()).catalog.length, 4);
+    const workoutPath = '/workouts/session/00000000-0000-4000-8000-000000000008';
+    const completed = {
+      editing: false, title: 'Timed set', started_at: '2026-12-14T10:00:00.000Z', completed_at: '2026-12-14T10:15:00.000Z',
+      items: [{ exercise_id: '00000000-0000-4000-8000-000000000009', repetitions: 10 }],
+    };
+    const incomplete = await submit(workoutPath, 'PUT', { ...completed, incomplete: true });
+    assert.equal(incomplete.status, 400);
+    const wrongMetric = await submit(workoutPath, 'PUT', completed);
+    assert.equal(wrongMetric.status, 400);
+    assert.match((await wrongMetric.json()).error, /requires a duration/);
+    const valid = await submit(workoutPath, 'PUT', {
+      ...completed, items: [{ exercise_id: completed.items[0].exercise_id, duration_seconds: 45 }],
+    });
+    assert.equal(valid.status, 200);
     let previousBatch = null;
     for (let number = 2; number <= 3; number += 1) {
       const id = '00000000-0000-4000-8000-00000000000' + number;
@@ -282,7 +307,7 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
       const body = await response.json();
       assert.equal(response.status, 200, body.error);
       assert.equal(body.source, 'ai');
-      assert.match(body.generator_version, /arangco-v1$/);
+      assert.match(body.generator_version, /arangco-v2$/);
       assert.equal(body.content.options.length, 3);
       previousBatch = id;
     }
@@ -297,7 +322,7 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
     assert.equal(personalReads, 0);
     assert.match((await ask('How many workouts have I completed this week?')).reply, /1 workout this week/);
     assert.equal(personalReads, 1);
-    assert.match((await ask('Who is the president of the Philippines?')).reply, /outside my supported topics/);
+    assert.equal((await ask('Who is the president of the Philippines?')).source, 'general_ai');
     assert.equal(personalReads, 1);
     const fill = await submit('/schedule/auto-fill', 'POST', { today: new Date().toISOString().slice(0, 10) });
     assert.equal(fill.status, 200);

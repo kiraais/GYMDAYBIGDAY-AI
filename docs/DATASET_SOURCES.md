@@ -11,3 +11,7 @@
 Fitness entries use the [WHO activity guidelines](https://www.who.int/europe/publications/i/item/9789240014886) (2020), [CDC activity intensity guide](https://www.cdc.gov/physical-activity-basics/measuring/index.html) and [CDC healthy weight guidance](https://www.cdc.gov/healthy-weight-growth/losing-weight/), and the [ACSM resistance-training position stand](https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/) (2026). Sources retain their respective rights. The repository stores original short paraphrases and attribution. Collection did not import photographs, third-party exercise instructions, or external bulk datasets.
 
 English is the only evaluated language in this release. The larger exercise, knowledge, and multilingual targets require verified sources and additional review. Only approved knowledge is included in the release retrieval index. Personal records are queried at request time with the signed-in member’s session and stay outside every training dataset.
+
+## V5 chat release
+
+The v2 chat datasets preserve the original v1 files. The revision adds 16 project-authored intent examples, three workflow entries verified against the app, and an original paraphrase of [CDC activity intensity examples](https://www.cdc.gov/physical-activity-basics/measuring/index.html). The exercise and workout datasets remain v1. No member records were used.

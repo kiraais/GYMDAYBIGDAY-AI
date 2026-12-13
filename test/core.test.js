@@ -151,7 +151,7 @@ test('archived exercises stay in training history while new plans and swaps skip
 test('local ranking preserves mandatory compatibility and supports rule-based fallback', () => {
   const plans = recommendOptions(user, [], catalog, now);
   const ranked = rankWorkouts(plans, user, [], catalog);
-  assert.equal(modelVersion, 'arangco-v1');
+  assert.equal(modelVersion, 'arangco-v2');
   assert.equal(rankWorkouts(plans, user, [], catalog, null), plans);
   assert.deepEqual(ranked.map(workoutSignature).sort(), plans.map(workoutSignature).sort());
   assert.ok(ranked.every(plan => plan.estimated_minutes <= 20));
@@ -165,8 +165,9 @@ test('ARANGCO uses approved help, handles uncertainty, and restricts personalize
   assert.match(photo.reply, /uploads are unavailable/);
   assert.ok(photo.sources.length);
   assert.match((await arangcoAnswer(question('How many should I do?'), readers)).reply, /sets or repetitions/);
-  assert.match((await arangcoAnswer(question('Explain quantum mechanics'), readers)).reply, /enough verified information/);
-  assert.match((await arangcoAnswer(question('Can you write my programming assignment?'), readers)).reply, /outside/);
+  assert.match((await arangcoAnswer(question('Explain quantum mechanics'), readers, undefined, async () => null)).reply, /enough verified information/);
+  assert.equal((await arangcoAnswer(question('Can you write my programming assignment?'), readers, undefined, async () => 'A general reply.')).source, 'general_ai');
+  assert.equal((await arangcoAnswer(question('Explain quantum mechanics'), readers, undefined, async () => null)).source, 'fallback_unavailable');
   assert.match((await arangcoAnswer(question('How many workouts have I completed this week?'))).reply, /member account/);
   const wall = exercise('wall', 'wall-press', 'chest');
   const bench = exercise('bench', 'bench-press', 'chest', 'barbell', 'intermediate');

@@ -32,7 +32,7 @@ function goalFields(record) {
 function recordEditor(context, type, record, exit) {
   const target = type === 'goals';
   const id = record.id ?? crypto.randomUUID();
-  return panel(h('h2', {}, (record.id ? 'Edit ' : 'Add ') + (target ? 'goal' : 'measurement')),
+  const editor = panel(h('h2', {}, (record.id ? 'Edit ' : 'Add ') + (target ? 'goal' : 'measurement')),
     form(async fields => {
       const value = target ? {
         title: fields.get('title'), description: fields.get('description'), status: fields.get('status'),
@@ -54,7 +54,17 @@ function recordEditor(context, type, record, exit) {
       field('Body weight (kg)', 'weight_kg', { type: 'number', value: record.weight_kg, min: 2, max: 750, step: '.01' }),
       field('Waist (cm)', 'waist_cm', { type: 'number', value: record.waist_cm, min: 20, max: 350, step: '.01' }),
       field('Body fat (%)', 'body_fat_percent', { type: 'number', value: record.body_fat_percent, min: '.01', max: 75, step: '.01' }),
-    ), actions(submit(target ? 'Save goal' : 'Save measurement'), button('Close editor', exit))));
+    ), actions(submit(target ? 'Save goal' : 'Save measurement'))));
+  editor.classList.add('progress-editor');
+  const snapshot = () => JSON.stringify([...new FormData(editor.querySelector('form'))]);
+  const initial = snapshot();
+  const close = button(String.fromCharCode(215), () => {
+    if (snapshot() === initial || window.confirm('Discard your unsaved changes?')) exit();
+  });
+  close.classList.add('progress-dismiss');
+  close.setAttribute('aria-label', 'Close editor');
+  editor.prepend(close);
+  return editor;
 }
 
 export function progressPage(context) {

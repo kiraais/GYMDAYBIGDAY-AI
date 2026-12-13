@@ -12,6 +12,7 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@google/genai": "^3.9.0",
     "@supabase/supabase-js": "^2.0.0",
     "bootstrap": "^5.3.9",
     "chart.js": "^4.6.2",

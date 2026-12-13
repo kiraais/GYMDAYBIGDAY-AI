@@ -55,7 +55,7 @@ export function form(handler, ...children) {
     feedback.classList.remove('error');
     feedback.textContent = 'Working…';
     try {
-      await handler(fields, element);
+      await handler(fields, element, event.submitter);
       feedback.hidden = true;
     } catch (error) {
       feedback.classList.add('error');

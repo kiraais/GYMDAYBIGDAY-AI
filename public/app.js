@@ -9,9 +9,18 @@ const navigation = document.querySelector('#navigation');
 const logout = document.querySelector('#logout');
 const notice = document.querySelector('#notice');
 const identity = document.querySelector('#account-identity');
+const shell = document.querySelector('#shell');
+const navToggle = document.querySelector('#navigation-toggle');
+function toggleSidebar(open) {
+  shell.classList.toggle('without-rail', !open);
+  navToggle.setAttribute('aria-expanded', String(open));
+  const label = open ? 'Collapse navigation' : 'Expand navigation';
+  navToggle.setAttribute('aria-label', label);
+  navToggle.title = label;
+}
+navToggle.addEventListener('click', () => toggleSidebar(shell.classList.contains('without-rail')));
 const assistant = document.querySelector('#assistant-panel');
 const assistantToggle = document.querySelector('#assistant-toggle');
-const shell = document.querySelector('#shell');
 
 function toggleAssistant(open, focus = true) {
   assistant.hidden = !open;
@@ -220,6 +229,8 @@ const pages = {
 
 async function open(name = route, reload = false, message = '') {
   if (!session || recovery || isAdmin === null || (!isAdmin && name === 'admin')) return;
+  if (memory.hasUnsavedWorkout?.() && !window.confirm('Discard your unsaved workout changes?')) return;
+  delete memory.hasUnsavedWorkout;
   const ready = !isAdmin && completeProfile();
   route = isAdmin ? 'admin' : ready ? name : 'profile';
   const version = ++revision;
@@ -266,6 +277,8 @@ async function onSession(event, next) {
     recovery = true;
     isAdmin = null;
     assistantToggle.hidden = true;
+    navToggle.hidden = true;
+    toggleSidebar(true);
     toggleAssistant(false, false);
     assistant.replaceChildren();
     account = null;
@@ -285,6 +298,8 @@ async function onSession(event, next) {
   toggleAssistant(false, false);
   assistant.replaceChildren();
   assistantToggle.hidden = true;
+  navToggle.hidden = true;
+  toggleSidebar(true);
   workspace = null;
   memory.cleanup?.();
   for (const key of Object.keys(memory)) delete memory[key];
@@ -312,6 +327,7 @@ async function onSession(event, next) {
         isAdmin = true;
         assistant.append(assistantPanel({ request, close: () => toggleAssistant(false), endpoint: '/admin/ai/chat' }));
         assistantToggle.hidden = false;
+        navToggle.hidden = false;
         await open('admin');
         return;
       }
@@ -322,6 +338,7 @@ async function onSession(event, next) {
       renderIdentity();
       assistant.append(assistantPanel({ request, close: () => toggleAssistant(false) }));
       assistantToggle.hidden = false;
+      navToggle.hidden = false;
       await open('overview');
     } catch (error) {
       if (version === revision) view.replaceChildren(panel(empty(error.message), actions(button('Retry', loadDashboard))));
@@ -329,6 +346,12 @@ async function onSession(event, next) {
   };
   await loadDashboard();
 }
+
+window.addEventListener('beforeunload', event => {
+  if (!memory.hasUnsavedWorkout?.()) return;
+  event.preventDefault();
+  event.returnValue = '';
+});
 
 navigation.addEventListener('click', event => {
   const name = event.target.closest('[data-page]')?.dataset.page;

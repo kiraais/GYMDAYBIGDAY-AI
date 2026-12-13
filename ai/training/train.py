@@ -29,8 +29,8 @@ MUSCLES = ["chest", "upper-back", "quadriceps", "glutes", "core", "biceps", "sho
 GEAR = ["dumbbell", "barbell", "kettlebell", "exercise-mat", "resistance-band", "treadmill"]
 
 
-def read(name):
-    return json.loads((AI / "datasets" / f"{name}.v1.json").read_text(encoding="utf-8"))
+def read(name, revision=1):
+    return json.loads((AI / "datasets" / f"{name}.v{revision}.json").read_text(encoding="utf-8"))
 
 
 def write(path, value, compact=False):
@@ -88,8 +88,8 @@ def vector_data(model):
     return {"vocab": model.vocabulary_, "idf": model.idf_.round(9).tolist()}
 
 
-def chat_model(knowledge):
-    frame = pd.DataFrame(read("intents"))
+def chat_model(knowledge, revision=1):
+    frame = pd.DataFrame(read("intents", revision))
     normalized = frame.text.str.lower().map(lambda value: " ".join(re.findall(WORDS, value)))
     assert normalized.is_unique
     for index, (value, split) in enumerate(zip(normalized, frame.split)):
@@ -105,11 +105,12 @@ def chat_model(knowledge):
     test_x = vector.transform(test.text)
     validation_prob = model.predict_proba(valid_x)
     # Choose an abstention threshold using validation only, charging a wrong confident answer
-    # twice the cost of declining. A small floor keeps unknown text from defaulting to a class.
+    # more heavily for the v1 local-only system. V2 still routes unknown text to fallback.
     correct = model.predict(valid_x) == validation.intent.to_numpy()
+    error_cost = 1 if revision == 2 else 2
     confidence = validation_prob.max(axis=1)
     threshold = max(np.arange(.12, .61, .01), key=lambda t:
-                    (np.sum((confidence >= t) & correct) - 2 * np.sum((confidence >= t) & ~correct), t))
+                    (np.sum((confidence >= t) & correct) - error_cost * np.sum((confidence >= t) & ~correct), t))
     test_confidence = model.predict_proba(test_x).max(axis=1)
     predicted = model.predict(test_x)
     served = np.where(test_confidence >= threshold, predicted, "unknown")
@@ -127,6 +128,12 @@ def chat_model(knowledge):
         ("where are the overview stats", "overview", "application", "test"),
         ("unexplored deep sea robotics", None, "application", "test"),
     ]
+    if revision == 2:
+        checks.extend([
+            ("how can i resume an unfinished workout draft", "workout_draft", "application", "test"),
+            ("history of a cancelled plan", "schedule_history", "application", "test"),
+            ("examples such as brisk walking and gentle cycling", "activity_examples", "cardio", "test"),
+        ])
     similarities = []
     for question, expected, topic, split in checks:
         scores = (documents @ lookup.transform([question]).T).toarray().ravel()
@@ -245,9 +252,29 @@ def workout_model(rows):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True, help="Staging directory for review before manual promotion")
+    parser.add_argument("--chat-v2", action="store_true", help="Train v2 chat and preserve the v1 workout model")
     args = parser.parse_args()
     if args.output.resolve() == AI:
         parser.error("Train into a staging directory and promote reviewed files separately.")
+    if args.chat_v2:
+        names = ["fitness", "application", "intents"]
+        knowledge = [item for item in read("fitness", 2) + read("application", 2) if item["approval"] == "approved"]
+        chat, metrics = chat_model(knowledge, 2)
+        model = json.loads((AI / "models" / "arangco.v1.json").read_text(encoding="utf-8"))
+        evaluation = json.loads((AI / "evaluation" / "arangco.v1.json").read_text(encoding="utf-8"))
+        model.update(version="arangco-v2", chat=chat)
+        artifact = args.output / "models" / "arangco.v2.json"
+        write(artifact, model, compact=True)
+        for name in names:
+            evaluation["datasets"].pop(f"{name}.v1.json")
+            dataset = AI / "datasets" / f"{name}.v2.json"
+            evaluation["datasets"][dataset.name] = hashlib.sha256(dataset.read_bytes()).hexdigest()
+            evaluation["counts"][name] = len(read(name, 2))
+        evaluation.update(version="arangco-v2", chat=metrics, sklearn=sklearn.__version__,
+                          model_sha256=hashlib.sha256(artifact.read_bytes()).hexdigest())
+        write(args.output / "evaluation" / "arangco.v2.json", evaluation)
+        print(json.dumps({"counts": evaluation["counts"], "chat": metrics}))
+        return
     exercises = extract_exercises()
     rows = workout_data()
     for name, data in [("exercise", exercises), ("workout", rows)]:
