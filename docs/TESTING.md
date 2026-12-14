@@ -235,3 +235,30 @@ Run npm.cmd test and node --test test/arangco-audit.test.js from the repository 
 | LIVE-04 | AI and deployment | Configured Gemini, indexed Supabase, and new Render release | Measure semantic retrieval, tokens, end-to-end latency, and production behavior | BLOCKED. No live generation, deployment, or indexing ran. |
 
 Offline lexical benchmark retained 8/8 recall@5 and 0.90625 MRR@5. This records retrieval relevance over eight labeled probes. Live token usage, cache hit rates, and latency were not measured.
+
+## Equipment, schedule, exercise requests, and recommendation diversity
+
+| Area | Result | Evidence |
+| --- | --- | --- |
+| Equipment search | PASS | All 59 IDs and labels tested. Isolated Edge passed 531 exact, partial, and uppercase checks at 320, 768, and 1080 px, plus empty results, selection removal and preset selection. Earlier repro overflowed on Barbell at 320 px. |
+| Schedule cancellation | PASS | Mocked HTTP fixture verified the caller and active-record filter, successful cancellation, and conflict on a second cancellation. |
+| Same-date replacement and persistence | BLOCKED | The rollback-only test/workout.lifecycle.sql fixture now checks replacement after cancellation. Database execution requires a disposable Supabase fixture. |
+| Exercise request HTTP flow | PASS | Mocked HTTP fixture covered required fields, duplicate submission, requester name, admin-only review, approval payload, and member-visible feedback. Local catalog fixture verified approved exercise lookup in ARANGCO and recommendation eligibility. |
+| Exercise request SQL | BLOCKED | Run test/exercise-requests.database.sql after migration 16 and seed data on a disposable Supabase fixture. It checks RLS, rejection, atomic approval, and status. The migration was not applied to the hosted project. |
+| Notifications | NOT APPLICABLE | The app displays review status and remarks in Your requests. It has no exercise-request notification service. |
+| Regression suite | PASS | npm.cmd test passed 193/193. |
+
+Run node ai/training/evaluate-runtime.js to reproduce the current deterministic benchmark. Comparison uses Random Forest ranking on the same 45 synthetic profile fixtures. Baseline used the first item in the old picker window.
+
+| Per-batch metric | Before | After |
+| --- | ---: | ---: |
+| Exact composition duplicates | 0 | 0 |
+| Duplicate titles across all 45 batches | 55 | 0 |
+| Mean unique exercises | 10.47 | 14.11 |
+| Mean exercise repetition rate | 61.5% | 46.2% |
+| Mean pairwise Jaccard composition similarity | 76.9% | 51.5% |
+| Synthetic suitability precision@3 | 86.7% | 86.7% |
+| Equipment and duration compliance | 100% | 100% |
+| LLM calls and tokens | 0 | 0 |
+
+Live review, cancellation, and replacement tests require a dedicated test member and administrator. Browser checks used local assets and fictional state.

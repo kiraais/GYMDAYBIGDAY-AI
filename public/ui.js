@@ -87,10 +87,21 @@ export function equipmentPicker(values = []) {
     return { rows, node: h('fieldset', { class: 'equipment-group' }, h('legend', { class: 'fs-6' }, title), rows.map(row => row.node)) };
   });
   const rows = groups.flatMap(group => group.rows);
+  const syncPreset = () => {
+    const chosen = new Set(rows.filter(row => row.id !== 'none' && row.input.checked).map(row => row.id));
+    presetControl.value = [...equipmentPresets].find(([id, [, items]]) =>
+      id !== 'custom' && chosen.size === items.length && items.every(item => chosen.has(item)))?.[0] ?? 'custom';
+  };
   const updateCount = () => {
     const chosen = rows.filter(row => row.id !== 'none' && row.input.checked);
     count.textContent = chosen.length + ' equipment items selected';
-    selectedLabels.replaceChildren(pill('Bodyweight'), ...chosen.map(row => pill(row.label)));
+    selectedLabels.replaceChildren(pill('Bodyweight'), ...chosen.map(row =>
+      button('Remove ' + row.label, () => {
+        row.input.checked = false;
+        syncPreset();
+        updateCount();
+        search.querySelector('input').focus();
+      })));
   };
   presetControl.addEventListener('change', () => {
     if (presetControl.value === 'custom') return;
@@ -107,13 +118,11 @@ export function equipmentPicker(values = []) {
     noMatches.hidden = groups.some(group => !group.node.hidden);
   } });
   noMatches.hidden = true;
-  const chosen = new Set(rows.filter(row => row.id !== 'none' && row.input.checked).map(row => row.id));
-  presetControl.value = [...equipmentPresets].find(([id, [, items]]) =>
-    id !== 'custom' && chosen.size === items.length && items.every(item => chosen.has(item)))?.[0] ?? 'custom';
+  syncPreset();
   updateCount();
   const list = h('div', { class: 'equipment-list grid' }, groups.map(group => group.node));
-  list.addEventListener('change', () => { presetControl.value = 'custom'; updateCount(); });
-  return h('fieldset', { class: 'stack' }, h('legend', { class: 'fs-6' }, 'Available equipment'),
+  list.addEventListener('change', () => { syncPreset(); updateCount(); });
+  return h('fieldset', { class: 'stack equipment-picker' }, h('legend', { class: 'fs-6' }, 'Available equipment'),
     grid(preset, search), h('details', {}, h('summary', {}, count), selectedLabels), list, noMatches);
 }
 

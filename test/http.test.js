@@ -19,6 +19,9 @@ test('admin routes require membership and use caller-scoped aggregate and catalo
   let adminEnabled = true;
   let roleUnavailable = false;
   let oldReport = false;
+  const submitted = { id: exerciseId, user_id: memberId, requester_name: 'Fixture Member', status: 'pending' };
+  let exerciseRequests = [];
+  let cancelled = false;
   const invoked = [];
   globalThis.fetch = async (input, options) => {
     const url = new URL(typeof input === 'string' ? input : input.url ?? input);
@@ -31,11 +34,39 @@ test('admin routes require membership and use caller-scoped aggregate and catalo
       if (roleUnavailable) return Response.json({ code: 'PGRST205' }, { status: 404 });
       return Response.json(userId === adminId && adminEnabled ? [{ user_id: userId }] : []);
     }
+    if (url.pathname === '/rest/v1/exercise_requests') {
+      if (userId === memberId) assert.equal(url.searchParams.get('user_id'), 'eq.' + memberId);
+      return Response.json(exerciseRequests);
+    }
+    if (url.pathname === '/rest/v1/rpc/submit_exercise_request') {
+      assert.equal(token, 'Bearer member');
+      assert.equal(JSON.parse(options.body).exercise_name, 'Fixture movement');
+      if (exerciseRequests.length) return Response.json({ code: '23505' }, { status: 409 });
+      exerciseRequests = [submitted];
+      return Response.json(exerciseId);
+    }
+    if (url.pathname === '/rest/v1/workout_schedules' && options.method === 'PATCH') {
+      assert.equal(token, 'Bearer member');
+      assert.equal(url.searchParams.get('user_id'), 'eq.' + memberId);
+      assert.equal(url.searchParams.get('cancelled_at'), 'is.null');
+      assert.ok(Date.parse(JSON.parse(options.body).cancelled_at));
+      if (cancelled) return Response.json(null);
+      cancelled = true;
+      return Response.json({ id: exerciseId });
+    }
     assert.equal(token, 'Bearer admin');
     if (url.pathname === '/rest/v1/exercises') return Response.json([]);
     if (url.pathname === '/rest/v1/muscle_groups') return Response.json([{ id: muscleId, name: 'Chest' }]);
     assert.ok(url.pathname.startsWith('/rest/v1/rpc/'));
     const rpc = url.pathname.split('/').at(-1);
+    if (rpc === 'review_exercise_request') {
+      const body = JSON.parse(options.body);
+      assert.equal(body.request_key, exerciseId);
+      assert.equal(body.exercise_name, 'Reviewed fixture movement');
+      assert.deepEqual(body.primary_ids, [muscleId]);
+      exerciseRequests = [{ ...submitted, status: body.decision, remarks: body.reviewer_remarks }];
+      return Response.json(body.decision);
+    }
     if (rpc === 'admin_activity' && oldReport) return Response.json({ activeMembers: 0 });
     invoked.push([rpc, JSON.parse(options.body)]);
     return Response.json(rpc === 'admin_activity' ? report : exerciseId);
@@ -55,6 +86,26 @@ test('admin routes require membership and use caller-scoped aggregate and catalo
     assert.deepEqual(await (await request('/access', 'admin')).json(), { admin: true });
     assert.equal((await request('/admin/activity', 'member')).status, 403);
     assert.equal((await request('/admin/catalog', 'member')).status, 403);
+    assert.equal((await request('/admin/exercise-requests', 'member')).status, 403);
+    const submitRequest = body => fetch(base + '/exercise-requests', { method: 'POST',
+      headers: { Authorization: 'Bearer member', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    assert.equal((await submitRequest({ name: 'Fixture movement' })).status, 400);
+    const proposal = { name: 'Fixture movement', description: 'Movement description.', reason: 'Catalog coverage.' };
+    assert.equal((await submitRequest(proposal)).status, 201);
+    assert.equal((await submitRequest(proposal)).status, 409);
+    assert.equal((await (await request('/exercise-requests', 'member')).json())[0].status, 'pending');
+    assert.equal((await (await request('/admin/exercise-requests', 'admin')).json()).requests[0].requester_name, 'Fixture Member');
+    const decision = await request('/admin/exercise-requests/' + exerciseId, 'admin', {
+      status: 'approved', name: 'Reviewed fixture movement', instructions: 'Controlled movement.',
+      difficulty: 'beginner', exercise_type: 'repetitions', equipment: ['none'], primary: [muscleId],
+      secondary: [], remarks: 'Reviewed.',
+    });
+    assert.deepEqual(await decision.json(), { status: 'approved' });
+    assert.equal((await (await request('/exercise-requests', 'member')).json())[0].remarks, 'Reviewed.');
+    const cancel = () => fetch(base + '/workouts/schedule/' + exerciseId,
+      { method: 'DELETE', headers: { Authorization: 'Bearer member' } });
+    assert.equal((await cancel()).status, 204);
+    assert.equal((await cancel()).status, 409);
     assert.equal((await request('/admin/ai', 'member')).status, 403);
     const model = await (await request('/admin/ai', 'admin')).json();
     assert.equal(model.version, 'arangco-v2');

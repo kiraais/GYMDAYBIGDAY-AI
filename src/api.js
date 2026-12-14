@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { createUserClient } from './supabase.js';
-import { getProfile, getCatalog, getDrafts, getSessions, getSchedules, getGoals, getProgress, getPlans, result } from './data.js';
-import { choice, date, goal, InputError, measurement, profile, requireInput, uuid, workout } from './validation.js';
+import { getProfile, getCatalog, getDrafts, getSessions, getSchedules, getGoals, getProgress, getPlans, getExerciseRequests, result } from './data.js';
+import { choice, date, goal, InputError, measurement, profile, requireInput, text, uuid, workout } from './validation.js';
 import { recommendOptions, selectWorkoutBatch, workoutSignature, VERSION } from './recommendation.js';
 import { modelVersion, rankWorkouts } from '../ai/inference/models.js';
 import { arangcoAnswer, chatMessages } from './arangco.js';
@@ -36,6 +36,7 @@ const aiLimit = rateLimit({
   message: { error: 'Too many requests. Try again in a minute.' },
 });
 const weekAgo = () => new Date(Date.now() - 7 * 86400000).toISOString();
+const generatorVersion = modelVersion ? VERSION + '+' + modelVersion : VERSION;
 export const api = Router();
 api.use(authenticate);
 api.get('/access', async (req, res) => res.json({ admin: await hasAdminMembership(req) }));
@@ -46,6 +47,20 @@ api.use(async (req, res, next) => {
 });
 
 api.get('/profile', async (req, res) => res.json(await getProfile(req.db, req.userId)));
+api.get('/catalog', async (req, res) => res.json(await getCatalog(req.db)));
+api.get('/exercise-requests', async (req, res) => res.json(await getExerciseRequests(req.db, req.userId)));
+api.post('/exercise-requests', async (req, res) => {
+  const body = req.body ?? {};
+  const response = await req.db.rpc('submit_exercise_request', {
+    exercise_name: text(body.name, 'exercise name', 100),
+    exercise_description: text(body.description, 'exercise description', 2000),
+    request_reason: text(body.reason, 'request reason', 1000),
+    requested_equipment: text(body.equipment, 'equipment', 200, true),
+    source_reference: text(body.reference, 'reference', 350, true),
+  });
+  if (response.error?.code === '23505') throw new InputError('That exercise already exists or you have already requested it.', 409);
+  res.status(201).json({ id: await result(response) });
+});
 api.put('/profile', async (req, res) => {
   requireInput(typeof req.body?.gender === 'string' && req.body.gender.length > 0,
     'Choose a gender or Prefer not to disclose.');
@@ -56,7 +71,7 @@ api.get('/fitness', async (req, res) => {
   const [catalog, sessions, schedules, goals, progress, recommendations, drafts] = await Promise.all([
     getCatalog(req.db), getSessions(req.db), getSchedules(req.db), getGoals(req.db), getProgress(req.db), getPlans(req.db), getDrafts(req.db),
   ]);
-  res.json({ catalog, sessions, schedules, goals, progress, recommendations, drafts });
+  res.json({ catalog, sessions, schedules, goals, progress, recommendations, drafts, generatorVersion });
 });
 api.put('/workouts/:kind/:id', async (req, res) => {
   const kind = choice(req.params.kind, 'workout type', ['schedule', 'session']);
@@ -178,17 +193,16 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
     const displayed = new Set(latest?.content?.profile_key === profileKey
       ? previousOptions.filter(plan => Array.isArray(plan?.exercises)).map(workoutSignature) : []);
     const seen = new Set(latest?.content?.pool_key === poolKey ? latest.content.seen : []);
-    const batch = selectWorkoutBatch(plans, displayed, seen);
+    const batch = selectWorkoutBatch(plans, displayed, seen, Number(process.env.RECOMMENDATION_DIVERSITY ?? 0.6));
     if (!batch.options.length) {
       return res.json({ noAlternatives: true });
     }
 
-    const version = modelVersion ? VERSION + '+' + modelVersion : VERSION;
     const source = modelVersion ? 'ai' : 'rule_based';
     const options = batch.options.map(plan => ({ ...plan, source, model_version: modelVersion }));
     const saved = await result(records.upsert({
       id, user_id: req.userId, source,
-      generator_version: version,
+      generator_version: generatorVersion,
       content: { ...options[0], options, pool_key: poolKey, profile_key: profileKey,
         seen: batch.seen, previous_batch_id: latest?.id ?? 'initial' },
     }, { onConflict: 'id', ignoreDuplicates: true }).select().maybeSingle());

@@ -218,8 +218,12 @@ export function workoutPage(context, kind) {
     const week = weekFor(date);
     const weekly = context.memory.schedulePeriod !== 'day';
     const selected = weekly ? week : week.filter(day => day.key === date);
+    const visibleDates = new Set(selected.map(day => day.key));
+    const history = context.data.schedules.filter(record => visibleDates.has(record.scheduled_date) &&
+      (record.cancelled_at || record.workout_sessions?.length));
     const weekday = grid(selected.map(day => {
-      const records = context.data.schedules.filter(record => record.scheduled_date === day.key);
+      const records = context.data.schedules.filter(record => record.scheduled_date === day.key &&
+        !record.cancelled_at && !record.workout_sessions?.length);
       return stack(h('h2', {}, day.label), records.length ? records.map(card) : empty('No workouts planned.'));
     }));
     const filters = grid(
@@ -238,7 +242,8 @@ export function workoutPage(context, kind) {
       context.memory.scheduleDate = localValue(target).slice(0, 10);
       drawSchedule();
     }
-    recordList.replaceChildren(filters, actions(previous, next), weekday);
+    recordList.replaceChildren(filters, actions(previous, next), weekday,
+      ...(history.length ? [h('details', {}, h('summary', {}, 'Plan history'), grid(history.map(card)))] : []));
   };
   if (schedule) drawSchedule();
   else recordList.replaceChildren(

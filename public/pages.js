@@ -33,9 +33,37 @@ export function catalogPage(context) {
   };
   filters.addEventListener('input', draw);
   draw();
+  const requests = h('div', { class: 'stack', 'aria-live': 'polite' });
+  async function loadRequests() {
+    try {
+      const records = await context.request('/exercise-requests');
+      requests.replaceChildren(records.length ? records.map(record => panel(
+        h('h3', {}, record.name), pill(record.status), empty(new Date(record.requested_at).toLocaleDateString()),
+        record.remarks && h('p', { class: 'mb-0' }, record.remarks),
+      )) : empty('You have no exercise requests.'));
+    } catch (error) {
+      requests.replaceChildren(empty(error.message), button('Retry', loadRequests));
+    }
+  }
+  const requestPanel = h('details', {}, h('summary', {}, 'Request exercise'), panel(
+    form(async (fields, element) => {
+      const values = Object.fromEntries(fields);
+      await context.request('/exercise-requests', 'POST', values);
+      element.reset();
+      context.notify('Exercise request submitted.');
+      await loadRequests();
+    },
+    field('Exercise name', 'name', { required: true, maxlength: 100 }),
+    field('Exercise description', 'description', { required: true, multiline: true, maxlength: 2000 }),
+    field('Reason for requesting', 'reason', { required: true, multiline: true, maxlength: 1000 }),
+    field('Required equipment (optional)', 'equipment', { maxlength: 200 }),
+    field('Reference or source (optional)', 'reference', { maxlength: 350 }),
+    actions(submit('Submit request'))),
+    h('h2', {}, 'Your requests'), requests));
+  requestPanel.addEventListener('toggle', () => { if (requestPanel.open) void loadRequests(); });
   return stack(heading('Exercise library', 'Browse movements by muscle group, equipment, and experience.'),
     h('p', { class: 'library-notice muted' }, 'Start with a manageable effort, move with control, and stop if the movement causes pain.'),
-    filters, count, matches);
+    requestPanel, filters, count, matches);
 }
 
 function recommendationCard(context, record, plan) {
@@ -137,7 +165,8 @@ export function recommendationPage(context) {
   const preferences = context.account.workout_preferences;
   const available = new Set(exercisePreferences(context.account, context.data.catalog).eligible.map(exercise => exercise.id));
   const saved = latest ? (latest.content?.options ?? [latest.content]).slice(0, 3) : [];
-  const stale = Date.parse(context.account.updated_at) > Date.parse(latest?.generated_at);
+  const stale = Date.parse(context.account.updated_at) > Date.parse(latest?.generated_at) ||
+    Boolean(latest && context.data.generatorVersion && latest.generator_version !== context.data.generatorVersion);
   const options = stale ? [] : saved.filter(plan => !Array.isArray(plan?.exercises) || (
     plan.objective === preferences.objective &&
     (plan.preferred_minutes ?? preferences.minutes) === preferences.minutes &&

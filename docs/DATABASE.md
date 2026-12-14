@@ -120,3 +120,5 @@ Archiving retains the exercise ID and its relationships. The member library, rec
 ## Migration 11 and workout history
 
 Apply [11_workout_lifecycle.sql](../database/11_workout_lifecycle.sql) after both migration 08 files and migrations 09 and 10. Existing completed records remain completed. Incomplete sessions keep rough sets in draft_items and have no completion timestamp, so they stay outside completed-workout analytics. Cancelling a plan records a timestamp instead of deleting the row. Completion protects the linked plan and all set rows inside the same transaction. Run test/workout.lifecycle.sql only in an isolated fixture database.
+
+Apply database/16_exercise_requests.sql after migration 15 in the project's SQL Editor using a role with migration permissions. It adds an RLS-protected request queue and authenticated submit and review functions. Review uses existing admin membership and catalog validation. Approved requests publish to the shared catalog in the review transaction. Run test/exercise-requests.database.sql only on a disposable fixture.

@@ -16,7 +16,7 @@ const groupArea = {
   'upper-back': 'pull', biceps: 'pull',
 };
 const score = { variety: 5, fresh: 4, recent: 3, strength: 2, endurance: 2 };
-export const VERSION = 'rules-v6';
+export const VERSION = 'rules-v7';
 const MAX_OPTIONS = 36;
 const MAX_SEARCH_CANDIDATES = 300;
 
@@ -76,7 +76,7 @@ export function recommendOptions(rawProfile, history, catalog, now) {
   const muscleMap = new Map(eligible.map(exercise => [exercise.id, groups(exercise)]));
   const recentLoad = new Map(eligible.map(exercise => [exercise.id,
     muscleMap.get(exercise.id).reduce((sum, muscle) => sum + (recent.get(muscle.slug) ?? 0), 0)]));
-  function buildPlan(candidates) {
+  function buildPlan(candidates, familiar = new Set()) {
     const selected = [];
     const areas = new Set();
     const remaining = [...candidates];
@@ -91,7 +91,7 @@ export function recommendOptions(rawProfile, history, catalog, now) {
         return (area && !areas.has(area) ? score.variety : 0) + (load ? 0 : score.fresh) -
           Math.min(12, load * score.recent) + (completedExercises.has(exercise.id) ? 1 : 0) +
           (strength && exercise.equipment !== 'none' ? score.strength : 0) +
-          (endurance && exercise.equipment === 'none' ? score.endurance : 0);
+          (endurance && exercise.equipment === 'none' ? score.endurance : 0) - (familiar.has(exercise.id) ? 6 : 0);
       };
       remaining.sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name));
       const exercise = remaining.shift();
@@ -147,6 +147,14 @@ export function recommendOptions(rawProfile, history, catalog, now) {
   const plans = [first];
   const signature = workoutSignature;
   const seen = new Set([signature(first)]);
+  const familiar = new Set(first.exercises.map(exercise => exercise.exercise_id));
+  for (let index = 0; index < 2; index++) {
+    const alternative = buildPlan(eligible, familiar);
+    if (!alternative || seen.has(signature(alternative))) break;
+    plans.push(alternative);
+    seen.add(signature(alternative));
+    alternative.exercises.forEach(exercise => familiar.add(exercise.exercise_id));
+  }
   const queue = [{ excluded: [], plan: first }];
   const searched = new Set();
   for (let index = 0; index < queue.length && searched.size < MAX_SEARCH_CANDIDATES; index += 1) {
@@ -176,26 +184,57 @@ export function workoutSignature(plan) {
   return plan.exercises.map(exercise => exercise.exercise_id).sort().join(',');
 }
 
-export function selectWorkoutBatch(plans, displayed, seen, random = Math.random) {
-  const available = plans.filter(plan => !displayed.has(workoutSignature(plan)));
-  const fresh = available.filter(plan => !seen.has(workoutSignature(plan)));
+export function selectWorkoutBatch(plans, displayed, seen, diversity = 0.6) {
+  const unique = new Map();
+  plans.forEach((plan, rank) => {
+    const signature = workoutSignature(plan);
+    if (!unique.has(signature) && !displayed.has(signature)) {
+      unique.set(signature, { plan, rank, signature, ids: new Set(signature.split(',')) });
+    }
+  });
+  const available = [...unique.values()];
+  const fresh = available.filter(candidate => !seen.has(candidate.signature));
   const options = [];
   const nextSeen = new Set(seen);
+  const previousIds = new Set([...displayed].flatMap(id => id.split(',')));
+  const overlap = (left, right) => [...left].filter(id => right.has(id)).length;
+  const similarity = (left, right) => {
+    const common = overlap(left, right);
+    return common / (left.size + right.size - common);
+  };
+  const weight = Number.isFinite(diversity) ? Math.max(0, Math.min(1, diversity)) : 0.6;
   function take(candidates) {
     while (options.length < 3 && candidates.length) {
-      const index = Math.floor(random() * Math.min(5, candidates.length));
-      const [plan] = candidates.splice(index, 1);
-      options.push(plan);
-      nextSeen.add(workoutSignature(plan));
+      const used = new Set(options.flatMap(option => [...option.ids]));
+      const suitable = candidates.filter(candidate => options.every(option => similarity(candidate.ids, option.ids) < 0.9));
+      if (!suitable.length) break;
+      const score = candidate => candidate.rank / Math.max(1, plans.length) +
+        weight * (overlap(candidate.ids, used) + 0.5 * overlap(candidate.ids, previousIds)) / candidate.ids.size;
+      const selected = suitable.reduce((best, candidate) => score(candidate) < score(best) ? candidate : best);
+      candidates.splice(candidates.indexOf(selected), 1);
+      options.push(selected);
+      nextSeen.add(selected.signature);
     }
   }
   take(fresh);
   if (options.length < 3 && available.length > options.length) {
     nextSeen.clear();
-    const chosen = new Set(options.map(workoutSignature));
-    for (const signature of chosen) nextSeen.add(signature);
+    for (const option of options) nextSeen.add(option.signature);
     for (const signature of displayed) nextSeen.add(signature);
-    take(available.filter(plan => !nextSeen.has(workoutSignature(plan))));
+    take(available.filter(candidate => !nextSeen.has(candidate.signature)));
   }
-  return { options, seen: [...nextSeen] };
+  const titles = new Set();
+  const named = options.map(({ plan, ids }, index) => {
+    if (!titles.has(plan.title) && options.filter(option => option.plan.title === plan.title).length === 1) {
+      titles.add(plan.title);
+      return plan;
+    }
+    const others = new Set(options.flatMap((option, position) => position === index ? [] : [...option.ids]));
+    const ordered = [...plan.exercises].sort((a, b) => Number(others.has(a.exercise_id)) - Number(others.has(b.exercise_id)));
+    const title = ordered.map(exercise => (exercise.name + ' Workout').slice(0, 100))
+      .find(name => !titles.has(name)) ?? (ordered.slice(0, 2).map(item => item.name).join(' & ') + ' Workout').slice(0, 100);
+    titles.add(title);
+    return { ...plan, title };
+  });
+  return { options: named, seen: [...nextSeen] };
 }

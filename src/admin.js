@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { modelReport, modelVersion } from '../ai/inference/models.js';
 import { arangcoAnswer, chatMessages } from './arangco.js';
 import { equipmentNames } from '../public/equipment.js';
-import { getCatalog, getMuscleGroups, result } from './data.js';
+import { getCatalog, getExerciseRequests, getMuscleGroups, result } from './data.js';
 import { choice, InputError, levels, requireInput, text, uuid } from './validation.js';
 import rateLimit from 'express-rate-limit';
 import { chunksFor, embeddingModel, knowledge, knowledgeGaps, retrievalStatus, vectorSearch } from './rag.js';
@@ -80,9 +80,7 @@ admin.get('/catalog', async (req, res) => {
   res.json({ catalog, muscles });
 });
 
-admin.put('/catalog/:id', async (req, res) => {
-  const body = req.body ?? {};
-  requireInput(typeof body.editing === 'boolean', 'Specify whether this is an edit.');
+function catalogExercise(body) {
   const primary = muscles(body.primary);
   const secondary = muscles(body.secondary);
   const all = [...primary, ...secondary];
@@ -92,16 +90,43 @@ admin.put('/catalog/:id', async (req, res) => {
   requireInput(Array.isArray(equipment) && equipment.length > 0 && equipment.length <= equipmentNames.size &&
     equipment.every(id => equipmentNames.has(id)) && new Set(equipment).size === equipment.length &&
     (!equipment.includes('none') || equipment.length === 1), 'Choose equipment or Bodyweight.');
-  const response = await req.db.rpc('admin_save_exercise', {
-    exercise_key: uuid(req.params.id), editing: body.editing,
+  return {
     exercise_name: text(body.name, 'exercise name', 100),
     exercise_instructions: text(body.instructions, 'instructions', 2000),
     equipment_ids: equipment, exercise_difficulty: choice(body.difficulty, 'difficulty', levels),
     movement_type: choice(body.exercise_type, 'exercise type', ['repetitions', 'timed']),
     primary_ids: primary, secondary_ids: secondary,
+  };
+}
+
+admin.put('/catalog/:id', async (req, res) => {
+  const body = req.body ?? {};
+  requireInput(typeof body.editing === 'boolean', 'Specify whether this is an edit.');
+  const response = await req.db.rpc('admin_save_exercise', {
+    exercise_key: uuid(req.params.id), editing: body.editing, ...catalogExercise(body),
   });
   if (response.error?.code === '23505') throw new InputError('This exercise name or record already exists.', 409);
   res.json({ id: await result(response) });
+});
+
+admin.get('/exercise-requests', async (req, res) => {
+  const [requests, muscleGroups] = await Promise.all([getExerciseRequests(req.db), getMuscleGroups(req.db)]);
+  res.json({ requests, muscles: muscleGroups });
+});
+
+admin.put('/exercise-requests/:id', async (req, res) => {
+  const body = req.body ?? {};
+  const decision = choice(body.status, 'review status', ['approved', 'rejected']);
+  const exercise = decision === 'approved' ? catalogExercise(body) : {
+    exercise_name: null, exercise_instructions: null, equipment_ids: null,
+    exercise_difficulty: null, movement_type: null, primary_ids: null, secondary_ids: null,
+  };
+  const response = await req.db.rpc('review_exercise_request', {
+    request_key: uuid(req.params.id), decision, reviewer_remarks: text(body.remarks, 'remarks', 1000, true),
+    ...exercise,
+  });
+  if (response.error?.code === '23505') throw new InputError('An exercise with this name already exists.', 409);
+  res.json({ status: await result(response) });
 });
 
 admin.put('/catalog/:id/archive', async (req, res) => {

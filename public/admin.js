@@ -8,7 +8,7 @@ const exerciseName = item => item.name + (item.archived ? ' (Archived)' : '');
 
 export function adminPage(context) {
   const sections = [['Activity', adminActivity], ['Exercise Catalog', adminCatalog], ['AI Models', adminModels],
-    ['Knowledge', adminKnowledge]];
+    ['Knowledge', adminKnowledge], ['Exercise Requests', context => adminCatalog(context, true)]];
   const content = h('section', { id: 'admin-content', role: 'tabpanel', tabindex: 0 });
   const controls = sections.map(([label], index) => h('button', {
     id: 'admin-tab-' + index, type: 'button', role: 'tab', 'aria-controls': content.id,
@@ -211,7 +211,7 @@ function adminActivity(context) {
   return stack(days, output);
 }
 
-function adminCatalog(context) {
+function adminCatalog(context, reviewRequests = false) {
   const editor = h('div');
   const list = h('div', { class: 'stack', 'aria-live': 'polite' });
   const toolbar = actions();
@@ -226,10 +226,10 @@ function adminCatalog(context) {
     toolbar.replaceChildren();
     list.replaceChildren(empty('Loading the exercise catalog…'));
     try {
-      const response = await context.request('/admin/catalog');
+      const response = await context.request(reviewRequests ? '/admin/exercise-requests' : '/admin/catalog');
       if (!list.isConnected) return;
       data = response;
-      toolbar.replaceChildren(button('Add exercise', () => edit(), 'accent'));
+      if (!reviewRequests) toolbar.replaceChildren(button('Add exercise', () => edit(), 'accent'));
       draw();
     } catch (error) {
       data = null;
@@ -237,25 +237,31 @@ function adminCatalog(context) {
     }
   }
 
-  function edit(exercise) {
+  function edit(exercise, request) {
+    if (request?.status !== undefined && request.status !== 'pending') return;
     const id = exercise?.id ?? crypto.randomUUID();
     const membership = new Map((exercise?.exercise_muscle_groups ?? [])
       .map(link => [link.muscle_groups?.slug, link.is_primary ? 'primary' : 'secondary']));
     const equipment = new Set(requiredEquipment(exercise?.equipment));
     const close = () => editor.replaceChildren();
-    editor.replaceChildren(panel(h('h2', {}, exercise ? 'Edit exercise' : 'Add exercise'),
+    editor.replaceChildren(panel(h('h2', {}, request ? 'Review ' + request.name : exercise ? 'Edit exercise' : 'Add exercise'),
       form(async fields => {
         const primary = data.muscles.filter(group => fields.get('muscle-' + group.id) === 'primary').map(group => group.id);
         const secondary = data.muscles.filter(group => fields.get('muscle-' + group.id) === 'secondary').map(group => group.id);
         const equipmentIds = fields.getAll('equipment');
-        await context.request('/admin/catalog/' + id, 'PUT', {
+        const values = {
           editing: Boolean(exercise), name: fields.get('name'), instructions: fields.get('instructions'),
           difficulty: fields.get('difficulty'), exercise_type: fields.get('exercise_type'),
           equipment: equipmentIds.length ? equipmentIds : ['none'], primary, secondary,
-        });
+        };
+        if (request) {
+          await context.request('/admin/exercise-requests/' + request.id, 'PUT', {
+            ...values, status: 'approved', remarks: fields.get('remarks'),
+          });
+        } else await context.request('/admin/catalog/' + id, 'PUT', values);
         if (!list.isConnected) return;
         close();
-        context.notify('Exercise saved.');
+        context.notify(request ? 'Request approved and published.' : 'Exercise saved.');
         await load();
       },
       grid(field('Name', 'name', { value: exercise?.name, maxlength: 100, required: true }),
@@ -272,7 +278,9 @@ function adminCatalog(context) {
         empty('Choose at least one primary muscle.'),
         grid(data.muscles.map(group => field(group.name, 'muscle-' + group.id,
           { values: [['', 'None'], ['primary', 'Primary'], ['secondary', 'Secondary']], value: membership.get(group.slug) })))),
-      actions(submit('Save exercise'), button('Cancel', close)))));
+      request && field('Administrator remarks', 'remarks', { maxlength: 1000, multiline: true }),
+      request && empty('Verify the exercise name, instructions, safety, equipment, and muscles before publishing.'),
+      actions(submit(request ? 'Approve and publish' : 'Save exercise'), button('Cancel', close)))));
     editor.querySelector('[name=name]').focus();
   }
 
@@ -293,6 +301,28 @@ function adminCatalog(context) {
 
   function draw() {
     if (!data) return;
+    if (reviewRequests) {
+      list.replaceChildren(data.requests.length ? data.requests.map(request => panel(
+        h('h2', {}, request.name), pill(request.status),
+        empty(request.requester_name + ' · ' + new Date(request.requested_at).toLocaleDateString()),
+        h('p', {}, request.description), h('p', {}, 'Reason for request · ' + request.reason),
+        request.equipment && empty('Equipment · ' + request.equipment),
+        request.reference && empty('Reference · ' + request.reference),
+        request.remarks && empty('Administrator remarks · ' + request.remarks),
+        request.status === 'pending' && actions(
+          button('Review for approval', () => edit({ name: request.name, instructions: request.description }, request), 'accent'),
+          button('Reject request', () => editor.replaceChildren(panel(h('h2', {}, 'Reject ' + request.name),
+            form(async fields => {
+              await context.request('/admin/exercise-requests/' + request.id, 'PUT',
+                { status: 'rejected', remarks: fields.get('remarks') });
+              editor.replaceChildren();
+              context.notify('Request rejected.');
+              await load();
+            }, field('Administrator remarks', 'remarks', { maxlength: 1000, multiline: true, required: true }),
+            submit('Reject request')))))),
+      )) : empty('No exercise requests.'));
+      return;
+    }
     const search = value('search').trim().toLowerCase();
     const status = value('status');
     const difficulty = value('difficulty');
@@ -321,5 +351,5 @@ function adminCatalog(context) {
   }
   filters.addEventListener('input', draw);
   queueMicrotask(load);
-  return stack(filters, toolbar, editor, list);
+  return stack(!reviewRequests && filters, toolbar, editor, list);
 }

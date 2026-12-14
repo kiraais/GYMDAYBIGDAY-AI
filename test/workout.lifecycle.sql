@@ -16,6 +16,12 @@ begin
   perform public.save_workout('schedule', planned, false, 'Open plan', current_date, null, null, null, null, items);
   perform public.save_workout('schedule', cancelled, false, 'Later cancelled', current_date, null, null, null, null, items);
   update public.workout_schedules set cancelled_at = now() where id = cancelled;
+  perform public.save_workout('schedule', 'b0000000-0000-4000-8000-000000000012', false,
+    'Replacement plan', current_date, null, null, null, null, items);
+  if not exists (select 1 from public.workout_schedules
+    where title = 'Replacement plan' and scheduled_date = current_date and cancelled_at is null) then
+    raise exception 'Same-day replacement plan was not saved';
+  end if;
   begin
     update public.workout_schedules set title = 'Changed history' where id = cancelled;
     raise exception 'Cancelled plan allowed edit';

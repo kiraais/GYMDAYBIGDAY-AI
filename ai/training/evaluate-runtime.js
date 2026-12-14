@@ -37,19 +37,26 @@ for (const row of fixtures) {
   }));
   const plans = recommendOptions(account, history, catalog, now);
   const summary = trainingSummary(history, catalog, now);
-  const labels = new Map(plans.map(plan => [plan, rubric(workoutFeatures(plan, account, summary, catalog), row.experience)]));
+  const labels = new Map(plans.map(plan => [workoutSignature(plan),
+    rubric(workoutFeatures(plan, account, summary, catalog), row.experience)]));
   for (const [method, ordered] of [['rule', plans], ['forest', rankWorkouts(plans, account, history, catalog)]]) {
-    const { options, seen } = selectWorkoutBatch(ordered, new Set(), new Set(), () => 0);
-    const reroll = selectWorkoutBatch(ordered, new Set(options.map(workoutSignature)), new Set(seen), () => 0).options;
+    const { options, seen } = selectWorkoutBatch(ordered, new Set(), new Set());
+    const reroll = selectWorkoutBatch(ordered, new Set(options.map(workoutSignature)), new Set(seen)).options;
     const overlaps = options.flatMap((a, i) => options.slice(i + 1).map(b => {
       const left = new Set(a.exercises.map(item => item.exercise_id));
       const right = new Set(b.exercises.map(item => item.exercise_id));
       return 1 - [...left].filter(id => right.has(id)).length / new Set([...left, ...right]).size;
     }));
     const dcg = values => values.reduce((total, value, i) => total + value / Math.log2(i + 2), 0);
-    const positive = options.map(plan => labels.get(plan));
+    const positive = options.map(plan => labels.get(workoutSignature(plan)));
+    const exerciseIds = options.flatMap(plan => plan.exercises.map(exercise => exercise.exercise_id));
+    const uniqueExercises = new Set(exerciseIds).size;
     const ideal = [...labels.values()].sort((a, b) => b - a).slice(0, options.length);
     results[method].push({
+      duplicateWorkouts: options.length - new Set(options.map(workoutSignature)).size,
+      duplicateTitles: options.length - new Set(options.map(plan => plan.title)).size,
+      uniqueExercises,
+      repetitionRate: 1 - uniqueExercises / exerciseIds.length,
       precisionAt3: positive.reduce((sum, value) => sum + value, 0) / options.length,
       ndcgAt3: dcg(positive) / (dcg(ideal) || 1),
       durationCompliance: options.filter(plan => plan.estimated_minutes <= row.preferred_minutes).length / options.length,

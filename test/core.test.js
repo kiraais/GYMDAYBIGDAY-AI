@@ -7,6 +7,40 @@ import { arangcoAnswer, chatPeriod } from '../src/arangco.js';
 import { goal, measurement, profile, workout } from '../src/validation.js';
 import { reportingBounds, summarize, trackedGoals } from '../public/analytics.js';
 import { exercisePreferences, swapExercise } from '../public/exercise-preferences.js';
+import { equipmentMatches, equipmentNames } from '../public/equipment.js';
+
+test('every equipment label and ID supports exact, partial and case-insensitive search', () => {
+  for (const [id, label] of equipmentNames) {
+    assert.ok(equipmentMatches(id, label), label);
+    assert.ok(equipmentMatches(id, id.toUpperCase()), id);
+    assert.ok(equipmentMatches(id, label.slice(0, Math.ceil(label.length / 2)).toUpperCase()), label);
+  }
+  assert.ok(equipmentMatches('assisted-pull-up-dip', 'pull-up/dip'));
+  assert.ok(equipmentMatches('none', 'no equipment'));
+  assert.equal([...equipmentNames.keys()].some(id => equipmentMatches(id, 'fictional missing equipment')), false);
+});
+
+test('workout selection filters duplicate and very similar compositions and names distinct options', () => {
+  const plan = ids => ({ title: 'Full-Body Conditioning', exercises: ids.map(id => ({ exercise_id: String(id), name: 'Movement ' + id })) });
+  const first = plan(Array.from({ length: 20 }, (_, i) => i));
+  const near = plan([...first.exercises.slice(0, 19).map(item => Number(item.exercise_id)), 20]);
+  const different = plan([30, 31, 32]);
+  const { options } = selectWorkoutBatch([first, first, near, different], new Set(), new Set());
+  assert.deepEqual(options.map(workoutSignature), [first, different].map(workoutSignature));
+  assert.equal(new Set(options.map(item => item.title)).size, 2);
+});
+
+test('a newly published live catalog exercise is available to recommendations and ARANGCO', async () => {
+  const approved = exercise('fixture-approved', 'fixture-approved-movement', 'chest');
+  approved.name = 'Fixture approved movement';
+  approved.instructions = 'Move with control.';
+  const plans = recommendOptions({ ...user, training_constraints: '' }, [], [approved], now);
+  assert.equal(plans[0].exercises[0].exercise_id, approved.id);
+  const answer = await arangcoAnswer([{ role: 'user', text: 'What is a Fixture approved movement?' }],
+    { catalog: async () => [approved] }, now);
+  assert.match(answer.reply, /Fixture approved movement.*Move with control/);
+  assert.equal(answer.source, 'verified');
+});
 
 const user = {
   display_name: 'Alex Example', age_years: 25, height_cm: 170, weight_kg: 67,

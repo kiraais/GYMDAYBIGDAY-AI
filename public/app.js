@@ -349,6 +349,16 @@ async function open(name = route, reload = false, message = '') {
     return;
   }
   if (reload) workspace = null;
+  if (route === 'catalog' && workspace) {
+    try {
+      const catalog = await request('/catalog');
+      if (version !== revision) return;
+      workspace.catalog = catalog;
+    } catch (error) {
+      if (version === revision) view.replaceChildren(panel(empty(error.message), actions(button('Retry', () => open('catalog', true)))));
+      return;
+    }
+  }
   if (!workspace) {
     view.replaceChildren(empty('Loading your fitness data…'));
     try {

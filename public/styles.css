@@ -124,8 +124,17 @@ p { overflow-wrap: anywhere; }
 .btn:disabled { opacity: .55; }
 .form-control, .form-select { border-radius: var(--radius); }
 fieldset { min-width: 0; }
-.equipment-list { max-height: 24rem; overflow: auto; padding: .25rem; }
-.equipment-group { border: 1px solid var(--border); border-radius: .65rem; padding: .7rem; }
+.equipment-picker { grid-template-columns: minmax(0, 1fr); }
+.equipment-picker > *, .equipment-picker label { min-width: 0; }
+.equipment-picker .form-control, .equipment-picker .form-select { max-width: 100%; }
+.equipment-picker summary, .equipment-picker .actions button { overflow-wrap: anywhere; }
+.equipment-list { max-height: 24rem; overflow: auto; padding: .25rem; align-items: start; }
+.equipment-picker .equipment-list { display: flex; flex-wrap: wrap; }
+.equipment-picker .equipment-group { flex: 1 1 15rem; max-width: 100%; }
+.equipment-group { min-inline-size: 0; border: 1px solid var(--border); border-radius: .65rem; padding: .7rem; }
+.equipment-group legend, .equipment-group .checkbox span { min-width: 0; overflow-wrap: anywhere; }
+.equipment-picker legend { float: none; }
+.equipment-group .checkbox input { flex: 0 0 auto; }
 .equipment-group .checkbox { margin-block: .3rem; }
 .library-notice { padding: .75rem 1rem; margin: 0; border: 1px solid var(--border); border-radius: .65rem; background: var(--surface); }
 .recommendation { align-self: start; }
