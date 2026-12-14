@@ -293,3 +293,10 @@ npm.cmd test passed 197/197. The eight-query lexical benchmark retained 8/8 reca
 Recommendation cycle follow-up. npm.cmd test passed 198/198. Twenty rollover fixtures kept returning recommendations and alternated distinct workouts when available. A single-workout fixture reused its only compatible plan. The HTTP fixture verified a successful saved rollover. Hosted verification remains pending.
 
 Advanced catalog and request review. Isolated Edge reproduced literal [object HTMLElement] with the original script. The updated script passed request-card rendering, separate approval and rejection, immediate list refresh, and Advanced filter and search using fictional records. The source-backed migration fixture test verified five unique catalog entries, logged-history gating, and catalog citation retrieval. npm.cmd test passed 199/199. Live catalog persistence, reviewer audit fields, approval concurrency, and RLS are BLOCKED until migration 18 is applied and the SQL fixture runs.
+
+### Overview and personalized recommendations
+
+- PASS — npm.cmd test passed 201/201. Controlled fixtures covered profile inputs, stale batch replay, and Arangco guidance after a profile edit.
+- PASS — Headless Edge at 390 × 844 and 1280 × 900 verified Overview button removal, no horizontal overflow, and sidebar access to Workout Log and Recommendations with fictional data.
+- PASS — On 45 synthetic profiles, ranked precision@3 stayed at 86.67%, duration and equipment compliance stayed at 100%, and duplicate workouts stayed at zero. Exercise repetition moved from 46.22% to 46.15%. The benchmark used local inference.
+- BLOCKED — Hosted authenticated workflows were outside local verification.

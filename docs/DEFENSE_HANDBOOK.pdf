@@ -10,339 +10,163 @@
 endobj
 4 0 obj
 <<
-/Length 7559
+/Length 5010
 >>
 stream
 0.5670000000000001 w
 0 G
 BT
-/F2 24 Tf
-27.5999999999999979 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 788.0317322834645211 Td
-(GYMDAYBIGDAY AI Defense Handbook) Tj
+/F2 22 Tf
+25.2999999999999972 TL
+0.094 g
+48.1889763779527627 779.5277952755905062 Td
+(GymDayBigDay AI Defense Handbook) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 743.2443307086614368 Td
-(Presenters: Francis and Frank  ) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+48.1889763779527627 745.1151968503936587 Td
+(Francis and Frank � December 15, 2026) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 722.5514173228345953 Td
-(Revision: December 10, 2026  ) Tj
+/F2 17 Tf
+19.5499999999999972 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 724.7511023622047333 Td
+(Frank � Member demo) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 701.8585039370078675 Td
-(Format: Suggested speaker split, live demonstration, and SQL question guide) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+48.1889763779527627 696.2912598425195938 Td
+(Frank presents the complete member walkthrough. Open with the problem, show the member's journey, then) Tj
+T* (hand over to Francis. Leave the Admin interface and technical explanation for Francis.) Tj
 ET
 BT
-/F2 16 Tf
-18.3999999999999986 TL
-0.22 0.392 0.149 rg
-48.1889763779527627 676.0632283464567536 Td
-(1. Opening and speaker split) Tj
+/F3 10.5 Tf
+12.0749999999999993 TL
+0.294 0.224 0.173 rg
+59.5275590551181182 663.7835433070865747 Td
+(GymDayBigDay AI helps a person choose workouts that fit their goals and equipment, schedule them,) Tj
+T* (and track what they actually complete. I'll show that workflow with a fictional member account.) Tj
 ET
 BT
-/F2 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 644.0317322834646347 Td
-(Frank opens) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 630.5614960629920915 Td
+(1. Sign in and open Fitness Profile. Show the goal, experience level, equipment, physical limitations, weekly) Tj
+T* (frequency, and preferred duration. Explain that one hour and 13 minutes is saved as 73 minutes. Use a) Tj
+T* (prepared profile to keep the demo moving.) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 618.2364566929134071 Td
-(GYMDAYBIGDAY AI is a personal gym training system. It helps users plan workouts around their) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 589.5951968503936769 Td
+(2. Open Exercise Library. Search for a movement and filter by difficulty or equipment. Open a sourced) Tj
+T* (Advanced movement if migration 18 is applied. Show Request exercise and Your requests. Use a prepared) Tj
+T* (pending request for Francis to review.) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 603.212834645669318 Td
-(goals, available equipment, and time, then log what they actually completed and track their) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 548.6288976377952622 Td
+(3. Open Recommendations. Generate a batch and expand Exercises. Point to the actual movement names,) Tj
+T* (equipment, sets, reps or duration, rest, and workout explanation. Reroll to show another suitable option. Once) Tj
+T* (the unseen pool is exhausted, the app starts a new cycle and avoids the previous workout when possible.) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 588.1892125984252289 Td
-(progress.) Tj
-ET
-0.15 0.23 0.16 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 570.8978740157481298 99.2125984251968589 -26.6456692913385815 re
-B
-BT
-/F2 10 Tf
-13. TL
-1. g
-56.6929133858267775 558.9923622047244862 Td
-(Presenter) Tj
-ET
-147.4015748031496287 570.8978740157481298 153.0708661417322958 -26.6456692913385815 re
-B
-BT
-/F2 10 Tf
-13. TL
-1. g
-155.9055118110236435 558.9923622047244862 Td
-(Suggested part) Tj
-ET
-300.472440944881896 570.8978740157481298 246.6141732283464876 -26.6456692913385815 re
-B
-BT
-/F2 10 Tf
-13. TL
-1. g
-308.9763779527559109 558.9923622047244862 Td
-(What to show) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 544.2522047244094665 99.2125984251968589 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 532.346692913385823 Td
-(Frank) Tj
-ET
-147.4015748031496287 544.2522047244094665 153.0708661417322958 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-155.9055118110236435 532.346692913385823 Td
-(Purpose, interface,) Tj
-T* (recommendations, and) Tj
-T* (workout workflow) Tj
-ET
-300.472440944881896 544.2522047244094665 246.6141732283464876 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-308.9763779527559109 532.346692913385823 Td
-(Fitness Profile, Exercise Library,) Tj
-T* (Recommendations, Schedule, Workout Log, and) Tj
-T* (Progress) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 491.5277952755905631 99.2125984251968589 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 479.6222834645669764 Td
-(Francis) Tj
-ET
-147.4015748031496287 491.5277952755905631 153.0708661417322958 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-155.9055118110236435 479.6222834645669764 Td
-(PostgreSQL, Supabase Auth,) Tj
-T* (table relationships, access) Tj
-T* (control, and database tests) Tj
-ET
-300.472440944881896 491.5277952755905631 246.6141732283464876 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-308.9763779527559109 479.6222834645669764 Td
-(The schema files, an example policy, the workout) Tj
-T* (save function, and migration order) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 438.8033858267717164 99.2125984251968589 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 426.8978740157481298 Td
-(Both) Tj
-ET
-147.4015748031496287 438.8033858267717164 153.0708661417322958 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-155.9055118110236435 426.8978740157481298 Td
-(Questions and closing) Tj
-ET
-300.472440944881896 438.8033858267717164 246.6141732283464876 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-308.9763779527559109 426.8978740157481298 Td
-(Frank handles user workflow and design questions.) Tj
-T* (Francis handles SQL, ownership, validation, and) Tj
-T* (persistence.) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 507.6625984251968475 Td
+(4. Open Schedule. Use Schedule workout from a recommendation, or New plan from the calendar. Save it for) Tj
+T* (today or a future date. Show the planned card and its targets. Previous dates are available for viewing. For a) Tj
+T* (cancellation demo, use a separate disposable plan so the main demo can continue.) Tj
 ET
 BT
-/F2 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 358.2994488188976447 Td
-(Handoff from Frank to Francis) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 466.6962992125984329 Td
+(5. Open Workout Log. Start the scheduled plan or show a prepared draft. Enter the sets actually completed,) Tj
+T* (including reps or duration and load where applicable, then choose Complete Workout. Show the completed) Tj
+T* (entry.) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 332.5041732283464171 Td
-(We have seen how a user turns a recommendation into a scheduled workout and records a session.) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 425.7300000000000182 Td
+(6. Open Overview and Progress. Point out the activity summary, training history, charts, and a goal or) Tj
+T* (measurement. An automatic goal counts eligible activity from its creation date, so create the demo goal) Tj
+T* (before completing the demo session.) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 317.480551181102328 Td
-(Francis will explain how the system stores those records and keeps each account's data private.) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 384.7637007874015467 Td
+(7. Open the orange robot launcher. Ask "What's my workout plan today?" while a plan still exists for today, or) Tj
+T* ("What workouts did I complete this week?" after completion. Then ask "Show me my fitness profile." Compare) Tj
+T* (the reply with the visible record.) Tj
 ET
 BT
-/F2 16 Tf
-18.3999999999999986 TL
-0.22 0.392 0.149 rg
-48.1889763779527627 291.6852755905511003 Td
-(2. Frank's demo guide) Tj
+/F3 10.5 Tf
+12.0749999999999993 TL
+0.294 0.224 0.173 rg
+59.5275590551181182 340.1123622047243771 Td
+(Schedule records what I plan to do. Workout Log records what I actually did. If the plan called for three) Tj
+T* (sets of ten and I completed two sets of eight, I log two sets of eight. That is what Progress and) Tj
+T* (ARANGCO use.) Tj
 ET
-0.15 0.23 0.16 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 268.1577165354328827 34.0157480314960665 -39.6850393700787407 re
-B
 BT
-/F2 10 Tf
-13. TL
-1. g
-56.6929133858267775 256.2522047244093528 Td
-(Ste) Tj
-T* (p) Tj
+/F2 10.5 Tf
+12.0749999999999993 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 294.3895275590549545 Td
+(Handoff) Tj
 ET
-82.2047244094488292 268.1577165354328827 178.5826771653543403 -39.6850393700787407 re
-B
 BT
-/F2 10 Tf
-13. TL
-1. g
-90.708661417322844 256.2522047244093528 Td
-(Action) Tj
+/F3 10.5 Tf
+12.0749999999999993 TL
+0.294 0.224 0.173 rg
+59.5275590551181182 273.668267716535297 Td
+(You've seen the member's workflow from Fitness Profile through recommendations, scheduling, and) Tj
+T* (logging. Francis will show how the backend protects those records, how administrators review exercises,) Tj
+T* (and how ARANGCO answers from the app's data.) Tj
 ET
-260.7874015748031979 268.1577165354328827 286.2992125984252425 -39.6850393700787407 re
-B
+0.12 g
+0. 841.8899999999999864 595.2755905511811534 -31.1811023622047259 re
+f
 BT
-/F2 10 Tf
-13. TL
-1. g
-269.2913385826772128 256.2522047244093528 Td
-(Point to explain) Tj
+/F2 9 Tf
+10.3499999999999996 TL
+1. 0.616 0.341 rg
+48.1889763779527627 822.0474803149605805 Td
+(GYMDAYBIGDAY AI  /  DEFENSE HANDBOOK) Tj
 ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 228.4726771653541562 34.0157480314960665 -78.8031496062992289 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 216.567165354330541 Td
-(1) Tj
-ET
-82.2047244094488292 228.4726771653541562 178.5826771653543403 -78.8031496062992289 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-90.708661417322844 216.567165354330541 Td
-(Sign in with a prepared fictional test) Tj
-T* (account. Open Profile.) Tj
-ET
-260.7874015748031979 228.4726771653541562 286.2992125984252425 -78.8031496062992289 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-269.2913385826772128 216.567165354330541 Td
-(The app uses the account's experience, objective,) Tj
-T* (equipment, weekly frequency, and preferred duration. One) Tj
-T* (hour and 13 minutes is stored as 73 minutes. If the) Tj
-T* (training-preferences migration is applied, show how a named) Tj
-T* (exercise or muscle group can be excluded.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 149.6695275590548988 34.0157480314960665 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 137.7640157480312837 Td
-(2) Tj
-ET
-82.2047244094488292 149.6695275590548988 178.5826771653543403 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-90.708661417322844 137.7640157480312837 Td
-(Open Exercise Library and filter by) Tj
-T* (equipment or muscle group.) Tj
-ET
-260.7874015748031979 149.6695275590548988 286.2992125984252425 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-269.2913385826772128 137.7640157480312837 Td
-(The catalog is shared across accounts and provides the) Tj
-T* (exercise references used in workout plans.) Tj
-ET
-0.85 0.89 0.84 RG
-48.1889763779527627 39.6852755905510719 m
-547.0866141732284404 39.6852755905510719 l
+0.91 0.44 0.17 RG
+48.1889763779527627 42.5199212598424126 m
+547.0866141732284404 42.5199212598424126 l
 S
 BT
 /F1 9 Tf
 10.3499999999999996 TL
-0.271 0.333 0.29 rg
-48.1889763779527627 22.6774015748030706 Td
-(GYMDAYBIGDAY AI  |  DEFENSE HANDBOOK) Tj
+0.314 g
+48.1889763779527627 25.5120472440943331 Td
+(Francis and Frank) Tj
 ET
 BT
 /F1 9 Tf
 10.3499999999999996 TL
-0.271 0.333 0.29 rg
-529.6266141732284041 22.6774015748030706 Td
-(1 / 5) Tj
+0.314 g
+529.6266141732284041 25.5120472440943331 Td
+(1 / 4) Tj
 ET
 endstream
 endobj
@@ -356,321 +180,164 @@ endobj
 endobj
 6 0 obj
 <<
-/Length 7919
+/Length 4550
 >>
 stream
 0.5670000000000001 w
-0.85 0.89 0.84 RG
-0.15 0.23 0.16 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 796.5356692913385359 34.0157480314960665 -39.6850393700787407 re
-B
+0 G
 BT
-/F2 10 Tf
-13. TL
-1. g
-56.6929133858267775 784.6301574803148924 Td
-(Ste) Tj
-T* (p) Tj
-ET
-82.2047244094488292 796.5356692913385359 178.5826771653543403 -39.6850393700787407 re
-B
-BT
-/F2 10 Tf
-13. TL
-1. g
-90.708661417322844 784.6301574803148924 Td
-(Action) Tj
-ET
-260.7874015748031979 796.5356692913385359 286.2992125984252425 -39.6850393700787407 re
-B
-BT
-/F2 10 Tf
-13. TL
-1. g
-269.2913385826772128 784.6301574803148924 Td
-(Point to explain) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 756.8506299212598378 34.0157480314960665 -78.8031496062992289 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 744.9451181102361943 Td
-(3) Tj
-ET
-82.2047244094488292 756.8506299212598378 178.5826771653543403 -78.8031496062992289 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-90.708661417322844 744.9451181102361943 Td
-(Generate recommendations, expand) Tj
-T* (a card, and optionally reroll.) Tj
-ET
-260.7874015748031979 756.8506299212598378 286.2992125984252425 -78.8031496062992289 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-269.2913385826772128 744.9451181102361943 Td
-(The rule-based engine filters exercises and chooses up to) Tj
-T* (three distinct options per batch. AI can refine the explanation) Tj
-T* (and recovery guidance. If the AI service is unavailable,) Tj
-T* (built-in rules still provide workout options. Show Swap if a) Tj
-T* (compatible exercise is available.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 678.0474803149605805 34.0157480314960665 -78.8031496062992289 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 666.1419685039369369 Td
-(4) Tj
-ET
-82.2047244094488292 678.0474803149605805 178.5826771653543403 -78.8031496062992289 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-90.708661417322844 666.1419685039369369 Td
-(Schedule one option. Open it in) Tj
-T* (Schedule.) Tj
-ET
-260.7874015748031979 678.0474803149605805 286.2992125984252425 -78.8031496062992289 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-269.2913385826772128 666.1419685039369369 Td
-(A scheduled workout is a plan. Its exercise targets and rest) Tj
-T* (intervals carry into the logging workflow. With the) Tj
-T* (training-preferences migration applied, Auto-Fill Week with) Tj
-T* (AI fills open days through Sunday toward the profile target) Tj
-T* (and preserves existing plans.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 599.2443307086614368 34.0157480314960665 -65.7637795275590662 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 587.3388188976377933 Td
-(5) Tj
-ET
-82.2047244094488292 599.2443307086614368 178.5826771653543403 -65.7637795275590662 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-90.708661417322844 587.3388188976377933 Td
-(Start a workout from the plan or) Tj
-T* (enter actual start and finish times for) Tj
-T* (a completed workout. Show the set) Tj
-T* (fields and rest timer.) Tj
-ET
-260.7874015748031979 599.2443307086614368 286.2992125984252425 -65.7637795275590662 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-269.2913385826772128 587.3388188976377933 Td
-(A completed session stores actual sets, reps, load or) Tj
-T* (duration. Start and finish times drive the training-time charts.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 533.480551181102328 34.0157480314960665 -78.8031496062992289 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 521.5750393700786844 Td
-(6) Tj
-ET
-82.2047244094488292 533.480551181102328 178.5826771653543403 -78.8031496062992289 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-90.708661417322844 521.5750393700786844 Td
-(Open Overview and Progress.) Tj
-ET
-260.7874015748031979 533.480551181102328 286.2992125984252425 -78.8031496062992289 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-269.2913385826772128 521.5750393700786844 Td
-(Completed sessions feed the charts. Multiple sessions on) Tj
-T* (the same day count as one active training day. Automatic) Tj
-T* (goals can track workouts, training minutes, or measurement) Tj
-T* (entries. An automatic goal counts eligible activity from the) Tj
-T* (time the goal was created.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 454.6774015748031275 34.0157480314960665 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 442.7718897637795408 Td
-(7) Tj
-ET
-82.2047244094488292 454.6774015748031275 178.5826771653543403 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-90.708661417322844 442.7718897637795408 Td
-(Open the assistant panel and ask a) Tj
-T* (short fitness question.) Tj
-ET
-260.7874015748031979 454.6774015748031275 286.2992125984252425 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-269.2913385826772128 442.7718897637795408 Td
-(This is optional if the connection is slow. The assistant and) Tj
-T* (recommendations are separate workflows.) Tj
+/F2 17 Tf
+19.5499999999999972 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 779.5277952755905062 Td
+(Francis � Backend and SQL) Tj
 ET
 BT
-/F2 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 387.2128346456692043 Td
-(Prepare before presenting) Tj
+/F3 10.5 Tf
+12.0749999999999993 TL
+0.294 0.224 0.173 rg
+59.5275590551181182 751.0679527559054804 Td
+(The browser sends a request to our Express API. Express verifies the Supabase Auth session and uses) Tj
+T* (the signed-in account's session for database queries. PostgreSQL applies Row-Level Security to decide) Tj
+T* (which records the caller can access.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-56.6929133858267775 361.4175590551179766 Td
-(- Start the local preview with npm.cmd run dev and open localhost. The public Render app may serve) Tj
+/F2 10.5 Tf
+12.0749999999999993 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 705.3451181102361716 Td
+(Explain the data model using one example) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-56.6929133858267775 346.3939370078738307 Td
-(a different deployed revision.) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 684.6238582677165141 Td
+(- Identity. Supabase Auth manages sign-in and verification. The Auth user ID identifies the member's profile.) Tj
+T* (The starter profile trigger provisions a row after email confirmation. The member completes their fitness) Tj
+T* (details during onboarding.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-56.6929133858267775 325.701023622047046 Td
-(- Confirm the target Supabase project has both migration 08 scripts listed below. Localhost and) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 643.6575590551180994 Td
+(- Catalog. Exercises and muscle groups are connected through a junction table. A movement can have) Tj
+T* (primary and secondary muscles. The same exercise ID links it to plans and logged sets.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-56.6929133858267775 310.6774015748029569 Td
-(Render were confirmed to use the same Supabase project. Their deployed code can differ. Prepare a) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 614.8348818897637784 Td
+(- Plan and completion. A schedule contains exercise targets. A completed session contains actual set entries) Tj
+T* (and can link to the schedule. A unique index protects against duplicate completion of the same plan. The) Tj
+T* (workout save function writes the parent and child rows together.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-56.6929133858267775 295.6537795275587541 Td
-(fictional profile, an existing completed workout, and an automatic goal. To demonstrate progress) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 573.8685826771652501 Td
+(- History and progress. Incomplete sessions stay outside completed-workout totals. Cancellation records a) Tj
+T* (timestamp and moves the plan to history. Calendar date validation uses the browser timezone at the API and) Tj
+T* (a database guard after migration 17.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-56.6929133858267775 280.630157480314665 Td
-(increasing on screen, create the goal before logging the workout you will use.) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 532.9022834645668354 Td
+(- Privacy. Explain the policy condition "auth.uid\(\) equals user_id." Owner checks apply to the existing and) Tj
+T* (proposed row on updates. Admin membership has a separate permission check in Express and the relevant) Tj
+T* (database operations.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-56.6929133858267775 259.9372440944878235 Td
-(- Sign in, try the full sequence once, and prepare screenshots as a fallback. Keep credentials off the) Tj
+/F2 10.5 Tf
+12.0749999999999993 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 488.2509448818897795 Td
+(Files to open during the defense) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-56.6929133858267775 244.9136220472437344 Td
-(shared screen. If a feature fails, describe the specific step that failed rather than claiming it passed.) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 467.5296850393700083 Td
+(- database/01_schema.sql and database/02_security_policies.sql for tables, foreign keys, and RLS.) Tj
 ET
 BT
-/F2 16 Tf
-18.3999999999999986 TL
-0.22 0.392 0.149 rg
-48.1889763779527627 219.1183464566925068 Td
-(3. Francis's SQL part) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 450.8506299212598378 Td
+(- database/11_workout_lifecycle.sql for saving workouts, drafts, and cancellation.) Tj
 ET
 BT
-/F2 12 Tf
-13.7999999999999989 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 187.0868503937002743 Td
-(Short speaking script) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 434.1715748031495536 Td
+(- database/12_arangco_rag.sql for approved knowledge chunks and vector search.) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 159.307322834645106 Td
-(Supabase hosts our PostgreSQL database and manages authentication. When a user makes a) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 417.4925196850392695 Td
+(- database/14_confirmed_member_profiles.sql for starter profiles.) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 144.2837007874010169 Td
-(request, Express uses that user's session token to access Supabase. PostgreSQL then applies) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 400.8134645669289853 Td
+(- database/16_exercise_requests.sql and database/18_advanced_exercises_and_request_review.sql for) Tj
+T* (review and publication.) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 129.2600787401569278 Td
-(Row-Level Security policies to decide which rows the user may access.) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 371.9907874015746074 Td
+(- database/17_manual_schedule_dates.sql for the schedule date guard.) Tj
 ET
-0.85 0.89 0.84 RG
-48.1889763779527627 39.6852755905510719 m
-547.0866141732284404 39.6852755905510719 l
+BT
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+48.1889763779527627 351.6266929133855683 Td
+(Show SQL in the IDE. Prepare the demo database beforehand using docs/DATABASE.md. For an existing) Tj
+T* (project, apply only its missing migrations in order. Keep credentials and live personal records off the) Tj
+T* (presentation screen.) Tj
+ET
+0.12 g
+0. 841.8899999999999864 595.2755905511811534 -31.1811023622047259 re
+f
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+1. 0.616 0.341 rg
+48.1889763779527627 822.0474803149605805 Td
+(GYMDAYBIGDAY AI  /  DEFENSE HANDBOOK) Tj
+ET
+0.91 0.44 0.17 RG
+48.1889763779527627 42.5199212598424126 m
+547.0866141732284404 42.5199212598424126 l
 S
 BT
 /F1 9 Tf
 10.3499999999999996 TL
-0.271 0.333 0.29 rg
-48.1889763779527627 22.6774015748030706 Td
-(GYMDAYBIGDAY AI  |  DEFENSE HANDBOOK) Tj
+0.314 g
+48.1889763779527627 25.5120472440943331 Td
+(Francis and Frank) Tj
 ET
 BT
 /F1 9 Tf
 10.3499999999999996 TL
-0.271 0.333 0.29 rg
-529.6266141732284041 22.6774015748030706 Td
-(2 / 5) Tj
+0.314 g
+529.6266141732284041 25.5120472440943331 Td
+(2 / 4) Tj
 ET
 endstream
 endobj
@@ -684,372 +351,125 @@ endobj
 endobj
 8 0 obj
 <<
-/Length 8805
+/Length 3765
 >>
 stream
 0.5670000000000001 w
-0.85 0.89 0.84 RG
+0 G
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 788.0317322834645211 Td
-(We store planned workouts separately from completed workouts. A schedule has planned exercise) Tj
+/F2 17 Tf
+19.5499999999999972 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 779.5277952755905062 Td
+(Francis � Admin and AI) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 773.0081102362204319 Td
-(rows with targets. A completed session has actual exercise sets, and it can reference the schedule) Tj
+/F2 10.5 Tf
+12.0749999999999993 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 751.0679527559054804 Td
+(Admin demonstration) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 757.9844881889763428 Td
-(it came from. This keeps the user's original plan separate from their training history.) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 730.346692913385823 Td
+(1. Switch to a prepared admin account. Show Activity and explain that it summarizes member training and) Tj
+T* (catalog usage.) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 731.6222834645668627 Td
-(The fill_workout_week function reads the signed-in user's weekly target, counts existing plans, and) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 701.524015748031502 Td
+(2. Open Exercise Requests. Identify the pending member request. Select Accept, show the validated exercise) Tj
+T* (fields, and approve only a reviewed fictional example. Show the status, remarks, and reviewed date. Approval) Tj
+T* (publishes to the shared Exercise Library. A rejected request records the rejection reason and stays outside) Tj
+T* (the active catalog.) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 716.5986614173227736 Td
-(places new sessions on open days. It calls save_workout for each new plan.) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 648.4140944881889936 Td
+(3. Show Exercise Catalog and find the published movement. Explain that archiving preserves existing) Tj
+T* (references in workout history. Open AI Models to show the active release and offline evaluation. In) Tj
+T* (Knowledge, explain staging, approval, and indexing. Use prepared indexed data if semantic retrieval is part of) Tj
+T* (the presentation.) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 690.2364566929134071 Td
-(We save a workout and its child rows in one SQL operation through the save_workout function. If a) Tj
+/F2 10.5 Tf
+12.0749999999999993 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 591.6191338582676735 Td
+(Recommendation pipeline) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 675.212834645669318 Td
-(child row is invalid, the transaction rolls back. Foreign keys enforce valid relationships, and the user) Tj
+/F3 10.5 Tf
+12.0749999999999993 TL
+0.294 0.224 0.173 rg
+59.5275590551181182 570.8978740157480161 Td
+(Rules filter the catalog using experience, available equipment, exclusions, and session length. The local) Tj
+T* (Random Forest ranks compatible workout plans when its release is available. Exercise IDs drive diversity) Tj
+T* (and reroll cycling. Advanced workout recommendations require an adult Advanced profile, compatible) Tj
+T* (equipment and limitations, and a recent completed log for that movement.) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 660.1892125984252289 Td
-(ID is part of key relationships so a private row cannot be linked to another account's workout. A) Tj
+/F2 10.5 Tf
+12.0749999999999993 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 512.6742519685038815 Td
+(ARANGCO pipeline) Tj
 ET
 BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 645.1655905511811397 Td
-(unique index also prevents a scheduled workout from being logged twice.) Tj
+/F3 10.5 Tf
+12.0749999999999993 TL
+0.294 0.224 0.173 rg
+59.5275590551181182 491.9529921259841672 Td
+(ARANGCO separates questions about personal records from shared fitness questions. Personal) Tj
+T* (questions use caller-scoped queries and direct responses. For shared knowledge, the app can use) Tj
+T* (approved local content, TF-IDF retrieval, and optional Gemini embeddings with Supabase pgvector.) Tj
+T* (Gemini can synthesize a response from retrieved evidence and cite the selected sources. Approved) Tj
+T* (excerpts are the fallback if synthesis fails.) Tj
 ET
 BT
-/F2 12 Tf
-13.7999999999999989 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 619.3703149606299121 Td
-(Which tables to explain) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+48.1889763779527627 421.2285826771652637 Td
+(A member asking about today's workout can receive their saved plan through a database lookup. The assistant) Tj
+T* (can also explain a named exercise using catalog instructions and source links. Catalog publication supports) Tj
+T* (direct lookup immediately. General knowledge embeddings follow the separate Admin  /  Knowledge indexing) Tj
+T* (workflow.) Tj
 ET
-0.15 0.23 0.16 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 600.0947244094488724 99.2125984251968589 -26.6456692913385815 re
-B
+0.12 g
+0. 841.8899999999999864 595.2755905511811534 -31.1811023622047259 re
+f
 BT
-/F2 10 Tf
-13. TL
-1. g
-56.6929133858267775 588.1892125984252289 Td
-(Area) Tj
+/F2 9 Tf
+10.3499999999999996 TL
+1. 0.616 0.341 rg
+48.1889763779527627 822.0474803149605805 Td
+(GYMDAYBIGDAY AI  /  DEFENSE HANDBOOK) Tj
 ET
-147.4015748031496287 600.0947244094488724 153.0708661417322958 -26.6456692913385815 re
-B
-BT
-/F2 10 Tf
-13. TL
-1. g
-155.9055118110236435 588.1892125984252289 Td
-(Tables) Tj
-ET
-300.472440944881896 600.0947244094488724 246.6141732283464876 -26.6456692913385815 re
-B
-BT
-/F2 10 Tf
-13. TL
-1. g
-308.9763779527559109 588.1892125984252289 Td
-(Defense point) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 573.4490551181102092 99.2125984251968589 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 561.5435433070865656 Td
-(Identity) Tj
-ET
-147.4015748031496287 573.4490551181102092 153.0708661417322958 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-155.9055118110236435 561.5435433070865656 Td
-(Supabase auth.users,) Tj
-T* (application profiles) Tj
-ET
-300.472440944881896 573.4490551181102092 246.6141732283464876 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-308.9763779527559109 561.5435433070865656 Td
-(The profile uses the Auth user ID as its primary key) Tj
-T* (and foreign key, so each account can have one) Tj
-T* (profile.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 520.7246456692913625 99.2125984251968589 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 508.819133858267719 Td
-(Shared catalog) Tj
-ET
-147.4015748031496287 520.7246456692913625 153.0708661417322958 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-155.9055118110236435 508.819133858267719 Td
-(exercises, muscle_groups,) Tj
-T* (exercise_muscle_groups) Tj
-ET
-300.472440944881896 520.7246456692913625 246.6141732283464876 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-308.9763779527559109 508.819133858267719 Td
-(The link table allows one exercise to target multiple) Tj
-T* (muscle groups.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 481.0396062992126076 99.2125984251968589 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 469.1340944881890209 Td
-(Planned workouts) Tj
-ET
-147.4015748031496287 481.0396062992126076 153.0708661417322958 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-155.9055118110236435 469.1340944881890209 Td
-(workout_schedules,) Tj
-T* (workout_schedule_items) Tj
-ET
-300.472440944881896 481.0396062992126076 246.6141732283464876 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-308.9763779527559109 469.1340944881890209 Td
-(One schedule can contain multiple exercise targets.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 441.3545669291338527 99.2125984251968589 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 429.449055118110266 Td
-(Actual training) Tj
-ET
-147.4015748031496287 441.3545669291338527 153.0708661417322958 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-155.9055118110236435 429.449055118110266 Td
-(workout_sessions,) Tj
-T* (workout_entries) Tj
-ET
-300.472440944881896 441.3545669291338527 246.6141732283464876 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-308.9763779527559109 429.449055118110266 Td
-(One session can contain multiple actual set entries.) Tj
-T* (A session may point to the schedule it completes.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 401.6695275590550978 99.2125984251968589 -65.7637795275590662 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 389.7640157480315111 Td
-(Progress) Tj
-ET
-147.4015748031496287 401.6695275590550978 153.0708661417322958 -65.7637795275590662 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-155.9055118110236435 389.7640157480315111 Td
-(progress_records,) Tj
-T* (fitness_goals) Tj
-ET
-300.472440944881896 401.6695275590550978 246.6141732283464876 -65.7637795275590662 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-308.9763779527559109 389.7640157480315111 Td
-(Measurements are saved as separate dated) Tj
-T* (records. The app calculates automatic goal) Tj
-T* (progress from the user's eligible records. Manual) Tj
-T* (goals retain an entered percentage.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 335.9057480314960458 99.2125984251968589 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 324.0002362204725159 Td
-(Recommendation) Tj
-T* (s) Tj
-ET
-147.4015748031496287 335.9057480314960458 153.0708661417322958 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-155.9055118110236435 324.0002362204725159 Td
-(ai_recommendations) Tj
-ET
-300.472440944881896 335.9057480314960458 246.6141732283464876 -52.7244094488188964 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-308.9763779527559109 324.0002362204725159 Td
-(The app stores recommendation batches and) Tj
-T* (rotation state per account. A reroll can avoid) Tj
-T* (repeating recently shown options.) Tj
-ET
-BT
-/F2 12 Tf
-13.7999999999999989 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 255.4018110236220309 Td
-(Explain a Row-Level Security policy) Tj
-ET
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 227.6222834645668627 Td
-(The ownership condition used by private tables is equivalent to:) Tj
-ET
-BT
-/F5 10 Tf
-11.5 TL
-0.22 0.392 0.149 rg
-62.3622047244094517 201.827007874015635 Td
-(\(select auth.uid\(\)\) = user_id) Tj
-ET
-BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 176.0317322834644074 Td
-(Supabase gets the current identity from the authenticated session. A row can only pass this rule if) Tj
-ET
-BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 161.0081102362202046 Td
-(its owner matches that identity. For updates, the policy checks both the existing row and the) Tj
-ET
-BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 145.9844881889761155 Td
-(replacement row, which also prevents changing ownership to a different account. SQL Editor) Tj
-ET
-BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 130.9608661417320263 Td
-(queries run with an administrative connection, so our two-user isolation test uses actual) Tj
-ET
-BT
-/F3 11 Tf
-12.6499999999999986 TL
-0.271 0.333 0.29 rg
-62.3622047244094517 115.9372440944878235 Td
-(authenticated app sessions.) Tj
-ET
-0.85 0.89 0.84 RG
-48.1889763779527627 39.6852755905510719 m
-547.0866141732284404 39.6852755905510719 l
+0.91 0.44 0.17 RG
+48.1889763779527627 42.5199212598424126 m
+547.0866141732284404 42.5199212598424126 l
 S
 BT
 /F1 9 Tf
 10.3499999999999996 TL
-0.271 0.333 0.29 rg
-48.1889763779527627 22.6774015748030706 Td
-(GYMDAYBIGDAY AI  |  DEFENSE HANDBOOK) Tj
+0.314 g
+48.1889763779527627 25.5120472440943331 Td
+(Francis and Frank) Tj
 ET
 BT
 /F1 9 Tf
 10.3499999999999996 TL
-0.271 0.333 0.29 rg
-529.6266141732284041 22.6774015748030706 Td
-(3 / 5) Tj
+0.314 g
+529.6266141732284041 25.5120472440943331 Td
+(3 / 4) Tj
 ET
 endstream
 endobj
@@ -1063,471 +483,209 @@ endobj
 endobj
 10 0 obj
 <<
-/Length 7870
+/Length 5802
 >>
 stream
 0.5670000000000001 w
-0.85 0.89 0.84 RG
+0 G
 BT
-/F2 12 Tf
-13.7999999999999989 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 788.0317322834645211 Td
-(Explain SQL file order) Tj
-ET
-0.15 0.23 0.16 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 768.7561417322833677 235.275590551181125 -26.6456692913385815 re
-B
-BT
-/F2 10 Tf
-13. TL
-1. g
-56.6929133858267775 756.8506299212598378 Td
-(File) Tj
-ET
-283.4645669291338663 768.7561417322833677 263.6220472440945173 -26.6456692913385815 re
-B
-BT
-/F2 10 Tf
-13. TL
-1. g
-291.9685039370078812 756.8506299212598378 Td
-(What it does) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 742.1104724409449318 235.275590551181125 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 730.2049606299211746 Td
-(COMPLETE_DATABASE_SETUP.sql) Tj
-ET
-283.4645669291338663 742.1104724409449318 263.6220472440945173 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-291.9685039370078812 730.2049606299211746 Td
-(Runs the initial schema, security policies, and seed) Tj
-T* (data together. Use it for a fresh Supabase project.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 702.42543307086612 235.275590551181125 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 690.5199212598424765 Td
-(05_workout_operations.sql) Tj
-ET
-283.4645669291338663 702.42543307086612 263.6220472440945173 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-291.9685039370078812 690.5199212598424765 Td
-(Adds workout notes, atomic workout saves, and) Tj
-T* (duplicate completion prevention.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 662.7403937007874219 235.275590551181125 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 650.8348818897636647 Td
-(06_equipment_catalog_and_rotation.sql) Tj
-ET
-283.4645669291338663 662.7403937007874219 263.6220472440945173 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-291.9685039370078812 650.8348818897636647 Td
-(Extends the equipment catalog and guards) Tj
-T* (recommendation batch transitions.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 623.0553543307086102 235.275590551181125 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 611.1498425196849666 Td
-(07_profile_pictures.sql) Tj
-ET
-283.4645669291338663 623.0553543307086102 263.6220472440945173 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-291.9685039370078812 611.1498425196849666 Td
-(Legacy optional migration. The app currently uses) Tj
-T* (sidebar initials.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 583.3703149606299121 235.275590551181125 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 571.4648031496062686 Td
-(08_workout_rest_and_goal_targets.sql) Tj
-ET
-283.4645669291338663 583.3703149606299121 263.6220472440945173 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-291.9685039370078812 571.4648031496062686 Td
-(Stores rest intervals and automatic goal targets.) Tj
-T* (Updates the existing workout save function.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 543.6852755905511003 235.275590551181125 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 531.7797637795274568 Td
-(08_training_preferences_and_week_fill.sql) Tj
-ET
-283.4645669291338663 543.6852755905511003 263.6220472440945173 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-291.9685039370078812 531.7797637795274568 Td
-(Adds training exclusions, exercise types, additional) Tj
-T* (catalog entries, and the weekly scheduling function.) Tj
-ET
-0.95 0.96 0.95 rg
-0.85 0.89 0.84 RG
-48.1889763779527627 504.0002362204724022 235.275590551181125 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-56.6929133858267775 492.0947244094487587 Td
-(04_validation.sql) Tj
-ET
-283.4645669291338663 504.0002362204724022 263.6220472440945173 -39.6850393700787407 re
-B
-BT
-/F1 10 Tf
-13. TL
-0.125 0.157 0.133 rg
-291.9685039370078812 492.0947244094487587 Td
-(Separately checks deployed table security metadata) Tj
-T* (and seed counts.) Tj
+/F2 17 Tf
+19.5499999999999972 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 779.5277952755905062 Td
+(Rehearsal, evidence, and panel questions) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 436.5356692913385359 Td
-(For a fresh project, run the complete setup, 05, 06, both migration 08 files, and then 04 for validation.) Tj
+/F2 10.5 Tf
+12.0749999999999993 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 751.0679527559054804 Td
+(Prepare together) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 421.51204724409439 Td
-(For an existing project, apply only the missing files. The two migration 08 files handle separate) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 730.346692913385823 Td
+(- Use one fictional member and one authorized demo admin. Prepare a pending exercise request, at least) Tj
+T* (one completed workout, a goal, and a schedule. Keep passwords and keys off screen.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 406.488425196850244 Td
-(features. See the database guide.) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 701.524015748031502 Td
+(- Start the preview with npm.cmd run dev and open http://localhost:3001. If presenting from Render, verify) Tj
+T* (that https://gymdaybigday-ai.onrender.com serves the version you rehearsed. Confirm the relevant Supabase) Tj
+T* (migrations beforehand.) Tj
 ET
 BT
-/F2 12 Tf
-13.7999999999999989 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 380.6931496062990163 Td
-(Show the database without exposing account data) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 660.5577165354330873 Td
+(- Rehearse the switch from member to admin. Keep backup screenshots of the Workout Log, Exercise) Tj
+T* (Requests, and AI Models screens. Use them to explain any live step that is blocked.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 352.9136220472438481 Td
-(Open the SQL files in the IDE. Point to a foreign key in the initial schema, the row ownership condition) Tj
+/F2 10.5 Tf
+12.0749999999999993 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 628.0499999999999545 Td
+(Recorded evidence) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 337.889999999999759 Td
-(in 02_security_policies.sql, and the function definition in one of the migration files. Explain what the) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+48.1889763779527627 607.3287401574802971 Td
+(The latest recorded suite passed 199 automated tests. Headless Edge verified the exercise-request UI and) Tj
+T* (Advanced filtering with fictional data. The 45-profile synthetic recommendation benchmark for the diversity) Tj
+T* (revision measured repetition falling from 61.5% to 46.2%, with 100% equipment and duration compliance in) Tj
+T* (that fixture. Real account isolation, email delivery, production Gemini, and hosted migration behavior require) Tj
+T* (their own checks. Cite the benchmark as an engineering result from synthetic profiles and report the actual) Tj
+T* (demo outcome separately.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 322.8663779527555562 Td
-(SQL does without executing a migration during the presentation. If you want to show live records, use) Tj
+/F2 10.5 Tf
+12.0749999999999993 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 526.2465354330709033 Td
+(Frank answers member questions) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 307.8427559055114671 Td
-(a prepared fictional account.) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 505.5252755905511322 Td
+(- Why have Schedule and Workout Log? Schedule holds intentions and targets. Workout Log holds actual) Tj
+T* (completed work, including when the member performs fewer reps or sets than planned.) Tj
 ET
 BT
-/F2 16 Tf
-18.3999999999999986 TL
-0.22 0.392 0.149 rg
-48.1889763779527627 282.0474803149602394 Td
-(4. Likely defense questions) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 476.702598425196868 Td
+(- Why does a reroll sometimes return fewer options? The number of eligible exercises depends on the) Tj
+T* (member's profile and session length. A small pool yields fewer distinct options and may eventually reuse an) Tj
+T* (eligible workout in a fresh cycle.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 250.0159842519681206 Td
-(Why did the dashboard fail even though sign-in worked? Auth succeeded, but a catalog query) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 435.7362992125983965 Td
+(- What if a movement is missing? Submit it from Exercise Library and track the decision under Your requests.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 234.9923622047239178 Td
-(requested a database column the project did not yet have. The catalog now loads on the older) Tj
+/F2 10.5 Tf
+12.0749999999999993 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 415.3722047244093574 Td
+(Francis answers technical questions) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 219.9687401574798287 Td
-(schema. The newer training exclusions and weekly auto-fill still require the training-preferences) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 394.6509448818896999 Td
+(- Who can see a member's workout records? The authenticated owner is checked by the API and RLS. Admin) Tj
+T* (activity reports display aggregates.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 204.9451181102357396 Td
-(migration.) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 365.8282677165353221 Td
+(- What if the model or Gemini is unavailable? Workout recommendation rules can still construct eligible plans.) Tj
+T* (Direct record answers and approved local knowledge are available through their own paths.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 179.1498425196843982 Td
-(Why are there two migration 08 files? One handles rest intervals and automatic goals. The other) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 337.0055905511809442 Td
+(- How does a request become a shared exercise? An admin reviews the submission. The database publishes) Tj
+T* (the validated catalog entry and updates the request in the same transaction. Migration 18 records who) Tj
+T* (reviewed it and when.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 164.1262204724403091 Td
-(handles training exclusions, exercise types, and weekly auto-fill. They are separate SQL scripts with) Tj
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+53.8582677165354369 296.0392913385825295 Td
+(- What is the strongest project contribution? Explain how compatible recommendations, account-specific chat,) Tj
+T* (and reviewed catalog growth work together. The competitor assessment documents comparable products and) Tj
+T* (the limits of the comparison.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 149.10259842519622 Td
-(different purposes.) Tj
+/F2 10.5 Tf
+12.0749999999999993 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 251.3879527559053031 Td
+(Closing) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 123.3073228346449923 Td
-(What if Gemini goes down? The recommendation engine still builds workouts using exercise data and) Tj
+/F3 10.5 Tf
+12.0749999999999993 TL
+0.294 0.224 0.173 rg
+59.5275590551181182 230.6666929133856456 Td
+(GymDayBigDay AI connects recommendations with the work a member actually completes. The resulting) Tj
+T* (records drive progress and help ARANGCO answer questions about the member's own training.) Tj
+T* (Administrator review keeps the shared exercise catalog accountable.) Tj
 ET
 BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 108.2837007874007895 Td
-(established rules. The chatbot shows a retry message when it cannot get a reply.) Tj
+/F2 10.5 Tf
+12.0749999999999993 TL
+0.651 0.231 0.024 rg
+48.1889763779527627 184.9438582677163367 Td
+(Reference files) Tj
 ET
-0.85 0.89 0.84 RG
-48.1889763779527627 39.6852755905510719 m
-547.0866141732284404 39.6852755905510719 l
+BT
+/F1 10.2 Tf
+11.7299999999999986 TL
+0.11 g
+48.1889763779527627 164.2225984251965656 Td
+(docs/DATABASE.md � docs/RAG_ARCHITECTURE.md � docs/SYSTEM_ASSESSMENT.md �) Tj
+T* (docs/TESTING.md) Tj
+ET
+0.12 g
+0. 841.8899999999999864 595.2755905511811534 -31.1811023622047259 re
+f
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+1. 0.616 0.341 rg
+48.1889763779527627 822.0474803149605805 Td
+(GYMDAYBIGDAY AI  /  DEFENSE HANDBOOK) Tj
+ET
+0.91 0.44 0.17 RG
+48.1889763779527627 42.5199212598424126 m
+547.0866141732284404 42.5199212598424126 l
 S
 BT
 /F1 9 Tf
 10.3499999999999996 TL
-0.271 0.333 0.29 rg
-48.1889763779527627 22.6774015748030706 Td
-(GYMDAYBIGDAY AI  |  DEFENSE HANDBOOK) Tj
+0.314 g
+48.1889763779527627 25.5120472440943331 Td
+(Francis and Frank) Tj
 ET
 BT
 /F1 9 Tf
 10.3499999999999996 TL
-0.271 0.333 0.29 rg
-529.6266141732284041 22.6774015748030706 Td
-(4 / 5) Tj
-ET
-endstream
-endobj
-11 0 obj
-<</Type /Page
-/Parent 1 0 R
-/Resources 2 0 R
-/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
-/Contents 12 0 R
->>
-endobj
-12 0 obj
-<<
-/Length 3096
->>
-stream
-0.5670000000000001 w
-0.85 0.89 0.84 RG
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 788.0317322834645211 Td
-(Why use a separate table for sets? A session can contain many sets, and the sets may differ in reps,) Tj
-ET
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 773.0081102362204319 Td
-(weight, or duration. Keeping each set in a row lets the app store the actual result.) Tj
-ET
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 747.212834645669318 Td
-(What happens if one set fails validation? The workout-save SQL operation rolls back, so the session) Tj
-ET
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 732.1892125984252289 Td
-(and its entries stay consistent.) Tj
-ET
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 706.3939370078740012 Td
-(Does logging a workout automatically complete every goal? Only an automatic goal changes based on) Tj
-ET
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 691.3703149606299121 Td
-(the tracked metric and target. A workout can contribute to workout-count and training-time goals. A) Tj
-ET
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 676.346692913385823 Td
-(measurement entry contributes to a measurement-count goal.) Tj
-ET
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 650.5514173228345953 Td
-(How do you know the application works? The latest recorded run passed all 14 automated tests,) Tj
-ET
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 635.5277952755905062 Td
-(including a simulated signed-in dashboard against the older catalog. Edge also rendered the sign-in) Tj
-ET
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 620.5041732283464171 Td
-(form on localhost. Full signed-in testing with real Supabase records, account isolation, live AI, and the) Tj
-ET
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 605.480551181102328 Td
-(latest Render deployment still need confirmation. Use the test record to report additional checks before) Tj
-ET
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 590.4569291338582389 Td
-(the defense.) Tj
-ET
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 564.6616535433071249 Td
-(Is this for gym staff? The project is designed around a person's training workflow. Gym operations such) Tj
-ET
-BT
-/F1 11 Tf
-12.6499999999999986 TL
-0.125 0.157 0.133 rg
-48.1889763779527627 549.6380314960630358 Td
-(as billing, membership management, and class booking are outside its scope.) Tj
-ET
-0.85 0.89 0.84 RG
-48.1889763779527627 39.6852755905510719 m
-547.0866141732284404 39.6852755905510719 l
-S
-BT
-/F1 9 Tf
-10.3499999999999996 TL
-0.271 0.333 0.29 rg
-48.1889763779527627 22.6774015748030706 Td
-(GYMDAYBIGDAY AI  |  DEFENSE HANDBOOK) Tj
-ET
-BT
-/F1 9 Tf
-10.3499999999999996 TL
-0.271 0.333 0.29 rg
-529.6266141732284041 22.6774015748030706 Td
-(5 / 5) Tj
+0.314 g
+529.6266141732284041 25.5120472440943331 Td
+(4 / 4) Tj
 ET
 endstream
 endobj
 1 0 obj
 <</Type /Pages
-/Kids [3 0 R 5 0 R 7 0 R 9 0 R 11 0 R ]
-/Count 5
+/Kids [3 0 R 5 0 R 7 0 R 9 0 R ]
+/Count 4
 >>
 endobj
-13 0 obj
+11 0 obj
 <<
 /Type /Font
 /BaseFont /Helvetica
@@ -1537,7 +695,7 @@ endobj
 /LastChar 255
 >>
 endobj
-14 0 obj
+12 0 obj
 <<
 /Type /Font
 /BaseFont /Helvetica-Bold
@@ -1547,7 +705,7 @@ endobj
 /LastChar 255
 >>
 endobj
-15 0 obj
+13 0 obj
 <<
 /Type /Font
 /BaseFont /Helvetica-Oblique
@@ -1557,7 +715,7 @@ endobj
 /LastChar 255
 >>
 endobj
-16 0 obj
+14 0 obj
 <<
 /Type /Font
 /BaseFont /Helvetica-BoldOblique
@@ -1567,7 +725,7 @@ endobj
 /LastChar 255
 >>
 endobj
-17 0 obj
+15 0 obj
 <<
 /Type /Font
 /BaseFont /Courier
@@ -1577,7 +735,7 @@ endobj
 /LastChar 255
 >>
 endobj
-18 0 obj
+16 0 obj
 <<
 /Type /Font
 /BaseFont /Courier-Bold
@@ -1587,7 +745,7 @@ endobj
 /LastChar 255
 >>
 endobj
-19 0 obj
+17 0 obj
 <<
 /Type /Font
 /BaseFont /Courier-Oblique
@@ -1597,7 +755,7 @@ endobj
 /LastChar 255
 >>
 endobj
-20 0 obj
+18 0 obj
 <<
 /Type /Font
 /BaseFont /Courier-BoldOblique
@@ -1607,7 +765,7 @@ endobj
 /LastChar 255
 >>
 endobj
-21 0 obj
+19 0 obj
 <<
 /Type /Font
 /BaseFont /Times-Roman
@@ -1617,7 +775,7 @@ endobj
 /LastChar 255
 >>
 endobj
-22 0 obj
+20 0 obj
 <<
 /Type /Font
 /BaseFont /Times-Bold
@@ -1627,7 +785,7 @@ endobj
 /LastChar 255
 >>
 endobj
-23 0 obj
+21 0 obj
 <<
 /Type /Font
 /BaseFont /Times-Italic
@@ -1637,7 +795,7 @@ endobj
 /LastChar 255
 >>
 endobj
-24 0 obj
+22 0 obj
 <<
 /Type /Font
 /BaseFont /Times-BoldItalic
@@ -1647,7 +805,7 @@ endobj
 /LastChar 255
 >>
 endobj
-25 0 obj
+23 0 obj
 <<
 /Type /Font
 /BaseFont /ZapfDingbats
@@ -1656,7 +814,7 @@ endobj
 /LastChar 255
 >>
 endobj
-26 0 obj
+24 0 obj
 <<
 /Type /Font
 /BaseFont /Symbol
@@ -1669,35 +827,34 @@ endobj
 <<
 /ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
 /Font <<
-/F1 13 0 R
-/F2 14 0 R
-/F3 15 0 R
-/F4 16 0 R
-/F5 17 0 R
-/F6 18 0 R
-/F7 19 0 R
-/F8 20 0 R
-/F9 21 0 R
-/F10 22 0 R
-/F11 23 0 R
-/F12 24 0 R
-/F13 25 0 R
-/F14 26 0 R
+/F1 11 0 R
+/F2 12 0 R
+/F3 13 0 R
+/F4 14 0 R
+/F5 15 0 R
+/F6 16 0 R
+/F7 17 0 R
+/F8 18 0 R
+/F9 19 0 R
+/F10 20 0 R
+/F11 21 0 R
+/F12 22 0 R
+/F13 23 0 R
+/F14 24 0 R
 >>
 /XObject <<
 >>
 >>
 endobj
-27 0 obj
+25 0 obj
 <<
 /Producer (jsPDF 4.2.1)
-/Title (GYMDAYBIGDAY AI Defense Handbook)
-/Subject (System demonstration and SQL defense)
+/Title (GymDayBigDay AI Defense Handbook)
 /Author (Francis and Frank)
-/CreationDate (D:20261210111501+08'00')
+/CreationDate (D:20261215035121+08'00')
 >>
 endobj
-28 0 obj
+26 0 obj
 <<
 /Type /Catalog
 /Pages 1 0 R
@@ -1706,43 +863,41 @@ endobj
 >>
 endobj
 xref
-0 29
+0 27
 0000000000 65535 f 
-0000036214 00000 n 
-0000038061 00000 n 
+0000019900 00000 n 
+0000021740 00000 n 
 0000000015 00000 n 
 0000000152 00000 n 
-0000007763 00000 n 
-0000007900 00000 n 
-0000015871 00000 n 
-0000016008 00000 n 
-0000024865 00000 n 
-0000025003 00000 n 
-0000032926 00000 n 
-0000033065 00000 n 
-0000036296 00000 n 
-0000036422 00000 n 
-0000036553 00000 n 
-0000036687 00000 n 
-0000036825 00000 n 
-0000036949 00000 n 
-0000037078 00000 n 
-0000037210 00000 n 
-0000037346 00000 n 
-0000037474 00000 n 
-0000037601 00000 n 
-0000037730 00000 n 
-0000037863 00000 n 
-0000037965 00000 n 
-0000038314 00000 n 
-0000038518 00000 n 
+0000005214 00000 n 
+0000005351 00000 n 
+0000009953 00000 n 
+0000010090 00000 n 
+0000013907 00000 n 
+0000014045 00000 n 
+0000019975 00000 n 
+0000020101 00000 n 
+0000020232 00000 n 
+0000020366 00000 n 
+0000020504 00000 n 
+0000020628 00000 n 
+0000020757 00000 n 
+0000020889 00000 n 
+0000021025 00000 n 
+0000021153 00000 n 
+0000021280 00000 n 
+0000021409 00000 n 
+0000021542 00000 n 
+0000021644 00000 n 
+0000021993 00000 n 
+0000022149 00000 n 
 trailer
 <<
-/Size 29
-/Root 28 0 R
-/Info 27 0 R
-/ID [ <09B7330E0B56A3DA250DF1CC824C3D6D> <09B7330E0B56A3DA250DF1CC824C3D6D> ]
+/Size 27
+/Root 26 0 R
+/Info 25 0 R
+/ID [ <3172FCF6C2EF94706D540416605CD194> <3172FCF6C2EF94706D540416605CD194> ]
 >>
 startxref
-38622
+22253
 %%EOF

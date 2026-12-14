@@ -197,3 +197,5 @@ Persisted per-profile exercise-ID exclusions for rerolls and added explicit exha
 Recommendation rerolls now restart the exercise cycle when the unseen pool is exhausted. The restart prefers movements outside the immediately preceding batch, then falls back to a compatible distinct composition or the only compatible result. npm.cmd test passed 198/198.
 
 Fixed admin list node insertion. Added five ACE Advanced movements in migration 18 and added requester review audit fields. Advanced plan generation requires logged completion of that movement and the existing adult, experience, equipment, and limitation checks. Browser fixtures passed and npm.cmd test passed 199/199. Live Postgres verification remains pending.
+
+Removed redundant Overview actions and tied saved recommendations to the profile revision that generated them. Updated deterministic explanations to reflect actual profile and workout inputs, gave compatible cardio a modest endurance ranking boost, and added stale-plan guidance in Arangco. No SQL migration required. npm.cmd test passed 201/201 and local Edge fixtures passed at desktop and mobile widths. Hosted authenticated checks remain unverified.

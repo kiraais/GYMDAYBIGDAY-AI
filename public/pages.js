@@ -3,6 +3,7 @@ import { equipmentLabel, equipmentNames, requiredEquipment } from './equipment.j
 import { actions, button, calendarDate, empty, field, form, grid, h, heading, panel, pill, stack, submit, today } from './ui.js';
 import { summarize, reportingBounds } from './analytics.js';
 import { exercisePreferences, primaryMuscles, swapExercise, timedExercise } from './exercise-preferences.js';
+import { recommendationPredatesProfile } from './profile-fields.js';
 
 const musclesOf = exercise => exercise.exercise_muscle_groups.map(item => item.muscle_groups?.name).filter(Boolean);
 export function catalogPage(context) {
@@ -168,7 +169,7 @@ export function recommendationPage(context) {
   const preferences = context.account.workout_preferences;
   const available = new Set(exercisePreferences(context.account, context.data.catalog).eligible.map(exercise => exercise.id));
   const saved = latest ? (latest.content?.options ?? [latest.content]).slice(0, 3) : [];
-  const stale = Date.parse(context.account.updated_at) > Date.parse(latest?.generated_at) ||
+  const stale = recommendationPredatesProfile(latest, context.account) ||
     Boolean(latest && context.data.generatorVersion && latest.generator_version !== context.data.generatorVersion);
   const options = stale ? [] : saved.filter(plan => !Array.isArray(plan?.exercises) || (
     plan.objective === preferences.objective &&
@@ -179,9 +180,15 @@ export function recommendationPage(context) {
   const id = context.memory.pendingRecommendation ??= crypto.randomUUID();
   return stack(heading('Workout recommendations', 'Explore three personalized workout options at a time.'),
     panel(form(async () => {
-      const record = await context.request('/recommendations/' + id, 'PUT', {
-        previousBatch: latest?.id ?? null,
-      });
+      let record;
+      try {
+        record = await context.request('/recommendations/' + id, 'PUT', { previousBatch: latest?.id ?? null });
+      } catch (error) {
+        if (error.status !== 409) throw error;
+        delete context.memory.pendingRecommendation;
+        await context.refresh(error.message);
+        return;
+      }
       delete context.memory.pendingRecommendation;
       if (record.noAlternatives) {
         context.notify('No workout fits your current profile and session length.');
@@ -298,10 +305,7 @@ export function overviewPage(context) {
   };
   const next = context.data.schedules.find(plan => plan.scheduled_date >= today() && !plan.cancelled_at && !plan.workout_sessions?.length);
   return stack(h('section', { class: 'hero' }, heading('Hello, ' + context.account.display_name,
-    'Your training activity for the past 30 days.'), actions(
-    button(report.sessions.length ? 'Log workout' : 'Generate your first workout',
-      () => context.open(report.sessions.length ? 'workouts' : 'recommendations'), 'accent'),
-    report.sessions.length > 0 && button('Get a recommendation', () => context.open('recommendations')))),
+    'Your training activity for the past 30 days.')),
   grid(
     overviewStat('Completed workouts', report.sessions.length, report, 'bar', day => day.sessions, context.memory),
     overviewStat('Training time', Math.floor(report.minutes / 60) + ' h ' + report.minutes % 60 + ' min',

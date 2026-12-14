@@ -97,7 +97,11 @@ async function request(path, method = 'GET', data, refreshed = false) {
   if (session?.user.id !== current.user.id) throw new Error('Your session changed. Please try again.');
   if (response.status === 204) return undefined;
   const payload = await response.json();
-  if (!response.ok) throw new Error(payload.error || 'The request failed.');
+  if (!response.ok) {
+    const error = new Error(payload.error || 'The request failed.');
+    error.status = response.status;
+    throw error;
+  }
   return payload;
 }
 
@@ -277,6 +281,7 @@ function profilePage() {
           injuries: fields.getAll('injuries').filter(value => value !== 'None'), injury_note: fields.get('injury_note'),
           frequency: numeric(fields, 'frequency'), minutes },
       });
+      delete memory.pendingRecommendation;
       renderIdentity();
       await open('overview', true, 'Profile saved.');
     }, grid(

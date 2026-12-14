@@ -11,6 +11,7 @@ import { arangcoAnswer, chatMessages } from './arangco.js';
 import { vectorSearch } from './rag.js';
 import { admin, hasAdminMembership } from './admin.js';
 import { DEFAULT_TIME_ZONE, PAST_SCHEDULE_MESSAGE, scheduleToday } from '../public/schedule-date.js';
+import { recommendationPredatesProfile } from '../public/profile-fields.js';
 
 function clientTimeZone(value) {
   if (typeof value === 'string' && value.length <= 100) {
@@ -160,21 +161,30 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
   recommendationRequests.add(req.userId);
   try {
     const records = req.db.from('ai_recommendations');
-    const prior = await result(records.select('*').eq('user_id', req.userId).eq('id', id).maybeSingle());
-    if (prior) return res.json(prior);
+    const [currentProfile, prior] = await Promise.all([
+      getProfile(req.db, req.userId),
+      result(records.select('*').eq('user_id', req.userId).eq('id', id).maybeSingle()),
+    ]);
+    if (!currentProfile) throw new InputError('Complete your fitness profile before generating a workout.', 422);
+    if (prior) {
+      if (prior.generator_version !== generatorVersion || recommendationPredatesProfile(prior, currentProfile)) {
+        throw new InputError('Your profile or recommendations changed. Generate a new batch.', 409);
+      }
+      return res.json(prior);
+    }
 
-    const [currentProfile, history, catalog, latest] = await Promise.all([
-      getProfile(req.db, req.userId), getSessions(req.db, weekAgo()), getCatalog(req.db),
+    const [history, catalog, latest] = await Promise.all([
+      getSessions(req.db, weekAgo()), getCatalog(req.db),
       result(records.select('*').eq('user_id', req.userId).order('generated_at', { ascending: false }).order('id').limit(1).maybeSingle()),
     ]);
     if (Object.hasOwn(req.body ?? {}, 'previousBatch') && req.body.previousBatch !== (latest?.id ?? null)) {
       throw new InputError('Your recommendations changed. Refresh this page and try again.', 409);
     }
 
-    if (!currentProfile) throw new InputError('Complete your fitness profile before generating a workout.', 422);
+    const preferences = currentProfile.workout_preferences ?? {};
     const profileKey = createHash('sha256').update(JSON.stringify([
-      VERSION, currentProfile.age_years, currentProfile.gender, currentProfile.height_cm, currentProfile.weight_kg,
-      currentProfile.experience_level, currentProfile.workout_preferences, currentProfile.training_constraints,
+      VERSION, currentProfile.experience_level, preferences.objective, preferences.minutes, preferences.frequency,
+      [...(preferences.equipment ?? [])].sort(), [...(preferences.injuries ?? [])].sort(), currentProfile.training_constraints,
     ])).digest('hex');
     const sameProfile = latest?.content?.profile_key === profileKey;
     const previousOptions = (latest?.content?.options ?? [latest?.content])
@@ -189,11 +199,15 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
     }
 
     const source = modelVersion ? 'ai' : 'rule_based';
-    const options = batch.options.map(plan => ({ ...plan, source, model_version: modelVersion }));
+    const options = batch.options.map(plan => ({
+      ...plan, source, model_version: modelVersion,
+      explanation: plan.explanation + (!batch.restarted && previousOptions.length
+        ? ' Uses different exercises from your previous recommendation batch.' : ''),
+    }));
     const saved = await result(records.upsert({
       id, user_id: req.userId, source,
       generator_version: generatorVersion,
-      content: { ...options[0], options, profile_key: profileKey,
+      content: { ...options[0], options, profile_key: profileKey, profile_updated_at: currentProfile.updated_at ?? null,
         exercise_seen: batch.exerciseSeen, cycle_restarted: Boolean(batch.restarted),
         previous_batch_id: latest?.id ?? 'initial' },
     }, { onConflict: 'id', ignoreDuplicates: true }).select().maybeSingle());
@@ -206,7 +220,7 @@ api.post('/chat', aiLimit, async (req, res) => {
   const { diagnostics, ...response } = await arangcoAnswer(chatMessages(req.body?.messages), {
     timeZone: req.timeZone,
     profile: () => getProfile(req.db, req.userId),
-    recommendation: () => result(req.db.from('ai_recommendations').select('content, generated_at')
+    recommendation: () => result(req.db.from('ai_recommendations').select('content, generated_at, generator_version')
       .eq('user_id', req.userId).order('generated_at', { ascending: false }).order('id').limit(1).maybeSingle()),
     catalog: () => getCatalog(req.db),
     sessions: (start, end) => getSessions(req.db, start, end),

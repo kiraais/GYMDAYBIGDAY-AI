@@ -16,7 +16,7 @@ const groupArea = {
   'upper-back': 'pull', biceps: 'pull',
 };
 const score = { variety: 5, fresh: 4, recent: 3, strength: 2, endurance: 2 };
-export const VERSION = 'rules-v9';
+export const VERSION = 'rules-v10';
 const MAX_OPTIONS = 36;
 const MAX_SEARCH_CANDIDATES = 300;
 
@@ -34,7 +34,7 @@ export function trainingSummary(history, catalog, now = Date.now()) {
   let loadedSets = 0;
   for (const workout of history) {
     const hours = (now - Date.parse(workout.completed_at)) / 3600000;
-    if (hours < 0 || hours > 168) continue;
+    if (!Number.isFinite(hours) || hours < 0 || hours > 168) continue;
     sessions += 1;
     for (const entry of workout.workout_entries) {
       if (entry.repetitions > 0 || entry.duration_seconds > 0) completedExercises.add(entry.exercise_id);
@@ -59,7 +59,7 @@ export function recommendOptions(rawProfile, history, catalog, now, excludedIds)
     throw new InputError('Complete your fitness profile before generating a workout.', 422);
   }
 
-  const { objective, equipment, frequency, minutes } = current.workout_preferences;
+  const { objective, frequency, minutes, injuries } = current.workout_preferences;
   const { recent, sessions, loadedSets, completedExercises } = trainingSummary(history, catalog, now);
   const { eligible: compatible, unresolved } = exercisePreferences(current, catalog, completedExercises);
   if (unresolved.length) {
@@ -78,6 +78,8 @@ export function recommendOptions(rawProfile, history, catalog, now, excludedIds)
   const muscleMap = new Map(eligible.map(exercise => [exercise.id, groups(exercise)]));
   const recentLoad = new Map(eligible.map(exercise => [exercise.id,
     muscleMap.get(exercise.id).reduce((sum, muscle) => sum + (recent.get(muscle.slug) ?? 0), 0)]));
+  const cardioIds = new Set(eligible.filter(exercise =>
+    requiredEquipment(exercise.equipment).some(id => cardioEquipment.has(id))).map(exercise => exercise.id));
   function buildPlan(candidates, familiar = new Set()) {
     const selected = [];
     const areas = new Set();
@@ -93,11 +95,13 @@ export function recommendOptions(rawProfile, history, catalog, now, excludedIds)
         return (area && !areas.has(area) ? score.variety : 0) + (load ? 0 : score.fresh) -
           Math.min(12, load * score.recent) + (completedExercises.has(exercise.id) ? 1 : 0) +
           (strength && exercise.equipment !== 'none' ? score.strength : 0) +
-          (endurance && exercise.equipment === 'none' ? score.endurance : 0) - (familiar.has(exercise.id) ? 6 : 0);
+          (endurance && exercise.equipment === 'none' ? score.endurance : 0) +
+          (objective === 'Endurance Improvement' && cardioIds.has(exercise.id) ? score.endurance : 0) -
+          (familiar.has(exercise.id) ? 6 : 0);
       };
       remaining.sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name));
       const exercise = remaining.shift();
-      const cardio = requiredEquipment(exercise.equipment).some(id => cardioEquipment.has(id));
+      const cardio = cardioIds.has(exercise.id);
       const timed = timedExercise(exercise);
       const work = cardio ? (longSession ? 180 : 60) : timed ? prescription.seconds : prescription.reps * 3;
       const rest = prescription.rest + (longSession && !cardio ? 45 + Math.max(0, minutes - 90) : 0);
@@ -122,11 +126,21 @@ export function recommendOptions(rawProfile, history, catalog, now, excludedIds)
       for (const muscle of exercise.muscles) primaryCounts.set(muscle, (primaryCounts.get(muscle) ?? 0) + 1);
     }
     const muscles = [...primaryCounts].sort((a, b) => b[1] - a[1]).map(([name]) => name);
-    const gear = [...new Set(selected.flatMap(exercise => requiredEquipment(exercise.equipment)))]
-      .filter(id => id !== 'none').slice(0, 2).map(equipmentLabel).join(' & ') || 'Bodyweight';
+    const equipmentUsed = [...new Set(selected.flatMap(exercise => requiredEquipment(exercise.equipment)))]
+      .filter(id => id !== 'none').map(equipmentLabel);
+    const gear = equipmentUsed.slice(0, 2).join(' & ') || 'Bodyweight';
     const focus = areas.size >= 4 ? 'Full-Body' : muscles.slice(0, 2).join(' & ') || 'Mixed Movement';
     const style = { 'General Fitness': 'Conditioning', 'Muscle Building': 'Muscle Building',
       'Strength Improvement': 'Strength', 'Weight Management': 'Circuit', 'Endurance Improvement': 'Endurance' }[objective];
+    const demonstrated = selected.filter(exercise => completedExercises.has(exercise.exercise_id)).map(exercise => exercise.name);
+    const explanation = [
+      'Matches your ' + current.experience_level + ' experience and ' + objective.toLowerCase() +
+        ' goal within your ' + minutes + '-minute session.',
+      equipmentUsed.length ? 'Uses your available equipment: ' + equipmentUsed.join(', ') + '.' : 'Uses bodyweight only.',
+      (injuries.length || current.training_constraints) && 'Respects your saved exercise exclusions.',
+      demonstrated.length > 0 && 'Includes movements you recently logged: ' + demonstrated.slice(0, 3).join(', ') + '.',
+      recent.size > 0 && 'Recent training helped shape the exercise ranking.',
+    ].filter(Boolean).join(' ');
     return {
       title: (focus + ' ' + gear + ' ' + style).slice(0, 100).trim(), objective,
       preferred_minutes: minutes,
@@ -134,8 +148,7 @@ export function recommendOptions(rawProfile, history, catalog, now, excludedIds)
       estimated_minutes: Math.ceil(secondsUsed / 60),
       muscles,
       exercises: selected,
-      explanation: 'This ' + current.experience_level + ' session uses ' + gear + ' movements to support your ' +
-        objective.toLowerCase() + ' goal. It favors muscles with fewer recent sets.',
+      explanation,
       duration_note: secondsUsed < minutes * 50
         ? 'Matching exercises fill ' + Math.ceil(secondsUsed / 60) + ' of your preferred ' + minutes + ' minutes.' : null,
       recovery: recent.size

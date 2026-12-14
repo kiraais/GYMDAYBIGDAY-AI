@@ -264,6 +264,7 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
   const originalFetch = globalThis.fetch;
   const userId = '00000000-0000-4000-8000-000000000001';
   const profile = {
+    updated_at: '2026-12-14T00:00:00Z',
     user_id: userId, display_name: 'Fixture', age_years: 25, height_cm: 170, weight_kg: 65,
     experience_level: 'beginner', workout_preferences: { objective: 'General Fitness', minutes: 30, frequency: 3, equipment: [] },
   };
@@ -322,7 +323,8 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
       return Response.json([record]);
     }
     const id = url.searchParams.get('id');
-    return Response.json(id ? batches.filter(record => 'eq.' + record.id === id) : batches);
+    return Response.json(id ? batches.filter(record => 'eq.' + record.id === id) :
+      url.searchParams.get('limit') === '1' ? batches.slice(0, 1) : batches);
   };
   const server = createApp().listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -380,8 +382,16 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
     assert.equal(personalReads, 0);
     assert.match((await ask('How many workouts have I completed this week?')).reply, /1 workout this week/);
     assert.equal(personalReads, 1);
-    assert.equal((await ask('Who is the president of the Philippines?')).source, 'out_of_scope');
-    assert.equal(personalReads, 1);
+    const previous = batches[0];
+    profile.updated_at = '2026-12-15T00:00:00Z';
+    profile.workout_preferences.objective = 'Endurance Improvement';
+    const stale = await submit('/recommendations/' + previous.id, 'PUT', {});
+    assert.equal(stale.status, 409);
+    const updated = await submit('/recommendations/00000000-0000-4000-8000-000000000006', 'PUT', { previousBatch: previous.id });
+    assert.equal(updated.status, 200);
+    const next = await updated.json();
+    assert.equal(next.content.profile_updated_at, profile.updated_at);
+    assert.match(next.content.explanation, /endurance improvement goal/);
     const fill = await submit('/schedule/auto-fill', 'POST', {});
     assert.equal(fill.status, 404);
     const scheduledDay = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);

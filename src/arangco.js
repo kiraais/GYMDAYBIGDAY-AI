@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { knowledge, ragAnswer, recordKnowledgeGap } from './rag.js';
 import { recommendOptions } from './recommendation.js';
 import { InputError, requireInput, text } from './validation.js';
-import { missingProfileFields } from '../public/profile-fields.js';
+import { missingProfileFields, recommendationPredatesProfile } from '../public/profile-fields.js';
 
 const DAY = 86400000;
 const AUTO_TOPICS = new Set(['strength', 'frequency', 'cardio', 'recovery', 'nutrition', 'application']);
@@ -355,12 +355,13 @@ async function localAnswer(messages, readers, now) {
     if (!readers?.recommendation) return reply('Sign in as a member to view saved recommendations.');
     const [record, account] = await Promise.all([readers.recommendation(), readers.profile?.()]);
     if (!record?.content) return { ...reply('You have no saved recommendations. Open Recommendations to generate a workout.'), failure: 'DATA_NOT_FOUND', intent: 'FITNESS_RECOMMENDATIONS' };
+    if (recommendationPredatesProfile(record, account)) {
+      return reply('These saved recommendations predate your current profile. Generate a new plan in Recommendations.', [], 'personal_records');
+    }
     const plans = record.content.options ?? [record.content];
     const summary = plans.slice(0, 3).map(plan => [plan.title, plan.explanation,
       plan.exercises?.slice(0, 5).map(exercise => exercise.name).join(', ')].filter(Boolean).join(' · '));
-    const changed = Date.parse(account?.updated_at) > Date.parse(record.generated_at);
-    return reply((changed ? 'These saved recommendations predate your current profile. Generate a new plan in Recommendations.\n\n' :
-      'Your latest saved recommendations\n\n') + summary.join('\n\n'), [], 'personal_records');
+    return reply('Your latest saved recommendations\n\n' + summary.join('\n\n'), [], 'personal_records');
   }
   if (/\b(?:diagnos(?:e|is)|treat my|my injury|chest pain|faint(?:ing)?|sharp pain)\b/i.test(current)) {
     return reply('For symptoms or injuries, ask a qualified healthcare professional before changing your training.');

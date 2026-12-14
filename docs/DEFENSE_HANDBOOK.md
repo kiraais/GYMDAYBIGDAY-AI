@@ -1,109 +1,97 @@
-# GYMDAYBIGDAY AI Defense Handbook
+﻿# GymDayBigDay AI Defense Handbook
 
-**Presenters:** Francis and Frank  
-**Revision:** December 10, 2026
+Francis and Frank · December 15, 2026
 
-**Format:** Suggested speaker split, live demonstration, and SQL question guide
+## Frank · Member demo
 
-## 1. Opening and speaker split
+**Frank presents the complete member walkthrough.** Open with the problem, show the member's journey, then hand over to Francis. Leave the Admin interface and technical explanation for Francis.
 
-**Frank opens**
+> GymDayBigDay AI helps a person choose workouts that fit their goals and equipment, schedule them, and track what they actually complete. I’ll show that workflow with a fictional member account.
 
-> GYMDAYBIGDAY AI is a personal gym training system. It helps users plan workouts around their goals, available equipment, and time, then log what they actually completed and track their progress.
+1. **Sign in and open Fitness Profile.** Show the goal, experience level, equipment, physical limitations, weekly frequency, and preferred duration. Explain that one hour and 13 minutes is saved as 73 minutes. Use a prepared profile to keep the demo moving.
+2. **Open Exercise Library.** Search for a movement and filter by difficulty or equipment. Open a sourced Advanced movement if migration 18 is applied. Show **Request exercise** and **Your requests**. Use a prepared pending request for Francis to review.
+3. **Open Recommendations.** Generate a batch and expand **Exercises**. Point to the actual movement names, equipment, sets, reps or duration, rest, and workout explanation. Reroll to show another suitable option. Once the unseen pool is exhausted, the app starts a new cycle and avoids the previous workout when possible.
+4. **Open Schedule.** Use **Schedule workout** from a recommendation, or **New plan** from the calendar. Save it for today or a future date. Show the planned card and its targets. Previous dates are available for viewing. For a cancellation demo, use a separate disposable plan so the main demo can continue.
+5. **Open Workout Log.** Start the scheduled plan or show a prepared draft. Enter the sets actually completed, including reps or duration and load where applicable, then choose **Complete Workout**. Show the completed entry.
+6. **Open Overview and Progress.** Point out the activity summary, training history, charts, and a goal or measurement. An automatic goal counts eligible activity from its creation date, so create the demo goal before completing the demo session.
+7. **Open the orange robot launcher.** Ask “What’s my workout plan today?” while a plan still exists for today, or “What workouts did I complete this week?” after completion. Then ask “Show me my fitness profile.” Compare the reply with the visible record.
 
-| Presenter | Suggested part | What to show |
-|---|---|---|
-| Frank | Purpose, interface, recommendations, and workout workflow | Fitness Profile, Exercise Library, Recommendations, Schedule, Workout Log, and Progress |
-| Francis | PostgreSQL, Supabase Auth, table relationships, access control, and database tests | The schema files, an example policy, the workout save function, and migration order |
-| Both | Questions and closing | Frank handles user workflow and design questions. Francis handles SQL, ownership, validation, and persistence. |
+> Schedule records what I plan to do. Workout Log records what I actually did. If the plan called for three sets of ten and I completed two sets of eight, I log two sets of eight. That is what Progress and ARANGCO use.
 
-**Handoff from Frank to Francis**
+**Handoff**
 
-> We have seen how a user turns a recommendation into a scheduled workout and records a session. Francis will explain how the system stores those records and keeps each account's data private.
+> You’ve seen the member’s workflow from Fitness Profile through recommendations, scheduling, and logging. Francis will show how the backend protects those records, how administrators review exercises, and how ARANGCO answers from the app’s data.
 
-## 2. Frank's demo guide
+## Francis · Backend and SQL
 
-| Step | Action | Point to explain |
-|---|---|---|
-| 1 | Sign in with a prepared fictional test account. Open **Profile**. | The app uses the account's experience, objective, equipment, weekly frequency, and preferred duration. One hour and 13 minutes is stored as 73 minutes. If the training-preferences migration is applied, show how a named exercise or muscle group can be excluded. |
-| 2 | Open **Exercise Library** and filter by equipment or muscle group. | The catalog is shared across accounts and provides the exercise references used in workout plans. |
-| 3 | Generate recommendations, expand a card, and optionally reroll. | The rule-based engine filters exercises and chooses up to three distinct options per batch. AI can refine the explanation and recovery guidance. If the AI service is unavailable, built-in rules still provide workout options. Show **Swap** if a compatible exercise is available. |
-| 4 | Schedule one option. Open it in **Schedule**. | A scheduled workout is a plan. Its exercise targets and rest intervals carry into the logging workflow. With the training-preferences migration applied, **Auto-Fill Week with AI** fills open days through Sunday toward the profile target and preserves existing plans. |
-| 5 | Start a workout from the plan or enter actual start and finish times for a completed workout. Show the set fields and rest timer. | A completed session stores actual sets, reps, load or duration. Start and finish times drive the training-time charts. |
-| 6 | Open **Overview** and **Progress**. | Completed sessions feed the charts. Multiple sessions on the same day count as one active training day. Automatic goals can track workouts, training minutes, or measurement entries. An automatic goal counts eligible activity from the time the goal was created. |
-| 7 | Open the assistant panel and ask a short fitness question. | This is optional if the connection is slow. The assistant and recommendations are separate workflows. |
+> The browser sends a request to our Express API. Express verifies the Supabase Auth session and uses the signed-in account’s session for database queries. PostgreSQL applies Row-Level Security to decide which records the caller can access.
 
-**Prepare before presenting**
+**Explain the data model using one example**
 
-- Start the local preview with `npm.cmd run dev` and open [localhost](http://localhost:3001). The [public Render app](https://gymdaybigday-ai.onrender.com/) may serve a different deployed revision.
-- Confirm the target Supabase project has both migration 08 scripts listed below. Localhost and Render were confirmed to use the same Supabase project. Their deployed code can differ. Prepare a fictional profile, an existing completed workout, and an automatic goal. To demonstrate progress increasing on screen, create the goal before logging the workout you will use.
-- Sign in, try the full sequence once, and prepare screenshots as a fallback. Keep credentials off the shared screen. If a feature fails, describe the specific step that failed rather than claiming it passed.
+- **Identity.** Supabase Auth manages sign-in and verification. The Auth user ID identifies the member’s profile. The starter profile trigger provisions a row after email confirmation. The member completes their fitness details during onboarding.
+- **Catalog.** Exercises and muscle groups are connected through a junction table. A movement can have primary and secondary muscles. The same exercise ID links it to plans and logged sets.
+- **Plan and completion.** A schedule contains exercise targets. A completed session contains actual set entries and can link to the schedule. A unique index protects against duplicate completion of the same plan. The workout save function writes the parent and child rows together.
+- **History and progress.** Incomplete sessions stay outside completed-workout totals. Cancellation records a timestamp and moves the plan to history. Calendar date validation uses the browser timezone at the API and a database guard after migration 17.
+- **Privacy.** Explain the policy condition “auth.uid() equals user_id.” Owner checks apply to the existing and proposed row on updates. Admin membership has a separate permission check in Express and the relevant database operations.
 
-## 3. Francis's SQL part
+**Files to open during the defense**
 
-### Short speaking script
+- database/01_schema.sql and database/02_security_policies.sql for tables, foreign keys, and RLS.
+- database/11_workout_lifecycle.sql for saving workouts, drafts, and cancellation.
+- database/12_arangco_rag.sql for approved knowledge chunks and vector search.
+- database/14_confirmed_member_profiles.sql for starter profiles.
+- database/16_exercise_requests.sql and database/18_advanced_exercises_and_request_review.sql for review and publication.
+- database/17_manual_schedule_dates.sql for the schedule date guard.
 
-> Supabase hosts our PostgreSQL database and manages authentication. When a user makes a request, Express uses that user's session token to access Supabase. PostgreSQL then applies Row-Level Security policies to decide which rows the user may access.
->
-> We store planned workouts separately from completed workouts. A schedule has planned exercise rows with targets. A completed session has actual exercise sets, and it can reference the schedule it came from. This keeps the user's original plan separate from their training history.
->
-> The fill_workout_week function reads the signed-in user's weekly target, counts existing plans, and places new sessions on open days. It calls save_workout for each new plan.
->
-> We save a workout and its child rows in one SQL operation through the save_workout function. If a child row is invalid, the transaction rolls back. Foreign keys enforce valid relationships, and the user ID is part of key relationships so a private row cannot be linked to another account's workout. A unique index also prevents a scheduled workout from being logged twice.
+Show SQL in the IDE. Prepare the demo database beforehand using docs/DATABASE.md. For an existing project, apply only its missing migrations in order. Keep credentials and live personal records off the presentation screen.
 
-### Which tables to explain
+## Francis · Admin and AI
 
-| Area | Tables | Defense point |
-|---|---|---|
-| Identity | Supabase `auth.users`, application `profiles` | The profile uses the Auth user ID as its primary key and foreign key, so each account can have one profile. |
-| Shared catalog | `exercises`, `muscle_groups`, `exercise_muscle_groups` | The link table allows one exercise to target multiple muscle groups. |
-| Planned workouts | `workout_schedules`, `workout_schedule_items` | One schedule can contain multiple exercise targets. |
-| Actual training | `workout_sessions`, `workout_entries` | One session can contain multiple actual set entries. A session may point to the schedule it completes. |
-| Progress | `progress_records`, `fitness_goals` | Measurements are saved as separate dated records. The app calculates automatic goal progress from the user's eligible records. Manual goals retain an entered percentage. |
-| Recommendations | `ai_recommendations` | The app stores recommendation batches and rotation state per account. A reroll can avoid repeating recently shown options. |
+**Admin demonstration**
 
-### Explain a Row-Level Security policy
+1. Switch to a prepared admin account. Show **Activity** and explain that it summarizes member training and catalog usage.
+2. Open **Exercise Requests**. Identify the pending member request. Select **Accept**, show the validated exercise fields, and approve only a reviewed fictional example. Show the status, remarks, and reviewed date. Approval publishes to the shared Exercise Library. A rejected request records the rejection reason and stays outside the active catalog.
+3. Show **Exercise Catalog** and find the published movement. Explain that archiving preserves existing references in workout history. Open **AI Models** to show the active release and offline evaluation. In **Knowledge**, explain staging, approval, and indexing. Use prepared indexed data if semantic retrieval is part of the presentation.
 
-The ownership condition used by private tables is equivalent to:
+**Recommendation pipeline**
 
-```sql
-(select auth.uid()) = user_id
-```
+> Rules filter the catalog using experience, available equipment, exclusions, and session length. The local Random Forest ranks compatible workout plans when its release is available. Exercise IDs drive diversity and reroll cycling. Advanced workout recommendations require an adult Advanced profile, compatible equipment and limitations, and a recent completed log for that movement.
 
-> Supabase gets the current identity from the authenticated session. A row can only pass this rule if its owner matches that identity. For updates, the policy checks both the existing row and the replacement row, which also prevents changing ownership to a different account. SQL Editor queries run with an administrative connection, so our two-user isolation test uses actual authenticated app sessions.
+**ARANGCO pipeline**
 
-### Explain SQL file order
+> ARANGCO separates questions about personal records from shared fitness questions. Personal questions use caller-scoped queries and direct responses. For shared knowledge, the app can use approved local content, TF-IDF retrieval, and optional Gemini embeddings with Supabase pgvector. Gemini can synthesize a response from retrieved evidence and cite the selected sources. Approved excerpts are the fallback if synthesis fails.
 
-| File | What it does |
-|---|---|
-| `COMPLETE_DATABASE_SETUP.sql` | Runs the initial schema, security policies, and seed data together. Use it for a fresh Supabase project. |
-| `05_workout_operations.sql` | Adds workout notes, atomic workout saves, and duplicate completion prevention. |
-| `06_equipment_catalog_and_rotation.sql` | Extends the equipment catalog and guards recommendation batch transitions. |
-| `07_profile_pictures.sql` | Legacy optional migration. The app currently uses sidebar initials. |
-| `08_workout_rest_and_goal_targets.sql` | Stores rest intervals and automatic goal targets. Updates the existing workout save function. |
-| `08_training_preferences_and_week_fill.sql` | Adds training exclusions, exercise types, additional catalog entries, and the weekly scheduling function. |
-| `04_validation.sql` | Separately checks deployed table security metadata and seed counts. |
+A member asking about today’s workout can receive their saved plan through a database lookup. The assistant can also explain a named exercise using catalog instructions and source links. Catalog publication supports direct lookup immediately. General knowledge embeddings follow the separate Admin → Knowledge indexing workflow.
 
-For a fresh project, run the complete setup, 05, 06, both migration 08 files, and then 04 for validation. For an existing project, apply only the missing files. The two migration 08 files handle separate features. See the [database guide](DATABASE.md).
+## Rehearsal, evidence, and panel questions
 
-### Show the database without exposing account data
+**Prepare together**
 
-Open the SQL files in the IDE. Point to a foreign key in the initial schema, the row ownership condition in `02_security_policies.sql`, and the function definition in one of the migration files. Explain what the SQL does without executing a migration during the presentation. If you want to show live records, use a prepared fictional account.
+- Use one fictional member and one authorized demo admin. Prepare a pending exercise request, at least one completed workout, a goal, and a schedule. Keep passwords and keys off screen.
+- Start the preview with npm.cmd run dev and open http://localhost:3001. If presenting from Render, verify that https://gymdaybigday-ai.onrender.com serves the version you rehearsed. Confirm the relevant Supabase migrations beforehand.
+- Rehearse the switch from member to admin. Keep backup screenshots of the Workout Log, Exercise Requests, and AI Models screens. Use them to explain any live step that is blocked.
 
-## 4. Likely defense questions
+**Recorded evidence**
 
-**Why did the dashboard fail even though sign-in worked?** Auth succeeded, but a catalog query requested a database column the project did not yet have. The catalog now loads on the older schema. The newer training exclusions and weekly auto-fill still require the training-preferences migration.
+The latest recorded suite passed 199 automated tests. Headless Edge verified the exercise-request UI and Advanced filtering with fictional data. The 45-profile synthetic recommendation benchmark for the diversity revision measured repetition falling from 61.5% to 46.2%, with 100% equipment and duration compliance in that fixture. Real account isolation, email delivery, production Gemini, and hosted migration behavior require their own checks. Cite the benchmark as an engineering result from synthetic profiles and report the actual demo outcome separately.
 
-**Why are there two migration 08 files?** One handles rest intervals and automatic goals. The other handles training exclusions, exercise types, and weekly auto-fill. They are separate SQL scripts with different purposes.
+**Frank answers member questions**
 
-**What happens if the local model cannot load?** The recommendation engine still builds workouts using exercise data and established rules. ARANGCO AI reports that its model is unavailable.
+- **Why have Schedule and Workout Log?** Schedule holds intentions and targets. Workout Log holds actual completed work, including when the member performs fewer reps or sets than planned.
+- **Why does a reroll sometimes return fewer options?** The number of eligible exercises depends on the member’s profile and session length. A small pool yields fewer distinct options and may eventually reuse an eligible workout in a fresh cycle.
+- **What if a movement is missing?** Submit it from Exercise Library and track the decision under Your requests.
 
-**Why use a separate table for sets?** A session can contain many sets, and the sets may differ in reps, weight, or duration. Keeping each set in a row lets the app store the actual result.
+**Francis answers technical questions**
 
-**What happens if one set fails validation?** The workout-save SQL operation rolls back, so the session and its entries stay consistent.
+- **Who can see a member’s workout records?** The authenticated owner is checked by the API and RLS. Admin activity reports display aggregates.
+- **What if the model or Gemini is unavailable?** Workout recommendation rules can still construct eligible plans. Direct record answers and approved local knowledge are available through their own paths.
+- **How does a request become a shared exercise?** An admin reviews the submission. The database publishes the validated catalog entry and updates the request in the same transaction. Migration 18 records who reviewed it and when.
+- **What is the strongest project contribution?** Explain how compatible recommendations, account-specific chat, and reviewed catalog growth work together. The competitor assessment documents comparable products and the limits of the comparison.
 
-**Does logging a workout automatically complete every goal?** Only an automatic goal changes based on the tracked metric and target. A workout can contribute to workout-count and training-time goals. A measurement entry contributes to a measurement-count goal.
+**Closing**
 
-**How do you know the application works?** The latest recorded run passed all 14 automated tests, including a simulated signed-in dashboard against the older catalog. Edge also rendered the sign-in form on localhost. Full signed-in testing with real Supabase records, account isolation, live AI, and the latest Render deployment still need confirmation. Use [the test record](TESTING.md) to report additional checks before the defense.
+> GymDayBigDay AI connects recommendations with the work a member actually completes. The resulting records drive progress and help ARANGCO answer questions about the member’s own training. Administrator review keeps the shared exercise catalog accountable.
 
-**Is this for gym staff?** The project is designed around a person's training workflow. Gym operations such as billing, membership management, and class booking are outside its scope.
+**Reference files**
+
+docs/DATABASE.md · docs/RAG_ARCHITECTURE.md · docs/SYSTEM_ASSESSMENT.md · docs/TESTING.md
