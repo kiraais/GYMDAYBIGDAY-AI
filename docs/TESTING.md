@@ -300,3 +300,5 @@ Advanced catalog and request review. Isolated Edge reproduced literal [object HT
 - PASS — Headless Edge at 390 × 844 and 1280 × 900 verified Overview button removal, no horizontal overflow, and sidebar access to Workout Log and Recommendations with fictional data.
 - PASS — On 45 synthetic profiles, ranked precision@3 stayed at 86.67%, duration and equipment compliance stayed at 100%, and duplicate workouts stayed at zero. Exercise repetition moved from 46.22% to 46.15%. The benchmark used local inference.
 - BLOCKED — Hosted authenticated workflows were outside local verification.
+
+Progress empty-state guidance. npm.cmd test passed 201/201. Browser and hosted rendering were not checked.

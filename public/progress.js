@@ -102,8 +102,9 @@ export function progressPage(context) {
       actions(button('Edit', () => showEditor(type, record)), button('Delete', remove)));
   })) : empty(type === 'goals' ? 'No goals saved.' : 'No measurements in this period.');
 
-  function chart(title, labels, values, { type = 'bar', max, minPoints = 1, controls } = {}) {
-    if (values.length < minPoints) return panel(h('h3', {}, title), controls, empty('There are insufficient records for this chart.'));
+  function chart(title, labels, values, { type = 'bar', max, minPoints = 1, controls, emptyMessage } = {}) {
+    if (values.length < minPoints) return panel(h('h3', {}, title), controls,
+      empty(emptyMessage ?? 'There are insufficient records for this chart.'));
     const canvas = h('canvas', { role: 'img', 'aria-label': title });
     const graph = h('div', { class: 'chart' }, canvas);
     const valuesList = h('details', {}, h('summary', {}, 'View values'),
@@ -156,9 +157,13 @@ export function progressPage(context) {
         chart('Workout frequency', daily.map(([day]) => day), report.sessions.length ? daily.map(([, value]) => value.sessions) : []),
         chart('Training duration (minutes)', daily.map(([day]) => day), report.sessions.length ? daily.map(([, value]) => Math.round(value.minutes * 10) / 10) : []),
         chart('Sets by primary muscle group', muscleValues.map(([name]) => name), muscleValues.map(([, count]) => count)),
-        chart('Current goal progress (%)', report.goals.map(goal => goal.title), report.goals.map(goal => Number(goal.progress_percent)), { max: 100 }),
+        chart('Current goal progress (%)', report.goals.map(goal => goal.title), report.goals.map(goal => Number(goal.progress_percent)),
+          { max: 100, emptyMessage: 'Select Add goal above to start tracking a target.' }),
         chart('Exercise performance', performance.map(([day]) => day), performance.map(([, value]) => value[preferences.metric]),
-          { type: 'line', minPoints: 2, controls: performanceFilters }),
+          { type: 'line', minPoints: 2, controls: choices.length ? performanceFilters : null,
+            emptyMessage: choices.length
+              ? 'Choose a metric you logged for this exercise on at least two different days in the selected period.'
+              : 'Use Workout Log to record sets for an exercise on two different days in the selected period.' }),
       ), h('h2', {}, 'Measurement history'), records('measurements', [...report.measurements].reverse()),
       h('h2', {}, 'Current goals'), records('goals', report.goals),
     );
