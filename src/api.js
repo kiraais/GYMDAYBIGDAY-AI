@@ -166,7 +166,8 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
 
     const plans = rankWorkouts(recommendOptions(currentProfile, history, catalog), currentProfile, history, catalog);
     const profileKey = createHash('sha256').update(JSON.stringify([
-      VERSION, currentProfile.experience_level, currentProfile.workout_preferences, currentProfile.training_constraints,
+      VERSION, currentProfile.age_years, currentProfile.gender, currentProfile.height_cm, currentProfile.weight_kg,
+      currentProfile.experience_level, currentProfile.workout_preferences, currentProfile.training_constraints,
     ])).digest('hex');
     const poolKey = createHash('sha256').update(JSON.stringify([
       modelVersion, profileKey, history, plans,
@@ -197,6 +198,8 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
 api.post('/chat', aiLimit, async (req, res) => {
   const { diagnostics, ...response } = await arangcoAnswer(chatMessages(req.body?.messages), {
     profile: () => getProfile(req.db, req.userId),
+    recommendation: () => result(req.db.from('ai_recommendations').select('content, generated_at')
+      .eq('user_id', req.userId).order('generated_at', { ascending: false }).order('id').limit(1).maybeSingle()),
     catalog: () => getCatalog(req.db),
     sessions: (start, end) => getSessions(req.db, start, end),
     schedules: (start, end) => getSchedules(req.db, start, end),

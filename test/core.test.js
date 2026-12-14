@@ -185,9 +185,10 @@ test('ARANGCO uses approved help, handles uncertainty, and restricts personalize
   assert.match(photo.reply, /uploads are unavailable/);
   assert.ok(photo.sources.length);
   assert.match((await arangcoAnswer(question('How many should I do?'), readers)).reply, /sets or repetitions/);
-  assert.match((await arangcoAnswer(question('Explain quantum mechanics'), readers, undefined, async () => null)).reply, /enough verified information/);
-  assert.equal((await arangcoAnswer(question('Can you write my programming assignment?'), readers, undefined, async () => 'A general reply.')).source, 'general_ai');
-  assert.equal((await arangcoAnswer(question('Explain quantum mechanics'), readers, undefined, async () => null)).source, 'fallback_unavailable');
+  const unexpected = async () => assert.fail('Unrelated questions should make no AI requests');
+  assert.match((await arangcoAnswer(question('Explain quantum mechanics'), readers, undefined, unexpected,
+    { search: unexpected, generate: unexpected })).reply, /only assist with fitness/);
+  assert.equal((await arangcoAnswer(question('Can you write my programming assignment?'), readers)).source, 'out_of_scope');
   assert.match((await arangcoAnswer(question('How many workouts have I completed this week?'))).reply, /member account/);
   const wall = exercise('wall', 'wall-press', 'chest');
   const bench = exercise('bench', 'bench-press', 'chest', 'barbell', 'intermediate');

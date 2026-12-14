@@ -1,0 +1,38 @@
+[
+  {
+    "id": "progressive_overload",
+    "topic": "strength",
+    "keywords": "progressive overload progression gradually increase challenge resistance load",
+    "answer": "Progressive overload means gradually increasing the challenge as you adapt. For example, you can add a repetition when your current sets feel manageable and you can keep good form.",
+    "source": { "title": "ACSM resistance training position stand", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/" },
+    "reviewed": "2026-12-14",
+    "approval": "approved"
+  },
+  {
+    "id": "muscle_groups",
+    "topic": "strength",
+    "keywords": "what is a muscle group primary secondary anatomy chest quadriceps exercise library",
+    "answer": "A muscle group is a collection of muscles. In the Exercise Library, primary groups are the main targets and secondary groups assist the movement. You can filter the library by muscle group.",
+    "source": { "title": "GYMDAYBIGDAY AI Exercise Library", "url": "/" },
+    "reviewed": "2026-12-14",
+    "approval": "approved"
+  },
+  {
+    "id": "protein_basics",
+    "topic": "nutrition",
+    "keywords": "protein need how much grams nutrition food meals",
+    "answer": "A personal protein target depends on individual needs. For general guidance, include a variety of protein foods in regular meals, such as beans, eggs, fish, or other foods you enjoy.",
+    "source": { "title": "CDC healthy eating guidance", "url": "https://www.cdc.gov/healthy-weight-growth/losing-weight/" },
+    "reviewed": "2026-12-14",
+    "approval": "approved"
+  },
+  {
+    "id": "sleep_recovery",
+    "topic": "recovery",
+    "keywords": "sleep recovery bedtime wake up schedule caffeine rest",
+    "answer": "To support recovery, try going to bed and waking up at consistent times. Keep your room cool and quiet and avoid caffeine late in the day if it interferes with sleep.",
+    "source": { "title": "CDC About Sleep", "url": "https://www.cdc.gov/sleep/about/" },
+    "reviewed": "2026-12-14",
+    "approval": "approved"
+  }
+]

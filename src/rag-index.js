@@ -12,10 +12,18 @@ export async function stageKnowledge(db, chunks = knowledge().chunks) {
   if (!chunks.length) return 0;
   const existing = new Map((await indexStatus(db)).map(row => [row.id, row]));
   const newRows = chunks.filter(chunk => !existing.has(chunk.id));
-  // Never overwrite a reviewed row during a repeat import.
   if (newRows.length) await result(db.from('rag_chunks').upsert(
     newRows.map(chunk => ({ ...chunk, approved: false })), { onConflict: 'id', ignoreDuplicates: true }));
   return newRows.length;
+}
+
+export async function replaceKnowledgeChunk(db, chunk) {
+  const current = await result(db.from('rag_chunks').select('hash').eq('id', chunk.id).maybeSingle());
+  if (!current || current.hash === chunk.hash) return false;
+  const updated = await result(db.from('rag_chunks').update({
+    ...chunk, approved: false, embedding_model: null, embedding: null,
+  }).eq('id', chunk.id).eq('hash', current.hash).select('id').maybeSingle());
+  return Boolean(updated);
 }
 
 export async function reindexKnowledge(db) {

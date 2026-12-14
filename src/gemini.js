@@ -35,7 +35,9 @@ export async function groundedAnswer(question, evidence) {
     model, contents: JSON.stringify({ question: sanitize(question), evidence: evidence.map((item, index) =>
       ({ id: index + 1, text: sanitize(item.body) })) }),
     config: {
-      abortSignal: AbortSignal.timeout(7000), maxOutputTokens: 900, responseMimeType: 'application/json',
+      abortSignal: AbortSignal.timeout(7000),
+      maxOutputTokens: Math.max(200, Math.min(900, Number(process.env.RAG_OUTPUT_TOKENS) || 400)),
+      responseMimeType: 'application/json',
       responseSchema: { type: 'OBJECT', required: ['answer', 'citations'], properties: {
         answer: { type: 'STRING' }, citations: { type: 'ARRAY', items: { type: 'INTEGER' } },
       } },

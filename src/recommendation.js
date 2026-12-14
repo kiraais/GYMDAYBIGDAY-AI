@@ -16,7 +16,7 @@ const groupArea = {
   'upper-back': 'pull', biceps: 'pull',
 };
 const score = { variety: 5, fresh: 4, recent: 3, strength: 2, endurance: 2 };
-export const VERSION = 'rules-v5';
+export const VERSION = 'rules-v6';
 const MAX_OPTIONS = 36;
 const MAX_SEARCH_CANDIDATES = 300;
 
@@ -29,6 +29,7 @@ export function groups(exercise) {
 export function trainingSummary(history, catalog, now = Date.now()) {
   const exercises = new Map(catalog.map(exercise => [exercise.id, exercise]));
   const recent = new Map();
+  const completedExercises = new Set();
   let sessions = 0;
   let loadedSets = 0;
   for (const workout of history) {
@@ -36,6 +37,7 @@ export function trainingSummary(history, catalog, now = Date.now()) {
     if (hours < 0 || hours > 168) continue;
     sessions += 1;
     for (const entry of workout.workout_entries) {
+      if (entry.repetitions > 0 || entry.duration_seconds > 0) completedExercises.add(entry.exercise_id);
       const loaded = Number(entry.weight_kg) > 0;
       if (loaded) loadedSets += 1;
       if (hours > 48) continue;
@@ -46,7 +48,7 @@ export function trainingSummary(history, catalog, now = Date.now()) {
       }
     }
   }
-  return { recent, sessions, loadedSets };
+  return { recent, sessions, loadedSets, completedExercises };
 }
 
 export function recommendOptions(rawProfile, history, catalog, now) {
@@ -58,7 +60,7 @@ export function recommendOptions(rawProfile, history, catalog, now) {
   }
 
   const { objective, equipment, frequency, minutes } = current.workout_preferences;
-  const { recent, sessions, loadedSets } = trainingSummary(history, catalog, now);
+  const { recent, sessions, loadedSets, completedExercises } = trainingSummary(history, catalog, now);
   const { eligible, unresolved } = exercisePreferences(current, catalog);
   if (unresolved.length) {
     throw new InputError('Use catalog exercise or muscle names for exclusions in your profile. Review: ' + unresolved.join(', '), 422);
@@ -87,7 +89,8 @@ export function recommendOptions(rawProfile, history, catalog, now) {
         const strength = objective === 'Strength Improvement' || objective === 'Muscle Building';
         const endurance = objective === 'Endurance Improvement' || objective === 'Weight Management';
         return (area && !areas.has(area) ? score.variety : 0) + (load ? 0 : score.fresh) -
-          Math.min(12, load * score.recent) + (strength && exercise.equipment !== 'none' ? score.strength : 0) +
+          Math.min(12, load * score.recent) + (completedExercises.has(exercise.id) ? 1 : 0) +
+          (strength && exercise.equipment !== 'none' ? score.strength : 0) +
           (endurance && exercise.equipment === 'none' ? score.endurance : 0);
       };
       remaining.sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name));

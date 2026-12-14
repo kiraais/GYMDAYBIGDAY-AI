@@ -173,3 +173,11 @@ Admin AI Models now identifies the intent classifier, knowledge retrieval method
 ## ARANGCO RAG
 
 Added bundled lexical retrieval, optional pgvector search and Gemini synthesis, a staged admin index workflow, and 29 validated bundled chunks. Removed existing merge markers in the recovery route and retained the checked-in provider cooldown behavior. npm.cmd test passed 26/26 and local preview assets returned HTTP 200. Live indexing, Python, authenticated browser, and deployment checks remain pending.
+
+Resolved committed merge markers in public/app.js that prevented browser startup. Kept the retryable recovery startup and provider cooldown messages. npm.cmd test passed 26/26 and the locally served app module passed syntax validation.
+
+Added nullable profile gender in migration 13, demonstrated performance ranking, profile-based recommendation freshness checks, exercise details that follow swaps, and private chat profile and recommendation summaries. Added bounded admin knowledge gaps and replacement through review. Grounded output defaults to 400 tokens and retrieved evidence to 3000 characters. npm.cmd test passed 27/27. Live migration and Gemini measurements remain pending.
+
+Fixed ARANGCO routing for upcoming workouts, saved equipment, profile editing, password reset guidance, and common fitness questions. Added four sourced knowledge entries and explicit handling of requests for another account's records. Eleven regression prompts passed without external retrieval or generation. npm.cmd test passed 28/28.
+
+ARANGCO now resolves common profile follow-ups using the caller's saved profile and requires a workout-history subject before selecting the classifier's history route. npm.cmd test passed 29/29.

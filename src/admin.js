@@ -5,8 +5,8 @@ import { equipmentNames } from '../public/equipment.js';
 import { getCatalog, getMuscleGroups, result } from './data.js';
 import { choice, InputError, levels, requireInput, text, uuid } from './validation.js';
 import rateLimit from 'express-rate-limit';
-import { chunksFor, embeddingModel, knowledge, retrievalStatus, vectorSearch } from './rag.js';
-import { indexStatus, reindexKnowledge, stageKnowledge } from './rag-index.js';
+import { chunksFor, embeddingModel, knowledge, knowledgeGaps, retrievalStatus, vectorSearch } from './rag.js';
+import { indexStatus, reindexKnowledge, replaceKnowledgeChunk, stageKnowledge } from './rag-index.js';
 
 export async function hasAdminMembership(req) {
   const membership = await req.db.from('admin_memberships').select('user_id')
@@ -33,7 +33,7 @@ admin.post('/ai/chat', knowledgeLimit, async (req, res) => res.json(await arangc
 
 admin.get('/ai/knowledge', async (req, res) => {
   res.json({ rows: await indexStatus(req.db), bundled: knowledge().chunks.length,
-    model: embeddingModel(), retrieval: retrievalStatus() });
+    model: embeddingModel(), retrieval: retrievalStatus(), gaps: knowledgeGaps() });
 });
 admin.post('/ai/knowledge/stage', knowledgeLimit, async (req, res) => {
   res.json({ staged: await stageKnowledge(req.db) });
@@ -42,12 +42,18 @@ admin.post('/ai/knowledge/import', knowledgeLimit, async (req, res) => {
   requireInput(modelVersion && Array.isArray(req.body?.entries) && req.body.entries.length <= 40, 'Invalid knowledge import.');
   const { chunks, issues } = chunksFor(req.body.entries, modelVersion);
   requireInput(!issues.length, issues.join('; '));
+  if (req.body.replace === true) {
+    requireInput(chunks.length === 1, 'Submit one prepared chunk to update an existing entry.');
+    res.json({ updated: await replaceKnowledgeChunk(req.db, chunks[0]) });
+    return;
+  }
   res.json({ staged: await stageKnowledge(req.db, chunks) });
 });
 admin.put('/ai/knowledge/review', knowledgeLimit, async (req, res) => {
   const id = text(req.body?.id, 'knowledge ID', 220);
   requireInput(typeof req.body?.approved === 'boolean', 'Choose an approval status.');
-  const row = await result(req.db.from('rag_chunks').update({ approved: req.body.approved }).eq('id', id)
+  const row = await result(req.db.from('rag_chunks').update(req.body.approved ? { approved: true } :
+    { approved: false, embedding: null, embedding_model: null }).eq('id', id)
     .select('id').maybeSingle());
   if (!row) throw new InputError('Knowledge entry unavailable.', 404);
   res.json(row);

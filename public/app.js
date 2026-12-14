@@ -244,6 +244,7 @@ function profilePage() {
       account = await request('/profile', 'PUT', {
         display_name: fields.get('display_name'), age_years: numeric(fields, 'age_years'),
         height_cm: numeric(fields, 'height_cm'), weight_kg: numeric(fields, 'weight_kg'),
+        ...(fields.get('gender') || Object.hasOwn(current, 'gender') ? { gender: fields.get('gender') } : {}),
         experience_level: fields.get('experience_level'),
         ...(Object.hasOwn(current, 'training_constraints') || fields.get('training_constraints')?.trim()
           ? { training_constraints: fields.get('training_constraints') } : {}),
@@ -256,6 +257,7 @@ function profilePage() {
     }, grid(
       field('Display name', 'display_name', { value: current.display_name, required: true, maxlength: 80 }),
       field('Age (18+)', 'age_years', { type: 'number', value: current.age_years, min: 18, max: 120, required: true }),
+      field('Gender', 'gender', { values: [['', 'Select gender'], ['male', 'Male'], ['female', 'Female']], value: current.gender ?? '' }),
       field('Height (cm)', 'height_cm', { type: 'number', value: current.height_cm, min: 30, max: 300, step: '.01', required: true }),
       field('Weight (kg)', 'weight_kg', { type: 'number', value: current.weight_kg, min: 2, max: 750, step: '.01', required: true }),
       field('Experience', 'experience_level', { values: [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']], value: current.experience_level }),

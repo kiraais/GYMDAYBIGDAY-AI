@@ -51,7 +51,9 @@ export function loadKnowledge(version = modelVersion) {
   const revision = version.at(-1);
   const entries = ['fitness', 'application'].flatMap(name =>
     JSON.parse(readFileSync(new URL('../ai/datasets/' + name + '.v' + revision + '.json', import.meta.url), 'utf8')));
-  entries.push(...JSON.parse(readFileSync(new URL('../ai/datasets/rag-application.v1.json', import.meta.url), 'utf8')));
+  for (const name of ['rag-application', 'rag-fitness']) {
+    entries.push(...JSON.parse(readFileSync(new URL('../ai/datasets/' + name + '.v1.json', import.meta.url), 'utf8')));
+  }
   const currentAnswers = {
     workout_draft: 'To finish an existing incomplete workout, open Workout Log, select Continue, and choose Complete Workout after entering your sets and times. New workouts are saved on completion.',
     logging: 'Start a planned or recommended workout, or use Log workout to record a past session. Enter each completed set and the workout times, then choose Complete Workout.',
@@ -63,6 +65,12 @@ export function loadKnowledge(version = modelVersion) {
 let bundled;
 const counters = { lookups: 0, insufficient: 0, vectorFailures: 0, grounded: 0 };
 export const retrievalStatus = () => ({ ...counters });
+const gaps = [];
+export const knowledgeGaps = () => gaps.slice().reverse();
+export function recordKnowledgeGap(intent, reason, diagnostics) {
+  gaps.push({ intent, reason, at: new Date().toISOString(), evidenceCount: diagnostics?.selected ?? 0 });
+  if (gaps.length > 50) gaps.shift();
+}
 export function knowledge() {
   return bundled ??= loadKnowledge();
 }
@@ -119,8 +127,15 @@ export async function ragAnswer(question, { search, generate = groundedAnswer, t
   } catch {
     vectorFailed = true;
   }
-  const evidence = fuse(lexical, semantic, limit);
-  const diagnostics = { lexical: lexical.length, semantic: semantic.length, vectorFailed, selected: evidence.length };
+  const configuredBudget = Number(process.env.RAG_CONTEXT_CHARACTERS ?? 3000);
+  let budget = Number.isInteger(configuredBudget) ? Math.max(1000, Math.min(10000, configuredBudget)) : 3000;
+  const evidence = fuse(lexical, semantic, limit).filter(chunk => {
+    if (chunk.body.length > budget) return false;
+    budget -= chunk.body.length;
+    return true;
+  });
+  const diagnostics = { lexical: lexical.length, semantic: semantic.length, vectorFailed,
+    vectorConfigured: Boolean(search && embeddingModel()), selected: evidence.length };
   counters.lookups++;
   if (vectorFailed) counters.vectorFailures++;
   if (!evidence.length) {
@@ -134,6 +149,8 @@ export async function ragAnswer(question, { search, generate = groundedAnswer, t
     counters.grounded++;
     return { answer: output.answer, sources: uniqueSources(sources), mode: 'rag_grounded', diagnostics };
   }
+  diagnostics.generationFailed = Boolean(generate !== groundedAnswer ||
+    (process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL));
   return { answer: evidence.slice(0, 2).map(item => item.body).join('\n\n'),
     sources: uniqueSources(evidence.slice(0, 2).map(item => item.source)), mode: 'dataset', diagnostics };
 }

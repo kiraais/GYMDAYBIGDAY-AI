@@ -322,7 +322,7 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
     assert.equal(personalReads, 0);
     assert.match((await ask('How many workouts have I completed this week?')).reply, /1 workout this week/);
     assert.equal(personalReads, 1);
-    assert.equal((await ask('Who is the president of the Philippines?')).source, 'general_ai');
+    assert.equal((await ask('Who is the president of the Philippines?')).source, 'out_of_scope');
     assert.equal(personalReads, 1);
     const fill = await submit('/schedule/auto-fill', 'POST', { today: new Date().toISOString().slice(0, 10) });
     assert.equal(fill.status, 200);

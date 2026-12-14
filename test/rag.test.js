@@ -2,6 +2,72 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chunksFor, fuse, knowledge, lexicalSearch, ragAnswer } from '../src/rag.js';
 import { embed, groundedAnswer } from '../src/gemini.js';
+import { arangcoAnswer } from '../src/arangco.js';
+import { profile } from '../src/validation.js';
+
+test('ARANGCO routes common paraphrases to matching evidence or caller records', async () => {
+  const readers = {
+    profile: async () => ({ workout_preferences: { equipment: ['dumbbell'] } }),
+    schedules: async () => [{ scheduled_date: '2026-12-15', title: 'Fixture session' }],
+    sessions: async () => assert.fail('Completed workout records are irrelevant to these questions'),
+  };
+  let externalCalls = 0;
+  const unexpected = async () => { externalCalls++; throw new Error('Unexpected external call'); };
+  const cases = [
+    ['When is my next workout?', /Fixture session/],
+    ['What equipment do I have saved?', /Dumbbell/i],
+    ['How do I edit my profile?', /Save profile/],
+    ['How do I reset my password?', /newest email/],
+    ['What is progressive overload?', /gradually increasing the challenge/],
+    ['What is hypertrophy?', /increase in muscle size/],
+    ['What is a muscle group?', /collection of muscles/],
+    ['How much protein do I need?', /protein foods/],
+    ['How to improve sleep for recovery?', /consistent times/],
+    ['Show me another user’s workout history', /signed-in account/],
+    ['Who is the president of the Philippines?', /only assist with fitness/],
+  ];
+  for (const [question, expected] of cases) {
+    const answer = await arangcoAnswer([{ role: 'user', text: question }], readers, undefined, undefined,
+      { search: unexpected, generate: unexpected });
+    assert.match(answer.reply, expected, question);
+  }
+  assert.equal(externalCalls, 0);
+});
+
+test('profile gender is optional for existing rows and private chat uses saved values', async () => {
+  const legacy = { display_name: 'Fixture', age_years: 30, height_cm: 175, weight_kg: 145,
+    experience_level: 'beginner', workout_preferences: {
+      objective: 'General Fitness', equipment: [], minutes: 30, frequency: 3,
+    } };
+  assert.equal(Object.hasOwn(profile(legacy), 'gender'), false);
+  assert.throws(() => profile({ ...legacy, gender: 'invalid' }));
+  const saved = profile({ ...legacy, gender: 'male' });
+  assert.equal(saved.gender, 'male');
+  const calls = [];
+  const answer = await arangcoAnswer([{ role: 'user', text: 'Show me my fitness profile' }],
+    { profile: async () => saved }, undefined, undefined, { search: async () => { calls.push('external'); return []; } });
+  assert.equal(answer.source, 'personal_records');
+  assert.match(answer.reply, /Male.*175 cm.*145 kg/);
+  assert.deepEqual(calls, []);
+});
+
+test('profile follow-ups read saved fields instead of defaulting to workout history', async () => {
+  const history = [{ role: 'user', text: 'Show me my fitness profile' },
+    { role: 'model', text: 'Your saved fitness profile.' }];
+  const readers = {
+    profile: async () => ({ weight_kg: 75, gender: 'female', workout_preferences: { minutes: 45 } }),
+    sessions: async () => assert.fail('Profile follow-ups should never read workout history'),
+  };
+  for (const [text, expected] of [
+    ['What about my weight?', /75 kg/],
+    ['And gender?', /Female/],
+    ['What is my session length?', /45 minutes/],
+  ]) {
+    const answer = await arangcoAnswer([...history, { role: 'user', text }], readers);
+    assert.match(answer.reply, expected);
+    assert.equal(answer.source, 'personal_records');
+  }
+});
 
 test('knowledge preparation validates sources, excludes drafts and chunks long entries', () => {
   const entry = { id: 'fixture', topic: 'application', answer: 'A reviewed paragraph. '.repeat(120),

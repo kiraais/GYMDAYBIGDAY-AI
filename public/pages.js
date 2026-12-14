@@ -70,6 +70,7 @@ function recommendationCard(context, record, plan) {
     context.open(kind === 'schedule' ? 'schedule' : 'workouts');
   };
   const difficulty = plan.difficulty ?? 'Not recorded';
+  const difficultyBadge = pill(difficulty);
   const tags = actions();
   const updateTags = () => {
     const counts = new Map();
@@ -88,14 +89,25 @@ function recommendationCard(context, record, plan) {
   };
   updateTags();
   const list = h('ul', { class: 'mb-0 stack' }, exercises.map(exercise => {
-    const name = h('strong', {}, exercise.name);
-    const gear = h('span', {}, equipmentLabel(exercise.equipment));
+    const name = h('strong');
+    const gear = h('span');
+    const details = h('div', { class: 'muted' });
+    function renderExercise() {
+      const item = byId.get(exercise.exercise_id);
+      name.textContent = item?.name ?? exercise.name;
+      gear.textContent = equipmentLabel(item?.equipment ?? exercise.equipment);
+      details.replaceChildren(...[item?.difficulty, item && musclesOf(item).join(', '), item?.instructions]
+        .filter(Boolean).map(value => h('div', {}, value)));
+    }
+    renderExercise();
     const swap = button('Swap', () => {
       const candidate = swapExercise(catalog, context.account, exercise.exercise_id, exercises.map(item => item.exercise_id));
       if (!candidate) return context.notify('No unused exercise matches this muscle group and your profile.', true);
-      Object.assign(exercise, { exercise_id: candidate.id, name: candidate.name, equipment: candidate.equipment });
-      name.textContent = candidate.name;
-      gear.textContent = equipmentLabel(candidate.equipment);
+      Object.assign(exercise, { exercise_id: candidate.id, name: candidate.name, equipment: candidate.equipment,
+        difficulty: candidate.difficulty });
+      renderExercise();
+      difficultyBadge.textContent = ['advanced', 'intermediate', 'beginner'].find(level =>
+        exercises.some(item => (byId.get(item.exercise_id)?.difficulty ?? item.difficulty) === level)) ?? difficulty;
       title.textContent = (exercises.slice(0, 2).map(item => item.name).join(' & ') + ' Workout').slice(0, 100);
       summary.textContent = 'This workout targets your ' + plan.objective.toLowerCase() +
         ' goal using movements that match your equipment, experience, and exclusions.';
@@ -103,7 +115,8 @@ function recommendationCard(context, record, plan) {
       context.notify('Swapped to ' + candidate.name + '.');
     });
     return h('li', {}, name, ' · ' + exercise.sets + ' sets of ' + (exercise.reps ? exercise.reps + ' reps' : exercise.seconds + ' seconds') +
-      ' · rest ' + exercise.rest_seconds + ' seconds · ', gear, actions(swap));
+      ' · rest ' + exercise.rest_seconds + ' seconds · ', gear,
+      h('details', {}, h('summary', {}, 'Exercise details'), details), actions(swap));
   }));
   const oldTitle = /\b(?:alternative \d+|workout)$/i.test(plan.title ?? '') && !plan.preferred_minutes;
   const title = h('h2', { class: 'recommendation-title mb-0' }, oldTitle
@@ -111,7 +124,7 @@ function recommendationCard(context, record, plan) {
     : plan.title || 'Saved workout');
   const summary = h('p', { class: 'mb-0' }, plan.explanation);
   return panel(title, actions(pill(plan.model_version ? 'Model-ranked' : (plan.source ?? record.source) === 'ai' ? 'Saved recommendation' : 'Rule-based'),
-    pill(plan.estimated_minutes + ' min'), pill(difficulty)), tags,
+    pill(plan.estimated_minutes + ' min'), difficultyBadge), tags,
   h('div', {}, h('h3', {}, 'Why this workout?'), summary),
   plan.duration_note && empty(plan.duration_note),
   actions(button('Start Workout', () => draft('session'), 'accent'), button('Schedule workout', () => draft('schedule'))),
@@ -124,7 +137,8 @@ export function recommendationPage(context) {
   const preferences = context.account.workout_preferences;
   const available = new Set(exercisePreferences(context.account, context.data.catalog).eligible.map(exercise => exercise.id));
   const saved = latest ? (latest.content?.options ?? [latest.content]).slice(0, 3) : [];
-  const options = saved.filter(plan => !Array.isArray(plan?.exercises) || (
+  const stale = Date.parse(context.account.updated_at) > Date.parse(latest?.generated_at);
+  const options = stale ? [] : saved.filter(plan => !Array.isArray(plan?.exercises) || (
     plan.objective === preferences.objective &&
     (plan.preferred_minutes ?? preferences.minutes) === preferences.minutes &&
     plan.estimated_minutes <= preferences.minutes &&

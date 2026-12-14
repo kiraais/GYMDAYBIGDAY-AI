@@ -50,8 +50,11 @@ export function profile(body) {
   return {
     display_name: text(body.display_name, 'display name', 80),
     age_years: number(body.age_years, 'adult age', 18, 120, true),
-    height_cm: number(body.height_cm, 'height', 30, 300),
-    weight_kg: number(body.weight_kg, 'weight', 2, 750),
+    height_cm: number(body.height_cm, 'height in centimeters', 30, 300),
+    weight_kg: number(body.weight_kg, 'weight in kilograms', 2, 750),
+    ...(Object.hasOwn(body, 'gender') ? {
+      gender: body.gender === '' || body.gender === null ? null : choice(body.gender, 'gender', ['male', 'female']),
+    } : {}),
     experience_level: choice(body.experience_level, 'experience level', levels),
     ...(Object.hasOwn(body, 'training_constraints') ? {
       training_constraints: text(body.training_constraints?.trim?.() ?? body.training_constraints, 'training constraints', 1000, true),

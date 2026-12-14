@@ -202,3 +202,11 @@ Admin AI Models tab. Frontend syntax and npm.cmd test passed (21/21). Confirmed 
 ## ARANGCO retrieval
 
 The local preview on port 3001 served the app, health endpoint, and updated JavaScript with HTTP 200. Offline checks covered approved-content import, duplicate suppression, fusion, citation validation, provider failure fallback, and the Gemini SDK request format with mocked HTTP responses. npm.cmd test passed 26/26. The runtime recommendation check ran on 45 synthetic profiles. Python launchers did not start, and live migration, RLS, Gemini, indexing, signed-in browser interaction, and Render capacity remain unverified.
+
+Startup regression check. npm.cmd test passed 26/26. Local preview served the app shell, Auth configuration, Supabase SDK, and app module with HTTP 200. The served module passed Node syntax validation. Browser sign-in and Render remain unverified.
+
+System enhancement. Baseline npm.cmd test passed 26/26 and updated suite passed 27/27. The bundled 77-exercise audit found zero missing or duplicate IDs and names. Offline recommendation evaluation used 45 synthetic profiles and reported 100% equipment and duration compliance and 86.7% precision@3. Lexical retrieval found 8/8 targets versus 7/8 for the original topic-routed search. Profile chat and unrelated queries bypass Gemini in tests. Live gender persistence, knowledge indexing, browser sign-in, and provider token and cost measurements remain unverified.
+
+ARANGCO question audit. Sent 20 sample prompts to the local answer pipeline with fictional readers and added 11 regression prompts covering routing, relevance, and privacy. npm.cmd test passed 28/28. Local unauthenticated POST /api/chat returned HTTP 401. Live signed-in and Gemini requests remain unverified.
+
+Profile follow-up regression. npm.cmd test passed 29/29. Fixture conversations verified weight, gender, and session length after a profile summary without reading workout history.
