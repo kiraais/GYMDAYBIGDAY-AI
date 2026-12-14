@@ -31,6 +31,38 @@ test('reset redirects stay on Render in production and preserve the local reques
     'https://sample.onrender.com/?reset=1');
 });
 
+test('signup awaits verification and resend preserves the callback', async () => {
+  const origin = 'https://gym.example.com/';
+  const email = 'pending@example.com';
+  const requests = [];
+  const client = createClient('https://fixture.supabase.co', 'sb_publishable_fixture', {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: async (input, options) => {
+      const url = new URL(input);
+      const body = JSON.parse(options.body);
+      assert.equal(body.email, email);
+      requests.push(url.pathname);
+      if (url.pathname === '/auth/v1/token') {
+        return Response.json({ code: 'email_not_confirmed', message: 'Email not confirmed' },
+          { status: 400, headers: { 'x-supabase-api-version': '2024-01-01' } });
+      }
+      assert.equal(url.searchParams.get('redirect_to'), origin);
+      if (url.pathname === '/auth/v1/resend') {
+        assert.equal(body.type, 'signup');
+        return Response.json({});
+      }
+      return Response.json({ id: 'fictional-pending', email });
+    } },
+  });
+  const credentials = { email, password: 'Fixture-password' };
+  const signup = await client.auth.signUp({ ...credentials, options: { emailRedirectTo: origin } });
+  assert.equal(signup.error, null);
+  assert.equal(signup.data.session, null);
+  assert.equal((await client.auth.signInWithPassword(credentials)).error.code, 'email_not_confirmed');
+  assert.equal((await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: origin } })).error, null);
+  assert.deepEqual(requests, ['/auth/v1/signup', '/auth/v1/token', '/auth/v1/resend']);
+});
+
 test('managed recovery verifies the token, updates with the session and signs out', async () => {
   const user = { id: 'fictional', email: 'fixture@example.com' };
   const events = [];
@@ -91,8 +123,8 @@ test('recovery isolates demo credentials and logs delivery failures', async t =>
   });
   assert.equal((await send('')).status, 400);
   const failed = await send('member@example.com');
-  assert.equal(failed.status, 502);
-  assert.doesNotMatch(await failed.text(), /SMTP|fixture-token/);
+  assert.equal(failed.status, 200);
+  assert.deepEqual(await failed.json(), { ok: true });
   assert.match(logs.mock.calls[0].arguments[1].message, /SMTP failed for \[redacted\]/);
   const demo = await send('gymday-reset@example.com');
   assert.equal(demo.headers.get('cache-control'), 'no-store');
@@ -100,9 +132,12 @@ test('recovery isolates demo credentials and logs delivery failures', async t =>
   fail = false;
   process.env.RESET_DEMO = 'false';
   assert.deepEqual(await (await send('gymday-reset@example.com')).json(), { ok: true });
-  for (let i = 0; i < 7; i++) assert.equal((await send('member@example.com')).status, 200);
   fail = 429;
+  const providerLimited = await send('member@example.com');
+  assert.equal(providerLimited.status, 200);
+  assert.deepEqual(await providerLimited.json(), { ok: true });
   const limited = await send('member@example.com');
   assert.equal(limited.status, 429);
-  assert.deepEqual(await limited.json(), { error: 'Email rate limit exceeded' });
+  assert.ok(Number(limited.headers.get('retry-after')) > 0);
+  assert.deepEqual(await limited.json(), { error: 'Too many reset requests. Wait a minute and try again.' });
 });

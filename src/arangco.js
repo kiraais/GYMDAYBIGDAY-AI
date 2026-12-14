@@ -30,6 +30,8 @@ const profileFields = [
   [/\b(?:limitations|exclusions|injuries)\b/i, 'Saved limitations', (_, prefs) => prefs.injuries?.join(', ')],
 ];
 const directTopics = [
+  [/\b(?:cancel|reschedule)\b.*\b(?:plan|planned|schedule\w*|workout)\b/i, 'schedule_history'],
+  [/\b(?:adjust|edit|change|update|set)\b.*\b(?:physical limitations|exercise exclusions)\b/i, 'exercise_exclusions'],
   [/\b(?:reset|forgot|recover)\b.*\bpassword\b/i, 'expired_recovery'],
   [/\b(?:edit|change|update)\b.*\b(?:my |fitness )?profile\b(?!\s+(?:picture|photo|image|avatar))/i, 'profile'],
   [/\b(?:progressive overload|hypertrophy)\b/i, 'progressive_overload'],
@@ -131,7 +133,7 @@ async function localAnswer(messages, readers, now) {
       intent: 'FITNESS_PROFILE', failure: 'DATA_NOT_FOUND' };
     return reply('Your saved equipment: ' + equipment.map(equipmentLabel).join(', ') + '.', [], 'personal_records');
   }
-  const fields = !/\b(?:edit|change|update|set|start|increase|lose|gain|improve|recommend|progress|history|logged|completed)\b/i.test(current) &&
+  const fields = !/\b(?:adjust|edit|change|update|set|start|increase|lose|gain|improve|recommend|progress|history|logged|completed)\b/i.test(current) &&
     (/\b(?:my|i)\b/i.test(current) || (earlier && profileRequest.test(earlier))) &&
     profileFields.filter(([pattern]) => pattern.test(current));
   const profileSummary = profileRequest.test(current) &&
@@ -199,8 +201,10 @@ async function localAnswer(messages, readers, now) {
   }
   const personalRequest = /\b(?:my|i|me)\b/i.test(question) &&
     /\b(?:how many|how much|how long|did|have i|show|latest|upcoming|logged|scheduled|recorded|completed)\b/i.test(question) &&
-    /\b(?:workouts?|sessions?|training|schedule|progress|goals?|measurements?|weight|waist)\b/i.test(question);
-  const { intent } = classify(question);
+    /\b(?:workouts?|sessions?|train(?:ing)?|schedule|progress|goals?|measurements?|weight|waist)\b/i.test(question);
+  const exerciseInstructions = /^(?:please\s+)?(?:how (?:do|can|should) i (?:do|perform)\b|show me how to (?:do|perform)\b)/i.test(question) &&
+    !/\b(?:app|account|profile|schedule|login|sign in|log in)\b/i.test(question);
+  const intent = exerciseInstructions ? 'exercise' : classify(question).intent;
   const priorMuscleQuestion = messages.slice(0, -1).findLast(item => item.role === 'user' &&
     [...aliases.values()].some(alias => alias.test(item.text)))?.text;
   const inheritedMuscles = priorMuscleQuestion && [...aliases].filter(([, alias]) => alias.test(priorMuscleQuestion));

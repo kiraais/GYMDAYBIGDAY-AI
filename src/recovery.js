@@ -49,9 +49,9 @@ export async function requestReset(req, res) {
     const message = String(error.message).replace(/https?:\/\/\S+|\S+@\S+|sb_\S+|[\w.-]{40,}/gi, '[redacted]');
     console.error('[recovery]', { operation: demo ? 'generateLink' : 'resetPasswordForEmail',
       status: error.status, code: error.code || error.cause?.code, message });
+    if (!demo) return res.json({ ok: true });
     const limit = authLimitMessage(error);
     if (limit) return res.status(429).json({ error: limit });
-    return res.status(502).json({ error: demo ? 'Demo reset unavailable. Check the demo account and server settings.'
-      : 'Password recovery is unavailable. Ask the administrator to check Supabase Auth and email delivery logs.' });
+    return res.status(502).json({ error: 'Demo reset unavailable. Check the demo account and server settings.' });
   }
 }

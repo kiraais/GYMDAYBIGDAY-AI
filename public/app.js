@@ -65,6 +65,8 @@ const startingReset = callback.has('reset') || Boolean(recoveryToken) || fragmen
 let awaitingRecovery = startingReset;
 if (recoveryToken) history.replaceState(null, '', '/');
 const callbackError = callback.has('error') || fragment.has('error');
+const signupRedirect = () => location.origin + '/';
+let verificationAddress = '';
 
 function notify(message, error = false) {
   notice.textContent = message || '';
@@ -97,19 +99,25 @@ async function request(path, method = 'GET', data, refreshed = false) {
 }
 
 function authForm() {
-  const labels = { login: 'Sign in', register: 'Create account', recovery: 'Request reset link', reset: 'Set new password' };
+  const labels = { login: 'Sign in', register: 'Create account', verification: 'Resend verification email',
+    recovery: 'Request reset link', reset: 'Set new password' };
   const selected = mode;
-  const email = selected !== 'reset' && field('Email address', 'email', { type: 'email', required: true, autocomplete: 'email', maxlength: 254 });
-  const password = selected !== 'recovery' && field(selected === 'reset' ? 'New password' : 'Password', 'password', {
+  const email = selected !== 'reset' && field('Email address', 'email', { type: 'email', required: true,
+    autocomplete: 'email', maxlength: 254, value: ['verification', 'login'].includes(selected) ? verificationAddress : '' });
+  const password = !['verification', 'recovery'].includes(selected) && field(selected === 'reset' ? 'New password' : 'Password', 'password', {
     type: 'password', required: true, autocomplete: selected === 'login' ? 'current-password' : 'new-password',
     minlength: selected === 'login' ? 1 : 8, maxlength: 72,
   });
+  const confirmPassword = selected === 'reset' && field('Confirm new password', 'confirm_password', {
+    type: 'password', required: true, autocomplete: 'new-password', minlength: 8, maxlength: 72,
+  });
   const confirmation = selected === 'recovery' && h('div', { class: 'stack', role: 'status', hidden: true });
   const authenticate = async (fields, element) => {
-    const address = fields.get('email');
+    const address = fields.get('email')?.trim();
     const secret = fields.get('password');
     if (selected === 'reset') {
       if (!recovery || !session) throw new Error('Request a new reset link.');
+      if (secret !== fields.get('confirm_password')) throw new Error('The new passwords do not match.');
       const { error } = await client.auth.updateUser({ password: secret });
       if (error) throw new Error(authLimitMessage(error) ?? (error.code === 'same_password' ? 'Choose a different password.' :
         error.code === 'weak_password' ? 'Choose a stronger password.' : 'Password could not be updated. Request a fresh link and try again.'));
@@ -131,7 +139,9 @@ function authForm() {
       if (!response.ok || !result) throw new Error(result?.error || 'Recovery service unavailable. Please retry.');
       confirmation.hidden = false;
       if (!result.token) {
-        confirmation.textContent = 'If this email has an account, check your inbox for a reset link.';
+        confirmation.textContent = 'If an eligible account exists for this email address, a password reset link will be sent.';
+        confirmation.append(h('p', { class: 'muted mb-0' },
+          'Check spam if it does not arrive. Wait a minute before requesting another link.'));
         return;
       }
       const reset = button('Set new password', async () => {
@@ -146,10 +156,26 @@ function authForm() {
       confirmation.append('Demo account only. No email was sent.', reset);
       return;
     }
+    if (selected === 'verification') {
+      const { error } = await client.auth.resend({ type: 'signup', email: address,
+        options: { emailRedirectTo: signupRedirect() } });
+      if (error && !['user_not_found', 'email_already_confirmed'].includes(error.code)) {
+        throw new Error(authLimitMessage(error) ?? 'A verification email could not be sent right now. Check your address and try again later.');
+      }
+      verificationAddress = address;
+      notify('If verification is pending, check your inbox and spam folder for the newest link.');
+      return;
+    }
     if (selected === 'register') {
       const { data, error } = await client.auth.signUp({ email: address, password: secret,
-        options: { emailRedirectTo: location.origin + '/' } });
+        options: { emailRedirectTo: signupRedirect() } });
       if (error) {
+        if (['user_already_exists', 'email_exists'].includes(error.code)) {
+          verificationAddress = address;
+          changeMode('login');
+          notify('Check your inbox if verification is pending. You can also sign in or request a password reset.');
+          return;
+        }
         const messages = new Map([
           ['email_address_not_authorized', 'This site cannot send a confirmation email to that address yet. Contact the site administrator.'],
           ['over_email_send_rate_limit', 'The confirmation email limit has been reached. Please try again later.'],
@@ -163,24 +189,34 @@ function authForm() {
           'Registration is unavailable. Try again later or contact the site administrator.');
       }
       if (!data.session) {
+        verificationAddress = address;
         changeMode('login');
         notify('Check your email for a confirmation link, then sign in.');
       }
       return;
     }
     const { error } = await client.auth.signInWithPassword({ email: address, password: secret });
-    if (error) throw new Error('Sign-in failed. Check your credentials and confirm your email if required.');
+    if (error?.code === 'email_not_confirmed') {
+      verificationAddress = address;
+      changeMode('verification');
+      notify('Confirm your email before signing in. You can request a fresh verification link here.');
+      return;
+    }
+    if (error) throw new Error(authLimitMessage(error) ?? (error.code === 'invalid_credentials'
+      ? 'Check your email and password, or use Forgot password.'
+      : 'Sign-in is temporarily unavailable. Please try again.'));
   };
   const brand = shell.querySelector('.rail .brand').cloneNode(true);
   brand.classList.add('auth-brand');
   const resetMode = selected === 'recovery' || selected === 'reset';
   return h('div', { class: resetMode ? 'auth-layout password-recovery' : 'auth-layout' }, brand,
-    panel(h('h1', { class: 'auth-title' }, labels[selected]), form(authenticate, email, password, actions(submit(labels[selected]))),
+    panel(h('h1', { class: 'auth-title' }, labels[selected]), form(authenticate, email, password, confirmPassword, actions(submit(labels[selected]))),
       confirmation,
       selected === 'reset' ? actions(button('Sign out', () => logout.click())) : actions(
         selected !== 'login' && button('Sign in', () => changeMode('login')),
         selected !== 'register' && button('Create account', () => changeMode('register')),
         selected !== 'recovery' && button('Forgot password', () => changeMode('recovery')),
+        selected === 'login' && button('Resend verification email', () => changeMode('verification')),
       )));
 }
 
@@ -381,7 +417,11 @@ async function onSession(event, next) {
     if (passwordChanged) {
       passwordChanged = false;
       notify('Password changed. Sign in with your new password.');
-    } else if (callbackError || startingReset) notify('If your email link has expired, request a new link.', true);
+    } else if (callbackError && !startingReset) {
+      history.replaceState(null, '', '/');
+      changeMode('verification');
+      notify('This email link is invalid or expired. Request a fresh verification email.', true);
+    }
     return;
   }
 

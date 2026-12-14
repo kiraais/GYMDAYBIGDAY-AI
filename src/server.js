@@ -39,7 +39,10 @@ export function createApp({ liveReload = false } = {}) {
     if (!config) throw new InputError('Supabase is not configured. Set the project URL and publishable key.', 503);
     res.json(config);
   });
-  app.post('/api/forgot-password', express.json({ limit: '2kb' }), requestReset);
+  app.post('/api/forgot-password', rateLimit({
+    windowMs: 60000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false,
+    message: { error: 'Too many reset requests. Wait a minute and try again.' },
+  }), express.json({ limit: '2kb' }), requestReset);
   app.use('/api', rateLimit({
     windowMs: 60000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false,
     message: { error: 'Too many requests. Try again in a minute.' },

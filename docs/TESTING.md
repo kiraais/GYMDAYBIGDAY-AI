@@ -210,3 +210,7 @@ System enhancement. Baseline npm.cmd test passed 26/26 and updated suite passed 
 ARANGCO question audit. Sent 20 sample prompts to the local answer pipeline with fictional readers and added 11 regression prompts covering routing, relevance, and privacy. npm.cmd test passed 28/28. Local unauthenticated POST /api/chat returned HTTP 401. Live signed-in and Gemini requests remain unverified.
 
 Profile follow-up regression. npm.cmd test passed 29/29. Fixture conversations verified weight, gender, and session length after a profile summary without reading workout history.
+
+ARANGCO audit. Initial run passed 46/50 realistic prompts and 50/50 error cases. After routing fixes, node --test test/arangco-audit.test.js passed 100/100 and npm.cmd test passed 129/129. Cases use fictional records and simulated provider failures. Signed-in live browser and Gemini checks remain unverified.
+
+Auth enhancement. Verified live public Auth settings report email sign-up enabled and auto-confirm disabled. npm.cmd test passed 130/130, including simulated unconfirmed sign-in, resend callback, invalid recovery, successful reset, and application throttling. The profile trigger has not been applied or executed. External email delivery, browser confirmation, and live reset remain pending.

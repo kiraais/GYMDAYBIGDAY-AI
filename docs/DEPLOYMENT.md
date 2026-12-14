@@ -30,3 +30,13 @@ Request a link for that exact address and click Set new password. The demo skips
 ## ARANGCO knowledge index
 
 Use migration 12 and follow the admin indexing workflow in [RAG setup](RAG_IMPLEMENTATION.md). Configure optional Gemini generation and embedding settings as Render service environment variables. Embeddings persist in Supabase. The Render startup command remains npm start.
+
+## Self-service email verification and recovery
+
+Apply [migration 14](../database/14_confirmed_member_profiles.sql) after migration 13 in the project SQL Editor. New confirmed users receive a starter profile. Fitness Profile onboarding collects the user's own details. The trigger preserves existing profiles and grants no admin membership.
+
+In Authentication ? Sign In / Providers, enable the Email provider and new sign-ups and keep Confirm email enabled. In Authentication ? URL Configuration, use https://gymdaybigday-ai.onrender.com as the Site URL. Allow its root and /?reset=1 URLs. For the local preview add http://localhost:3001/ and http://localhost:3001/?reset=1.
+
+In Authentication ? Email ? Templates, use the Supabase ConfirmationURL placeholder in the Confirm signup and Reset password email links. In SMTP Settings, use credentials issued by your sending provider. For the existing Gmail setup, use smtp.gmail.com, port 465, the same full Gmail address for sender and username, and an App Password generated for that account. Enter it directly in the dashboard. In Authentication ? Rate Limits, review the email allowance and cooldown. Check Auth Logs for the latest /signup, /resend, or /recover error. Provider failures for public recovery requests are logged with account data redacted.
+
+A project account with permission to manage Auth settings and run migrations in SQL Editor is needed for these dashboard steps. Verify delivery with a new test inbox you control, then confirm the email, complete onboarding, and test password recovery.

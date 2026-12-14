@@ -181,3 +181,7 @@ Added nullable profile gender in migration 13, demonstrated performance ranking,
 Fixed ARANGCO routing for upcoming workouts, saved equipment, profile editing, password reset guidance, and common fitness questions. Added four sourced knowledge entries and explicit handling of requests for another account's records. Eleven regression prompts passed without external retrieval or generation. npm.cmd test passed 28/28.
 
 ARANGCO now resolves common profile follow-ups using the caller's saved profile and requires a workout-history subject before selecting the classifier's history route. npm.cmd test passed 29/29.
+
+Added a 100-case ARANGCO regression audit. Fixed four realistic prompt failures about logged training time, catalog instructions, scheduled workout cancellation, and editing physical limitations. Focused audit passed 100/100 and full suite passed 129/129.
+
+Auth enhancement adds verification resend, actionable callback errors, matching reset passwords, uniform recovery responses, independent per-IP throttling, and a starter-profile trigger in migration 14. Public Auth settings confirmed email registration and confirmation are enabled. Prior provider log showed Gmail SMTP 535. npm.cmd test passed 130/130. Dashboard settings, migration execution, and real email delivery remain pending.
