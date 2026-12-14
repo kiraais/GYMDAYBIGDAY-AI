@@ -181,10 +181,10 @@ export function recommendationPage(context) {
       });
       delete context.memory.pendingRecommendation;
       if (record.noAlternatives) {
-        context.notify('You’ve seen all suitable exercise options for your current profile and session length.');
+        context.notify('No workout fits your current profile and session length.');
         return;
       }
-      await context.refresh('Workout options updated.');
+      await context.refresh(record.content?.cycle_restarted ? 'Started a new recommendation cycle.' : 'Workout options updated.');
     }, actions(submit(options.length ? 'Reroll recommendations' : 'Generate recommendations')))),
     options.length ? stack(
       options.length < 3 && empty('Fewer than three different workouts fit your current profile and session length.'),

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { rankWorkouts } from '../ai/inference/models.js';
-import { recommendOptions, selectFreshWorkoutBatch, workoutSignature } from '../src/recommendation.js';
+import { recommendOptions, selectCyclingWorkoutBatch, selectFreshWorkoutBatch, workoutSignature } from '../src/recommendation.js';
 import { equipmentId, requiredEquipment } from '../public/equipment.js';
 import { scheduleToday } from '../public/schedule-date.js';
 
@@ -61,4 +61,21 @@ test('schedule today rolls across local midnight, month-end and year-end', () =>
   assert.equal(scheduleToday('Asia/Manila', Date.parse('2026-12-31T16:00:00Z')), '2027-01-01');
   assert.equal(scheduleToday('Pacific/Honolulu', Date.parse('2026-12-31T16:00:00Z')), '2026-12-31');
   assert.equal(scheduleToday('Asia/Manila', Date.parse('2026-02-28T16:00:00Z')), '2026-03-01');
+});
+
+test('rerolls start another cycle and avoid the immediate prior workout when possible', () => {
+  const plans = ['squat', 'row'].map(id => ({ exercises: [{ exercise_id: id, name: id }] }));
+  const build = excluded => plans.filter(plan => !excluded.has(plan.exercises[0].exercise_id));
+  let latest = plans.slice(0, 1);
+  let seen = new Set(['squat', 'row']);
+  for (let reroll = 0; reroll < 20; reroll++) {
+    const batch = selectCyclingWorkoutBatch(build, seen, latest);
+    assert.equal(batch.restarted, true);
+    assert.equal(batch.options.length, 1);
+    assert.notEqual(workoutSignature(batch.options[0]), workoutSignature(latest[0]));
+    latest = batch.options;
+    seen = new Set(batch.exerciseSeen);
+  }
+  const single = excluded => excluded.has('squat') ? [] : plans.slice(0, 1);
+  assert.equal(workoutSignature(selectCyclingWorkoutBatch(single, seen, plans.slice(0, 1)).options[0]), 'squat');
 });

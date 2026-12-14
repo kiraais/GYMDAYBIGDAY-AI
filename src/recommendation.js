@@ -206,6 +206,23 @@ export function selectFreshWorkoutBatch(buildRankedPlans, previouslyShown) {
   return { options, exerciseSeen: [...excluded] };
 }
 
+export function selectCyclingWorkoutBatch(buildRankedPlans, previouslyShown, previousOptions) {
+  const fresh = selectFreshWorkoutBatch(buildRankedPlans, previouslyShown);
+  if (fresh.options.length) return fresh;
+
+  const previousIds = new Set(previousOptions.flatMap(plan => plan.exercises.map(exercise => exercise.exercise_id)));
+  const aroundPrevious = selectFreshWorkoutBatch(buildRankedPlans, previousIds);
+  if (aroundPrevious.options.length) return { ...aroundPrevious, restarted: true };
+
+  const previousSignatures = new Set(previousOptions.map(workoutSignature));
+  const restart = selectFreshWorkoutBatch(excluded => {
+    const ranked = buildRankedPlans(excluded);
+    const different = ranked.filter(plan => !previousSignatures.has(workoutSignature(plan)));
+    return different.length ? different : ranked;
+  }, new Set());
+  return { ...restart, restarted: true };
+}
+
 export function selectWorkoutBatch(plans, displayed, seen, diversity = 0.6) {
   const unique = new Map();
   plans.forEach((plan, rank) => {

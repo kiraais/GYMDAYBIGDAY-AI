@@ -364,7 +364,10 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
         }
         assert.ok(requestedExercises.size);
         previousBatch = id;
-      } else assert.deepEqual(body, { noAlternatives: true });
+      } else {
+        assert.equal(body.content.cycle_restarted, true);
+        assert.ok(body.content.options.length);
+      }
     }
     const ask = async text => {
       const response = await submit('/chat', 'POST', { messages: [{ role: 'user', text }] });

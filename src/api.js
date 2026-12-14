@@ -5,7 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import { createUserClient } from './supabase.js';
 import { getProfile, getCatalog, getDrafts, getSessions, getSchedules, getGoals, getProgress, getPlans, getExerciseRequests, result } from './data.js';
 import { choice, goal, InputError, measurement, profile, requireInput, text, uuid, workout } from './validation.js';
-import { recommendOptions, selectFreshWorkoutBatch, VERSION } from './recommendation.js';
+import { recommendOptions, selectCyclingWorkoutBatch, VERSION } from './recommendation.js';
 import { modelVersion, rankWorkouts } from '../ai/inference/models.js';
 import { arangcoAnswer, chatMessages } from './arangco.js';
 import { vectorSearch } from './rag.js';
@@ -177,13 +177,13 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
       currentProfile.experience_level, currentProfile.workout_preferences, currentProfile.training_constraints,
     ])).digest('hex');
     const sameProfile = latest?.content?.profile_key === profileKey;
-    const previousOptions = latest?.content?.options ?? (latest?.content ? [latest.content] : []);
-    const previousIds = previousOptions.flatMap(plan =>
-      Array.isArray(plan?.exercises) ? plan.exercises.map(exercise => exercise.exercise_id) : []);
+    const previousOptions = (latest?.content?.options ?? [latest?.content])
+      .filter(plan => Array.isArray(plan?.exercises));
+    const previousIds = previousOptions.flatMap(plan => plan.exercises.map(exercise => exercise.exercise_id));
     const seen = new Set([...(sameProfile ? latest.content.exercise_seen ?? [] : []), ...previousIds]);
-    const batch = selectFreshWorkoutBatch(excluded =>
+    const batch = selectCyclingWorkoutBatch(excluded =>
       rankWorkouts(recommendOptions(currentProfile, history, catalog, undefined, excluded),
-        currentProfile, history, catalog), seen);
+        currentProfile, history, catalog), seen, previousOptions);
     if (!batch.options.length) {
       return res.json({ noAlternatives: true });
     }
@@ -194,7 +194,8 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
       id, user_id: req.userId, source,
       generator_version: generatorVersion,
       content: { ...options[0], options, profile_key: profileKey,
-        exercise_seen: batch.exerciseSeen, previous_batch_id: latest?.id ?? 'initial' },
+        exercise_seen: batch.exerciseSeen, cycle_restarted: Boolean(batch.restarted),
+        previous_batch_id: latest?.id ?? 'initial' },
     }, { onConflict: 'id', ignoreDuplicates: true }).select().maybeSingle());
     return res.json(saved ?? await result(records.select('*').eq('user_id', req.userId).eq('id', id).single()));
   } finally {

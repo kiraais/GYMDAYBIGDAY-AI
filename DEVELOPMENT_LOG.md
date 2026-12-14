@@ -193,3 +193,5 @@ Fixed filtered equipment row collapse caused by Bootstrap's floating legend, spl
 Removed the public verification resend form and added support guidance for unconfirmed accounts and expired links. Verified login controls and callback states in isolated Edge and passed npm.cmd test 193/193. Added the sourced system feature and competitor assessment. Hosted email and account checks remain pending.
 
 Persisted per-profile exercise-ID exclusions for rerolls and added explicit exhaustion, fixed the chat source-count text node, removed weekly Auto Fill, and added browser, API and SQL past-date enforcement. Headless Edge reproduced the old zero and passed the revised renderer and calendar checks. npm.cmd test passed 197/197. Migration 17 and live provider checks remain pending.
+
+Recommendation rerolls now restart the exercise cycle when the unseen pool is exhausted. The restart prefers movements outside the immediately preceding batch, then falls back to a compatible distinct composition or the only compatible result. npm.cmd test passed 198/198.

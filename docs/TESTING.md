@@ -289,3 +289,5 @@ npm.cmd test passed 193/193.
 The 77-entry catalog provided 15 beginner bodyweight exercises. A comparison over three profiles with 21 attempts each measured 1,510 exercise appearances before the change, with 53 total unique IDs summed per profile and 1,457 repetitions (96.5%). Adjacent batches shared 1,383 appearances. The revised selection returned the same 53 unique IDs with zero repetitions or adjacent overlap. Exhaustion responses count as zero returned exercises. The comparison therefore measures variety and limited supply, rather than an equal number of successful batches. No dataset entries were added and ranking used zero LLM calls.
 
 npm.cmd test passed 197/197. The eight-query lexical benchmark retained 8/8 recall@5.
+
+Recommendation cycle follow-up. npm.cmd test passed 198/198. Twenty rollover fixtures kept returning recommendations and alternated distinct workouts when available. A single-workout fixture reused its only compatible plan. The HTTP fixture verified a successful saved rollover. Hosted verification remains pending.
