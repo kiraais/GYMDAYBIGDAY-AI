@@ -149,10 +149,6 @@ function authForm() {
     if (selected === 'register') {
       const { data, error } = await client.auth.signUp({ email: address, password: secret,
         options: { emailRedirectTo: location.origin + '/' } });
-<<<<<<< Updated upstream
-      if (error) throw new Error(authLimitMessage(error) ?? 'Registration failed. Check your email, password, and project registration settings.');
-      // Supabase emits SIGNED_IN automatically when email confirmation is disabled.
-=======
       if (error) {
         const messages = new Map([
           ['email_address_not_authorized', 'This site cannot send a confirmation email to that address yet. Contact the site administrator.'],
@@ -163,11 +159,9 @@ function authForm() {
           ['email_address_invalid', 'Enter a valid email address.'],
           ['weak_password', 'Choose a stronger password and try again.'],
         ]);
-        throw new Error(messages.get(error.code) || (error.status === 429
-          ? 'Too many sign-up attempts. Please wait and try again.'
-          : 'Registration is unavailable. Try again later or contact the site administrator.'));
+        throw new Error(authLimitMessage(error) ?? messages.get(error.code) ??
+          'Registration is unavailable. Try again later or contact the site administrator.');
       }
->>>>>>> Stashed changes
       if (!data.session) {
         changeMode('login');
         notify('Check your email for a confirmation link, then sign in.');
@@ -448,25 +442,10 @@ logout.addEventListener('click', async () => {
   }
 });
 
-<<<<<<< Updated upstream
-try {
-  const response = await fetch('/api/config');
-  const config = await response.json();
-  if (!response.ok) throw new Error(config.error);
-  client = window.supabase.createClient(config.url, config.publishableKey);
-  client.auth.onAuthStateChange((event, value) => setTimeout(() => onSession(event, value), 0));
-  if (recoveryToken) {
-    const { error } = await client.auth.verifyOtp({ token_hash: recoveryToken, type: 'recovery' });
-    if (error) notify(authLimitMessage(error) ?? 'This link is invalid or expired. Request a new reset link.', true);
-  }
-} catch (error) {
-  view.replaceChildren(heading('Service unavailable'), panel(empty(error.message || 'Unable to start the application.')));
-=======
-function showRecoveryLinkError() {
+function showRecoveryLinkError(error) {
   awaitingRecovery = false;
   changeMode('recovery');
-  notify('This link is invalid or expired. Request a new reset link.', true);
->>>>>>> Stashed changes
+  notify(authLimitMessage(error) ?? 'This link is invalid or expired. Request a new reset link.', true);
 }
 
 async function startAuth() {
@@ -496,9 +475,9 @@ async function startAuth() {
       const { error } = recoveryToken
         ? await client.auth.verifyOtp({ token_hash: recoveryToken, type: 'recovery' })
         : await client.auth.initialize();
-      if (error) showRecoveryLinkError();
-    } catch {
-      showRecoveryLinkError();
+      if (error) showRecoveryLinkError(error);
+    } catch (error) {
+      showRecoveryLinkError(error);
     }
   }
 }
