@@ -174,6 +174,7 @@ export function assistantPanel({ request, close, endpoint = '/chat' }) {
   send.setAttribute('aria-label', 'Send message');
   send.title = 'Send message';
   const status = h('p', { class: 'muted chat-status', role: 'status' });
+  const suggestions = ["What's my workout plan today?", "How's my workout progress?", 'What exercises are recommended for me?'];
   const bubble = message => h('article', { class: 'message ' + message.role },
     message.role === 'model' && h('strong', { class: 'message-label' }, 'ARANGCO AI'),
     message.source === 'general_ai' && h('small', { class: 'muted' }, 'General AI guidance'),
@@ -184,19 +185,25 @@ export function assistantPanel({ request, close, endpoint = '/chat' }) {
       h('a', { href: source.url, target: '_blank', rel: 'noopener noreferrer' }, source.title))));
   const render = () => {
     log.replaceChildren(...(conversation.length ? conversation.map(bubble) :
-      [empty('Ask about workouts, exercise technique, or how to use the app.')]));
+      [h('div', { class: 'stack chat-suggestions' }, suggestions.map(question =>
+        button(question, () => {
+          if (composer.dataset.busy) return;
+          composer.elements.message.value = question;
+          composer.requestSubmit();
+        })))]));
     log.scrollTop = log.scrollHeight;
   };
-  render();
   const composer = form(async (fields, element) => {
     const message = { role: 'user', text: fields.get('message').trim() };
     if (!message.text) throw new Error('Enter a message.');
     const ticket = generation;
+    log.querySelector('.chat-suggestions')?.remove();
     log.append(bubble(message));
     log.scrollTop = log.scrollHeight;
     status.textContent = 'ARANGCO AI is working…';
     try {
       const { reply, sources, source, mode } = await request(endpoint, 'POST', {
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         messages: [...conversation.slice(-8), message].map(({ role, text }) => ({ role, text })),
       });
       if (ticket !== generation) return;
@@ -209,6 +216,7 @@ export function assistantPanel({ request, close, endpoint = '/chat' }) {
       render();
     }
   }, h('div', { class: 'chat-composer' }, messageField, send));
+  render();
   messageField.querySelector('textarea').addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
@@ -229,7 +237,7 @@ export function assistantPanel({ request, close, endpoint = '/chat' }) {
   dismiss.setAttribute('aria-label', 'Close ARANGCO AI');
   dismiss.title = 'Close ARANGCO AI';
   return h('div', { class: 'assistant-content' },
-    h('header', { class: 'chat-header' }, h('img', { src: '/silverback.svg', alt: '', width: 18, height: 18 }),
+    h('header', { class: 'chat-header' }, h('img', { class: 'chat-robot', src: '/robot.svg', alt: '', width: 18, height: 18 }),
       h('h2', { id: 'assistant-heading', class: 'mb-0' }, 'ARANGCO AI'), clear, dismiss),
     log, h('footer', { class: 'chat-footer' }, status, composer,
       h('p', { class: 'muted mb-0' }, 'General questions may use online AI. Keep private details out of chat.')));

@@ -34,5 +34,23 @@
     "source": { "title": "CDC About Sleep", "url": "https://www.cdc.gov/sleep/about/" },
     "reviewed": "2026-12-14",
     "approval": "approved"
+  },
+  {
+    "id": "cool_down",
+    "topic": "recovery",
+    "keywords": "cool down cooldown after exercise purpose breathing slow pace",
+    "answer": "A cool-down lets your breathing and heart rate settle gradually after activity. After brisk walking, for example, slow to an easy pace before stopping.",
+    "source": { "title": "American Heart Association Warm Up, Cool Down", "url": "https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down" },
+    "reviewed": "2026-12-14",
+    "approval": "approved"
+  },
+  {
+    "id": "strength_endurance",
+    "topic": "strength",
+    "keywords": "difference strength versus endurance training resistance aerobic cardio",
+    "answer": "Strength training challenges muscles against resistance, such as weights or bodyweight. Aerobic endurance training builds the ability to sustain activity, such as walking or cycling. Many routines include both.",
+    "source": { "title": "American Heart Association Exercise and Physical Activity", "url": "https://www.heart.org/en/healthy-living/exercise-and-physical-activity" },
+    "reviewed": "2026-12-14",
+    "approval": "approved"
   }
 ]

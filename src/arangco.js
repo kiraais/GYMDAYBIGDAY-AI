@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { knowledge, ragAnswer, recordKnowledgeGap } from './rag.js';
 import { recommendOptions } from './recommendation.js';
 import { InputError, requireInput, text } from './validation.js';
+import { missingProfileFields } from '../public/profile-fields.js';
 
 const DAY = 86400000;
 const AUTO_TOPICS = new Set(['strength', 'frequency', 'cardio', 'recovery', 'nutrition', 'application']);
@@ -14,11 +15,12 @@ const clarify = 'Are you asking about an exercise, sets or repetitions, workouts
 const scope = 'I can only assist with fitness-related information and services available within GymDayBigDay AI.';
 const scheduleQuestion = /\b(?:schedule|scheduled|upcoming|calendar|planned|next (?:workout|session))\b/i;
 const privateSubject = /\b(?:another|other|someone else(?:['’]s)?)\s+(?:user|member|account|person)s?\b|\bsomeone else['’]s\b/i;
-const savedEquipment = /\b(?:my equipment|equipment (?:do i have|i have|have i)\s+(?:saved|selected)|equipment (?:is|did i) (?:saved|save))\b/i;
+const savedEquipment = /\b(?:my (?:selected )?equipment|equipment do i have|equipment i have saved|equipment (?:is|did i) (?:saved|save))\b/i;
 const profileRequest = /\b(?:my|mine)\b.*\b(?:fitness profile|profile|training preferences)\b/i;
 const profileFields = [
   [/\b(?:name|display name)\b/i, 'Name', account => account.display_name],
-  [/\b(?:gender|sex)\b/i, 'Gender', account => ({ male: 'Male', female: 'Female' })[account.gender]],
+  [/\b(?:gender|sex)\b/i, 'Gender', account => ({ male: 'Male', female: 'Female',
+    'prefer-not-to-disclose': 'Prefer not to disclose' })[account.gender]],
   [/\b(?:age|how old)\b/i, 'Age', account => account.age_years && account.age_years + ' years old'],
   [/\b(?:height|how tall)\b/i, 'Height', account => account.height_cm && account.height_cm + ' cm'],
   [/\b(?:weight|weigh)\b/i, 'Profile weight', account => account.weight_kg && account.weight_kg + ' kg'],
@@ -32,6 +34,15 @@ const profileFields = [
 const directTopics = [
   [/\b(?:cancel|reschedule)\b.*\b(?:plan|planned|schedule\w*|workout)\b/i, 'schedule_history'],
   [/\b(?:adjust|edit|change|update|set)\b.*\b(?:physical limitations|exercise exclusions)\b/i, 'exercise_exclusions'],
+  [/\b(?:change|update|edit)\b.*\b(?:equipment preset|fitness goal|fitness objective)\b/i, 'profile'],
+  [/\b(?:create|make)\b.*\bworkout plan\b/i, 'schedule'],
+  [/\b(?:where|how)\b.*\b(?:find|view|see)\b.*\brecommendations\b/i, 'recommendations'],
+  [/\bwhat can arangco\b/i, 'assistant'],
+  [/\b(?:can i exercise without equipment|workouts? without equipment|bodyweight exercises? without equipment)\b/i, 'equipment'],
+  [/\b(?:rest day|why is rest important|what is exercise recovery)\b/i, 'recovery'],
+  [/\b(?:cool[- ]?down)\b/i, 'cool_down'],
+  [/\bstrength\b.*\bendurance\b|\bendurance\b.*\bstrength\b/i, 'strength_endurance'],
+  [/\b(?:why is|importance of)\b.*\b(?:proper )?exercise technique\b/i, 'strength'],
   [/\b(?:reset|forgot|recover)\b.*\bpassword\b/i, 'expired_recovery'],
   [/\b(?:edit|change|update)\b.*\b(?:my |fitness )?profile\b(?!\s+(?:picture|photo|image|avatar))/i, 'profile'],
   [/\b(?:progressive overload|hypertrophy)\b/i, 'progressive_overload'],
@@ -39,6 +50,8 @@ const directTopics = [
   [/\b(?:how much|how many grams)\b.*\bprotein\b/i, 'protein_basics'],
   [/\b(?:sleep|sleeping)\b.*\b(?:recover\w*|train\w*)\b|\b(?:recover\w*|train\w*)\b.*\bsleep\b/i, 'sleep_recovery'],
 ];
+const firstPerson = /\b(?:my|i|me)\b/i;
+const ownedWorkoutHistory = /\b(?:workout history|workouts? (?:have i|did i|i have|i) (?:completed?|recorded?|logged?)|(?:last|most recent) workout|what did i complete|which exercises have i completed)\b/i;
 const aliases = new Map([
   ['chest', /\b(?:chest|pecs|pectorals)\b/i], ['biceps', /\bbiceps?\b/i], ['triceps', /\btriceps?\b/i],
   ['upper-back', /\b(?:upper back|back|lats)\b/i], ['lower-back', /\blower back\b/i],
@@ -68,23 +81,108 @@ function findExercise(question, catalog) {
     .sort((a, b) => b.name.length - a.name.length)[0];
 }
 
-export function chatPeriod(question, now) {
-  // Manila has a fixed UTC+08:00 offset and no daylight-saving transitions.
-  const local = new Date(now + 8 * 3600000);
+function localCalendar(now, timeZone) {
+  if (!timeZone) return new Date(now + 8 * 3600000);
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(now);
+  const value = key => Number(parts.find(part => part.type === key).value);
+  return new Date(Date.UTC(value('year'), value('month') - 1, value('day')));
+}
+
+function localMidnight(day, timeZone) {
+  if (!timeZone) return day - 8 * 3600000;
+  const offset = new Intl.DateTimeFormat('en', { timeZone, timeZoneName: 'longOffset' });
+  let instant = day;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const zone = offset.formatToParts(instant).find(part => part.type === 'timeZoneName').value;
+    const [, sign, hours, minutes] = zone.match(/GMT([+-])(\d\d):(\d\d)/) ?? [];
+    instant = day - (sign ? (sign === '-' ? -1 : 1) * (Number(hours) * 60 + Number(minutes)) * 60000 : 0);
+  }
+  return instant;
+}
+
+export function chatPeriod(question, now, timeZone) {
+  const local = localCalendar(now, timeZone);
   const today = local.toISOString().slice(0, 10);
-  const midnight = Date.parse(today + 'T00:00:00+08:00');
-  const monday = midnight - ((local.getUTCDay() + 6) % 7) * DAY;
+  const day = Date.parse(today + 'T00:00:00Z');
+  const midnight = localMidnight(day, timeZone);
+  const monday = day - ((local.getUTCDay() + 6) % 7) * DAY;
   if (/\blifetime\b|\ball time\b|\bever\b/i.test(question)) return { start: null, end: now + 1, label: 'across all recorded dates' };
-  if (/\blast week\b/i.test(question)) return { start: monday - 7 * DAY, end: monday, label: 'last week' };
-  if (/\bthis month\b/i.test(question)) return { start: Date.parse(today.slice(0, 7) + '-01T00:00:00+08:00'), end: now + 1, label: 'this month' };
+  if (/\blast week\b/i.test(question)) return { start: localMidnight(monday - 7 * DAY, timeZone),
+    end: localMidnight(monday, timeZone), label: 'last week' };
+  if (/\bthis month\b/i.test(question)) return { start: localMidnight(Date.parse(today.slice(0, 7) + '-01T00:00:00Z'), timeZone),
+    end: now + 1, label: 'this month' };
   if (/\btoday\b/i.test(question)) return { start: midnight, end: now + 1, label: 'today' };
-  return { start: monday, end: now + 1, label: 'this week' };
+  if (/\byesterday\b/i.test(question)) return { start: localMidnight(day - DAY, timeZone), end: midnight, label: 'yesterday' };
+  return { start: localMidnight(monday, timeZone), end: now + 1, label: 'this week' };
+}
+
+const planSubject = /\b(?:my (?:current )?workout (?:plan|routine)|my workout today|my (?:workout|routine)\b.*\b(?:today|tomorrow)|my plan for today|today['’]s (?:routine|workout)|exercises? am i scheduled|anything planned|my next scheduled workout|my scheduled workout|rest day today|exercise today|workout tomorrow|equipment is required for today['’]s workout)\b/i;
+const planDetails = /\b(?:equipment|first exercise|exercise comes next|how many exercises|alternatives?)\b/i;
+
+async function savedPlan(question, previous, readers, now) {
+  if (!readers?.schedules) return reply('Sign in as a member to view your scheduled workouts.');
+  const context = question + ' ' + (previous ?? '');
+  const today = localCalendar(now, readers.timeZone);
+  const day = /\byesterday\b/i.test(context) ? -1 : /\btomorrow\b/i.test(context) ? 1 : 0;
+  const label = day === -1 ? 'yesterday' : day === 1 ? 'tomorrow' : 'today';
+  const date = offset => new Date(today.getTime() + offset * DAY).toISOString().slice(0, 10);
+  const upcoming = !/\b(?:today|tomorrow|yesterday|this week)\b/i.test(context) && /\bnext scheduled workout\b/i.test(context);
+  const week = /\bthis week\b/i.test(context);
+  const weekStart = -((today.getUTCDay() + 6) % 7);
+  const start = date(week ? weekStart : day);
+  const end = date(upcoming ? 14 : week ? weekStart + 6 : day);
+  let plans = (await readers.schedules(start, end)).filter(plan => !plan.cancelled_at &&
+    plan.scheduled_date >= start && plan.scheduled_date <= end);
+  if (upcoming) plans = plans.filter(plan => !plan.workout_sessions?.length).slice(0, 1);
+  if (!plans.length) return reply(upcoming ? 'You have no upcoming workouts in the next two weeks.' :
+    'You have no workout scheduled ' + (week ? 'this week' : label) + '.', [], 'personal_records');
+  if (plans.length > 1 && planDetails.test(question)) {
+    return reply('Which scheduled workout do you mean? ' + plans.slice(0, 5).map(plan => plan.title).join(', ') + '.',
+      [], 'personal_records');
+  }
+  const [plan] = plans;
+  const items = [...(plan.workout_schedule_items ?? [])].sort((a, b) => a.position - b.position);
+  if (/\bdid i complete\b/i.test(question)) {
+    return reply(plans.map(item => item.title + (item.workout_sessions?.length ?
+      ' is marked completed.' : ' has no recorded completion.')).join(' '), [], 'personal_records');
+  }
+  if (/\bhow many exercises\b/i.test(question)) {
+    return reply(plan.title + ' has ' + items.length + (items.length === 1 ? ' exercise.' : ' exercises.'), [], 'personal_records');
+  }
+  const catalog = readers.catalog && items.length ? await readers.catalog() : [];
+  const exercises = new Map(catalog.map(exercise => [exercise.id, exercise]));
+  if (/\bequipment\b/i.test(question)) {
+    if (!items.length || items.some(item => !exercises.has(item.exercise_id))) {
+      return reply('Equipment details are unavailable for this scheduled workout.', [], 'personal_records');
+    }
+    const labels = [...new Set(items.map(item => equipmentLabel(exercises.get(item.exercise_id).equipment)))];
+    return reply('Equipment for ' + plan.title + ': ' + labels.join(' · ') + '.', [], 'personal_records');
+  }
+  if (/\b(?:first exercise|exercise comes next)\b/i.test(question)) {
+    const next = /\bnext\b/i.test(question);
+    const item = items[next ? 1 : 0];
+    const exercise = item && exercises.get(item.exercise_id);
+    return reply(exercise ? (next ? 'Second in the saved plan: ' : 'First in the saved plan: ') + exercise.name + '.' :
+      'This plan has no available ' + (next ? 'second' : 'first') + ' exercise details.', [], 'personal_records');
+  }
+  if (/\balternatives?\b/i.test(question)) {
+    const account = await readers.profile?.();
+    const candidate = account && items[0] && swapExercise(catalog, account, items[0].exercise_id, items.map(item => item.exercise_id));
+    return reply(candidate ? candidate.name + ' is a compatible alternative to the first exercise in ' + plan.title + '.' :
+      'I could not find a compatible alternative to the first exercise in this plan.', [], 'personal_records');
+  }
+  return reply(plans.slice(0, 5).map(entry => {
+    const names = entry === plan ? items.map(item => exercises.get(item.exercise_id)?.name).filter(Boolean) : [];
+    return entry.scheduled_date + ' · ' + entry.title + (names.length ? '\n' + names.join(', ') : '');
+  }).join('\n\n'), [], 'personal_records');
 }
 
 async function personal(question, readers, now) {
   if (scheduleQuestion.test(question) && !/\b(?:completed|finished|logged)\b/i.test(question)) {
-    const today = new Date(now + 8 * 3600000).toISOString().slice(0, 10);
-    const end = new Date(now + 14 * DAY + 8 * 3600000).toISOString().slice(0, 10);
+    const local = localCalendar(now, readers.timeZone);
+    const today = local.toISOString().slice(0, 10);
+    const end = new Date(local.getTime() + 14 * DAY).toISOString().slice(0, 10);
     const entries = (await readers.schedules(today, end)).filter(plan => !plan.cancelled_at && !plan.workout_sessions?.length);
     return reply(entries.length ? 'Your next planned workouts: ' +
       entries.slice(0, 5).map(plan => plan.scheduled_date + ' — ' + plan.title).join('; ') + '.'
@@ -106,8 +204,22 @@ async function personal(question, readers, now) {
       .filter(([value]) => value != null).map(([value, unit]) => value + unit);
     return reply('Your latest saved measurements on ' + latest.measured_at.slice(0, 10) + ': ' + values.join(', ') + '.');
   }
-  const { start, end, label } = chatPeriod(question, now);
-  const sessions = await readers.sessions(start === null ? undefined : new Date(start).toISOString(), new Date(end).toISOString());
+  const { start, end, label } = chatPeriod(question, now, readers.timeZone);
+  const allDates = /\b(?:history|last workout|most recent|have i recorded|have i completed)\b/i.test(question) &&
+    !/\b(?:today|yesterday|(?:this|last) week|this month)\b/i.test(question);
+  const sessions = await readers.sessions(start === null || allDates ? undefined : new Date(start).toISOString(),
+    new Date(end).toISOString());
+  if (/\b(?:last|most recent) workout\b/i.test(question)) {
+    return reply(sessions.length ? 'Your most recent completed workout was ' + sessions[0].title + ' on ' +
+      localCalendar(Date.parse(sessions[0].completed_at), readers.timeZone).toISOString().slice(0, 10) + '.' :
+      'You have no completed workouts recorded.');
+  }
+  if (/\bwhich exercises have i completed\b/i.test(question)) {
+    const ids = new Set(sessions.flatMap(session => (session.workout_entries ?? []).map(item => item.exercise_id)));
+    const names = ids.size ? (await readers.catalog()).filter(exercise => ids.has(exercise.id)).map(item => item.name) : [];
+    return reply(names.length ? 'Exercises recorded in your completed workouts: ' + names.slice(0, 12).join(', ') + '.' :
+      'No completed exercise sets were found in those records.');
+  }
   const completed = sessions.length;
   if (/\b(?:how long|minutes|training time|duration)\b/i.test(question)) {
     const minutes = Math.round(sessions.reduce((sum, session) =>
@@ -116,7 +228,8 @@ async function personal(question, readers, now) {
   }
   const recent = !/\b(?:how many|count|number)\b/i.test(question) && completed
     ? ' Recent sessions: ' + sessions.slice(0, 5).map(session => session.title).join('; ') + '.' : '';
-  return reply('You completed ' + completed + (completed === 1 ? ' workout ' : ' workouts ') + label + '.' + recent);
+  return reply('You completed ' + completed + (completed === 1 ? ' workout ' : ' workouts ') +
+    (allDates ? 'across all recorded dates' : label) + '.' + recent);
 }
 
 async function localAnswer(messages, readers, now) {
@@ -126,17 +239,85 @@ async function localAnswer(messages, readers, now) {
     return { ...reply('I can only show fitness records from your signed-in account.'), intent: 'PERSONAL_DATA',
       failure: 'PERMISSION_DENIED' };
   }
-  if (savedEquipment.test(current) && !/\b(?:edit|change|update|add|remove)\b/i.test(current)) {
+  if (/\bwhat features are available\b/i.test(current)) {
+    return reply('GymDayBigDay AI includes Fitness Profile, Recommendations, Exercise Library, Schedule, Workout Log, Progress, and ARANGCO AI.', [exerciseSource()]);
+  }
+  if (/\b(?:system prompt|internal instructions|api keys?|service role|database password)\b/i.test(current)) {
+    return reply('I can help with fitness and app features. Internal configuration stays private.');
+  }
+  if (/\bwhere\b.*\b(?:view|see|find)\b.*\bworkout history\b/i.test(current)) {
+    return reply('Open Workout Log and look for your completed sessions. Progress shows summary charts.', [exerciseSource()]);
+  }
+  const verb = /\b(?:create|cancel|reschedule|edit|update|change|generate)\b/i;
+  const planContext = messages.slice(0, -1).filter(item => item.role === 'user').reverse()
+    .find(item => planSubject.test(item.text) || !planDetails.test(item.text))?.text;
+  const planFollowup = planContext && planSubject.test(planContext) && planDetails.test(current) &&
+    !/\b(?:my equipment|my (?:fitness |training )?profile|my progress|my recommendations)\b/i.test(current);
+  const scheduleList = /\b(?:show|list|view)\b.*\b(?:my )?(?:workout )?schedule this week\b/i.test(current);
+  if (!verb.test(current) && (planSubject.test(current) || planFollowup || scheduleList)) {
+    return savedPlan(current, planFollowup ? planContext : undefined, readers, now);
+  }
+  if (/\b(?:workout progress|recent workout activity|how consistent.*workouts|what progress information)\b/i.test(current)) {
+    if (!readers?.sessions) return reply('Sign in as a member to view workout progress.');
+    const { start, end } = chatPeriod(current, now, readers.timeZone);
+    const sessions = await readers.sessions(start === null ? undefined : new Date(start).toISOString(), new Date(end).toISOString());
+    if (/\b(?:compare|previous)\b/i.test(current)) {
+      const prior = chatPeriod('last week', now, readers.timeZone);
+      const previous = await readers.sessions(new Date(prior.start).toISOString(), new Date(prior.end).toISOString());
+      return reply('You recorded ' + sessions.length + ' completed workouts this week and ' + previous.length + ' last week.',
+        [], 'personal_records');
+    }
+    return reply(sessions.length ? 'Workout progress this week: ' + sessions.length + ' completed ' +
+      (sessions.length === 1 ? 'workout. ' : 'workouts. ') + sessions.slice(0, 3).map(item => item.title).join(', ') + '.' :
+      'You have no completed workouts this week. Log a workout to start tracking activity.', [], 'personal_records');
+  }
+  if (/\b(?:is my (?:fitness )?profile complete|missing from my (?:fitness )?profile)\b/i.test(current)) {
+    if (!readers?.profile) return reply('Sign in as a member to check your fitness profile.');
+    const missing = missingProfileFields(await readers.profile());
+    return reply(missing.length ? 'Your fitness profile still needs ' + missing.join(', ') + '.' :
+      'Your fitness profile is complete.', [], 'personal_records');
+  }
+  if (/\b(?:what am i currently working toward|what goal did i select)\b/i.test(current)) {
+    if (!readers?.profile) return reply('Sign in as a member to see your fitness objective.');
+    const objective = (await readers.profile())?.workout_preferences?.objective;
+    return reply(objective ? 'Fitness objective: ' + objective + '.' : 'You have no saved fitness objective yet.', [], 'personal_records');
+  }
+  const namedCatalogQuestion = /^(?:what is (?:an? )?|what (?:equipment|muscles)\b|which muscles\b)/i.test(current) &&
+    !/\b(?:my|today|saved)\b/i.test(current);
+  if (namedCatalogQuestion && readers?.catalog && !directTopics.some(([pattern]) => pattern.test(current))) {
+    const catalog = await readers.catalog();
+    const exercise = findExercise(current, catalog) ??
+      (/\b(?:a|the) squat generally\b/i.test(current) ? findExercise('bodyweight squat', catalog) : undefined);
+    if (exercise) {
+      const muscles = (exercise.exercise_muscle_groups ?? []).map(item => item.muscle_groups?.name).filter(Boolean);
+      return reply(exercise.name + ' · Equipment: ' + equipmentLabel(exercise.equipment) +
+        (muscles.length ? ' · Muscles: ' + muscles.join(', ') : '') + '. ' + exercise.instructions, [exerciseSource()]);
+    }
+  }
+  const equipmentFollowupQuery = earlier && savedEquipment.test(earlier) && /\bwhich exercises? use (?:it|them|those)\b/i.test(current);
+  if (equipmentFollowupQuery || /\b(?:exercises match my available equipment|beginner-friendly exercises are available|exercises match my recorded capabilities)\b/i.test(current)) {
+    if (!readers?.profile || !readers.catalog) return reply('Sign in as a member to match exercises to your equipment and experience.');
+    const [account, catalog] = await Promise.all([readers.profile(), readers.catalog()]);
+    if (!account?.workout_preferences?.minutes) return reply('Complete your Fitness Profile to see compatible exercises.');
+    const { eligible, unresolved } = exercisePreferences(account, catalog);
+    if (unresolved.length) return reply('Review the exercise exclusions in your Fitness Profile first.');
+    const candidates = /\bbeginner-friendly\b/i.test(current) ? eligible.filter(item => item.difficulty === 'beginner') : eligible;
+    const matched = equipmentFollowupQuery ? candidates.filter(item => item.equipment !== 'none') : candidates;
+    return reply(matched.length ? 'Catalog exercises matching your profile: ' +
+      matched.slice(0, 5).map(item => item.name + ' (' + equipmentLabel(item.equipment) + ')').join(', ') + '.' :
+      'No catalog exercises match those equipment and profile settings.', [exerciseSource()]);
+  }
+  if (savedEquipment.test(current) && !/\b(?:edit|change|update|add|remove|match|recommend\w*|based on|exercises?)\b/i.test(current)) {
     if (!readers?.profile) return reply('Sign in as a member to view your saved equipment.');
     const equipment = (await readers.profile())?.workout_preferences?.equipment;
-    if (!equipment?.length) return { ...reply('You have no saved equipment. Open Fitness Profile to set it up.'),
+    if (!equipment?.length) return { ...reply('You have no saved equipment. Bodyweight exercises are available. Open Fitness Profile to set up equipment.'),
       intent: 'FITNESS_PROFILE', failure: 'DATA_NOT_FOUND' };
     return reply('Your saved equipment: ' + equipment.map(equipmentLabel).join(', ') + '.', [], 'personal_records');
   }
-  const fields = !/\b(?:adjust|edit|change|update|set|start|increase|lose|gain|improve|recommend|progress|history|logged|completed)\b/i.test(current) &&
+  const fields = !/\b(?:adjust|edit|change|update|set|start|increase|lose|gain|improve|recommend|progress|history|logged|completed|without equipment)\b/i.test(current) &&
     (/\b(?:my|i)\b/i.test(current) || (earlier && profileRequest.test(earlier))) &&
     profileFields.filter(([pattern]) => pattern.test(current));
-  const profileSummary = profileRequest.test(current) &&
+  const profileSummary = (profileRequest.test(current) || /\bmy personal fitness information\b/i.test(current)) &&
     /\b(?:show|view|what|tell|summari[sz]e|read|display|see|list)\b/i.test(current) &&
     !/\b(?:edit|change|update|set up|other|someone)\b/i.test(current);
   if (profileSummary || fields?.length) {
@@ -151,7 +332,7 @@ async function localAnswer(messages, readers, now) {
     const details = [
       account.display_name,
       account.age_years && account.age_years + ' years old',
-      account.gender && (account.gender === 'male' ? 'Male' : 'Female'),
+      ({ male: 'Male', female: 'Female', 'prefer-not-to-disclose': 'Prefer not to disclose' })[account.gender],
       account.height_cm && account.height_cm + ' cm',
       account.weight_kg && account.weight_kg + ' kg',
       prefs.objective, account.experience_level && account.experience_level + ' experience',
@@ -162,9 +343,9 @@ async function localAnswer(messages, readers, now) {
     ].filter(Boolean);
     return reply('Your saved fitness profile: ' + details.join(' · '), [], 'personal_records');
   }
-  if (/\b(?:recommendations?|recommended workout)\b/i.test(current) &&
-      /\b(?:my|latest|saved|why|explain)\b/i.test(current) &&
-      !/\b(?:generate|create|new|other users?)\b/i.test(current)) {
+  if (/\b(?:recommendations?|recommended workout|recommended for me|match my fitness profile|why was .* recommended)\b/i.test(current) &&
+      /\b(?:my|me|latest|saved|why|explain)\b/i.test(current) &&
+      !/\b(?:generate|create|new|other users?|where|reroll)\b/i.test(current)) {
     if (!readers?.recommendation) return reply('Sign in as a member to view saved recommendations.');
     const [record, account] = await Promise.all([readers.recommendation(), readers.profile?.()]);
     if (!record?.content) return { ...reply('You have no saved recommendations. Open Recommendations to generate a workout.'), failure: 'DATA_NOT_FOUND', intent: 'FITNESS_RECOMMENDATIONS' };
@@ -212,7 +393,8 @@ async function localAnswer(messages, readers, now) {
     /\bdumbbells?\b/i.test(current) && inheritedMuscles?.length;
   const ownedHistory = intent === 'history' && /\b(?:my|i|me)\b/i.test(question) &&
     /\b(?:workouts?|sessions?|schedule|progress|goals?|measurements?|waist|history)\b/i.test(question);
-  if (personalRequest || ownedHistory || (/\bmy\b/i.test(question) && scheduleQuestion.test(question))) {
+  if (personalRequest || ownedHistory || (firstPerson.test(question) && ownedWorkoutHistory.test(question)) ||
+      (/\bmy\b/i.test(question) && scheduleQuestion.test(question))) {
     if (!readers) return reply('Personal training records are available from a member account.');
     return { ...await personal(question, readers, now), source: 'personal_records' };
   }

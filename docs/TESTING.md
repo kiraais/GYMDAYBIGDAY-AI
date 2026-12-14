@@ -214,3 +214,24 @@ Profile follow-up regression. npm.cmd test passed 29/29. Fixture conversations v
 ARANGCO audit. Initial run passed 46/50 realistic prompts and 50/50 error cases. After routing fixes, node --test test/arangco-audit.test.js passed 100/100 and npm.cmd test passed 129/129. Cases use fictional records and simulated provider failures. Signed-in live browser and Gemini checks remain unverified.
 
 Auth enhancement. Verified live public Auth settings report email sign-up enabled and auto-confirm disabled. npm.cmd test passed 130/130, including simulated unconfirmed sign-in, resend callback, invalid recovery, successful reset, and application throttling. The profile trigger has not been applied or executed. External email delivery, browser confirmation, and live reset remain pending.
+
+## System refinement verification matrix
+
+Run npm.cmd test and node --test test/arangco-audit.test.js from the repository root. The test file holds each numbered validation fixture and each named question with its expected response. Browser fixture checks used real frontend files with a synthetic session and API responses.
+
+| ID | Module | Scenario and prerequisite | Expected result | Actual result and status |
+| --- | --- | --- | --- | --- |
+| CHAT-01 | ARANGCO | Original 50 realistic prompts and 50 error cases with fictional data | Source-matching replies or controlled errors | 100 passed |
+| CHAT-02 | ARANGCO | 22 schedule, timezone, missing plan, and follow-up cases with seeded plans | Caller-owned dated plans, ordered exercises, and explicit empty result | 22 passed. Schedule and catalog sources matched the fixtures. Zero embedding or generation calls recorded in 21 prompt cases. |
+| CHAT-03 | ARANGCO | 38 additional profile, goals, history, progress, equipment, recommendation, exercise, navigation and privacy cases | Correct response across fixture records and bundled sources | 38 passed. Live provider usage and answer latency remain unmeasured. |
+| UI-01 | Auth | Edge with a synthetic successful signup callback | Confirmation heading before onboarding | PASS. Account Successfully Created rendered. |
+| UI-02 | Auth | Edge and local preview without a session | Sign-in page loads | PASS. Sign-in page and accessible launcher markup served. |
+| UI-03 | Member | Edge mobile-width fixture with an incomplete profile | Fitness Profile is shown, search finds Bodyweight, and page fits viewport | PASS. All three conditions observed. |
+| UI-04 | Chat | Edge mobile-width fixture with three default suggestions | One request per suggestion and close control works | PASS. Three clicks produced three requests despite duplicate click attempts. |
+| API-01 | API and persistence | Mocked Supabase HTTP fixtures | Caller-scoped requests, protected admin routes, valid profile writes and recommendation flow | PASS in the regression suite. |
+| LIVE-01 | Supabase | Public Auth settings endpoint | Email provider and sign-up enabled with confirmation required | PASS. Email enabled, disable_signup false, auto-confirm false. |
+| LIVE-02 | Auth and SQL | Project dashboard access and controlled inbox | Live confirmation, reset, RLS, profile migration and storage work | BLOCKED. Dashboard, inbox, and migration execution access were unavailable. |
+| LIVE-03 | UI roles and CRUD | Signed-in member and admin browser accounts with disposable records | Full route, viewport, CRUD, keyboard, indexing and persistence checks | BLOCKED. Only fixture browser checks and automated API coverage were executed. |
+| LIVE-04 | AI and deployment | Configured Gemini, indexed Supabase, and new Render release | Measure semantic retrieval, tokens, end-to-end latency, and production behavior | BLOCKED. No live generation, deployment, or indexing ran. |
+
+Offline lexical benchmark retained 8/8 recall@5 and 0.90625 MRR@5. This records retrieval relevance over eight labeled probes. Live token usage, cache hit rates, and latency were not measured.

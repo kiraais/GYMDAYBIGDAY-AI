@@ -98,3 +98,12 @@ export function requiredEquipment(value) {
 export function equipmentLabel(value) {
   return requiredEquipment(value).map(id => equipmentNames.get(id) ?? id).join(', ');
 }
+
+export function equipmentMatches(id, query) {
+  const name = equipmentNames.get(id);
+  if (!name) return false;
+  const normalize = value => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const search = normalize(query);
+  return [id, name, ...(id === 'none' ? ['no equipment'] : [])]
+    .some(value => normalize(value).includes(search));
+}

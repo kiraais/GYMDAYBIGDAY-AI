@@ -53,7 +53,7 @@ export function profile(body) {
     height_cm: number(body.height_cm, 'height in centimeters', 30, 300),
     weight_kg: number(body.weight_kg, 'weight in kilograms', 2, 750),
     ...(Object.hasOwn(body, 'gender') ? {
-      gender: body.gender === '' || body.gender === null ? null : choice(body.gender, 'gender', ['male', 'female']),
+      gender: body.gender === null ? null : choice(body.gender, 'gender', ['male', 'female', 'prefer-not-to-disclose']),
     } : {}),
     experience_level: choice(body.experience_level, 'experience level', levels),
     ...(Object.hasOwn(body, 'training_constraints') ? {

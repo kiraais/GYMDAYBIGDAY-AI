@@ -5,6 +5,7 @@ import { progressPage } from './progress.js';
 import { adminPage } from './admin.js';
 import { injuryTags } from './exercise-preferences.js';
 import { authLimitMessage } from './auth-errors.js';
+import { missingProfileFields } from './profile-fields.js';
 
 const view = document.querySelector('#view');
 const navigation = document.querySelector('#navigation');
@@ -65,7 +66,8 @@ const startingReset = callback.has('reset') || Boolean(recoveryToken) || fragmen
 let awaitingRecovery = startingReset;
 if (recoveryToken) history.replaceState(null, '', '/');
 const callbackError = callback.has('error') || fragment.has('error');
-const signupRedirect = () => location.origin + '/';
+const signupRedirect = () => location.origin + '/?verify=1';
+let awaitingConfirmation = !startingReset && (callback.has('verify') || fragment.get('type') === 'signup');
 let verificationAddress = '';
 
 function notify(message, error = false) {
@@ -270,8 +272,8 @@ function profilePage() {
   const preferences = current.workout_preferences ?? {};
   const duration = preferredDuration(preferences.minutes);
   return h('div', { class: 'stack' },
-    heading(current.display_name ? 'Fitness profile' : 'Set up your fitness profile',
-      'Choose the objective, equipment, and schedule that fit your training.'),
+    heading(completeProfile() ? 'Fitness profile' : 'Set up your fitness profile',
+      'Fields marked * are required. Bodyweight is available with every equipment preset.'),
     panel(form(async fields => {
       const minutes = duration.total();
       if (minutes === null || minutes < 5 || minutes > 120) {
@@ -291,13 +293,14 @@ function profilePage() {
       renderIdentity();
       await open('overview', true, 'Profile saved.');
     }, grid(
-      field('Display name', 'display_name', { value: current.display_name, required: true, maxlength: 80 }),
-      field('Age (18+)', 'age_years', { type: 'number', value: current.age_years, min: 18, max: 120, required: true }),
-      field('Gender', 'gender', { values: [['', 'Select gender'], ['male', 'Male'], ['female', 'Female']], value: current.gender ?? '' }),
-      field('Height (cm)', 'height_cm', { type: 'number', value: current.height_cm, min: 30, max: 300, step: '.01', required: true }),
-      field('Weight (kg)', 'weight_kg', { type: 'number', value: current.weight_kg, min: 2, max: 750, step: '.01', required: true }),
-      field('Experience', 'experience_level', { values: [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']], value: current.experience_level }),
-      field('Fitness objective', 'objective', { values: ['General Fitness', 'Weight Management', 'Muscle Building', 'Strength Improvement', 'Endurance Improvement'], value: preferences.objective }),
+      field('Display name *', 'display_name', { value: current.display_name, required: true, maxlength: 80 }),
+      field('Age (18+) *', 'age_years', { type: 'number', value: current.age_years, min: 18, max: 120, required: true }),
+      field('Gender *', 'gender', { required: true, values: [['', 'Select gender'], ['male', 'Male'], ['female', 'Female'],
+        ['prefer-not-to-disclose', 'Prefer not to disclose']], value: current.gender ?? '' }),
+      field('Height (cm) *', 'height_cm', { type: 'number', value: current.height_cm, min: 30, max: 300, step: '.01', required: true }),
+      field('Weight (kg) *', 'weight_kg', { type: 'number', value: current.weight_kg, min: 2, max: 750, step: '.01', required: true }),
+      field('Exercise experience *', 'experience_level', { required: true, values: [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']], value: current.experience_level }),
+      field('Fitness objective *', 'objective', { required: true, values: ['', 'General Fitness', 'Weight Management', 'Muscle Building', 'Strength Improvement', 'Endurance Improvement'], value: preferences.objective ?? '' }),
       field('Workouts per week', 'frequency', { type: 'number', value: preferences.frequency, min: 1, max: 7, required: true }),
     ), duration.node, equipmentPicker(preferences.equipment),
     injuryPicker(preferences),
@@ -311,10 +314,7 @@ function profilePage() {
 }
 
 function completeProfile() {
-  const preferences = account?.workout_preferences;
-  return Boolean(account?.display_name && account.age_years >= 18 && account.height_cm &&
-    account.weight_kg && preferences?.objective && Array.isArray(preferences.equipment) &&
-    preferences.frequency && preferences.minutes);
+  return missingProfileFields(account).length === 0;
 }
 
 const pages = {
@@ -368,6 +368,7 @@ async function open(name = route, reload = false, message = '') {
 
 let renderedUser;
 async function onSession(event, next) {
+  if (awaitingConfirmation) return;
   session = next;
   if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return;
   const resumeRecovery = event === 'INITIAL_SESSION' && !startingReset && next?.user &&
@@ -490,6 +491,44 @@ function showRecoveryLinkError(error) {
   notify(authLimitMessage(error) ?? 'This link is invalid or expired. Request a new reset link.', true);
 }
 
+async function finishConfirmation() {
+  const { error } = await client.auth.initialize();
+  const { data } = await client.auth.getSession();
+  const verified = !callbackError && !error && fragment.get('type') === 'signup' &&
+    fragment.has('access_token') && data.session?.access_token === fragment.get('access_token') &&
+    data.session.user?.email_confirmed_at;
+  if (verified) {
+    const signedOut = await client.auth.signOut({ scope: 'local' });
+    if (signedOut.error) {
+      view.replaceChildren(panel(empty('Email verified. Retry to finish and return to sign in.'),
+        button('Retry', finishConfirmation)));
+      return;
+    }
+  }
+  history.replaceState(null, '', '/');
+  if (!verified) {
+    awaitingConfirmation = false;
+    if (data.session) {
+      await onSession('INITIAL_SESSION', data.session);
+      notify('This verification link is invalid or expired.', true);
+    } else {
+      changeMode('verification');
+      notify('This email link is invalid or expired. Request a fresh verification email.', true);
+    }
+    return;
+  }
+  shell.classList.add('auth-shell');
+  const brand = shell.querySelector('.rail .brand').cloneNode(true);
+  brand.classList.add('auth-brand');
+  view.replaceChildren(h('div', { class: 'auth-layout' }, brand,
+    panel(h('h1', { class: 'auth-title' }, 'Account Successfully Created!'),
+      h('p', {}, 'Your email has been verified. You can now log in to GymDayBigDay AI and complete your fitness profile.'),
+      button('Go to Login', () => {
+        awaitingConfirmation = false;
+        changeMode('login');
+      }, 'accent'))));
+}
+
 async function startAuth() {
   if (startingReset) {
     view.replaceChildren(heading('Reset password'), panel(empty('Checking your reset link…')));
@@ -506,6 +545,11 @@ async function startAuth() {
     return;
   }
   client.auth.onAuthStateChange((event, value) => setTimeout(() => onSession(event, value), 0));
+  if (awaitingConfirmation) {
+    view.replaceChildren(heading('Verifying your email'), panel(empty('Checking your verification link…')));
+    await finishConfirmation();
+    return;
+  }
   if (startingReset) {
     try {
       const implicitRecovery = fragment.get('type') === 'recovery' &&

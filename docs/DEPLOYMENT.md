@@ -40,3 +40,7 @@ In Authentication ? Sign In / Providers, enable the Email provider and new sign-
 In Authentication ? Email ? Templates, use the Supabase ConfirmationURL placeholder in the Confirm signup and Reset password email links. In SMTP Settings, use credentials issued by your sending provider. For the existing Gmail setup, use smtp.gmail.com, port 465, the same full Gmail address for sender and username, and an App Password generated for that account. Enter it directly in the dashboard. In Authentication ? Rate Limits, review the email allowance and cooldown. Check Auth Logs for the latest /signup, /resend, or /recover error. Provider failures for public recovery requests are logged with account data redacted.
 
 A project account with permission to manage Auth settings and run migrations in SQL Editor is needed for these dashboard steps. Verify delivery with a new test inbox you control, then confirm the email, complete onboarding, and test password recovery.
+
+### Account confirmation screen
+
+In Authentication ? URL Configuration, add https://gymdaybigday-ai.onrender.com/?verify=1 and http://localhost:3001/?verify=1 to the redirect allowlist. Keep the existing root and password-reset callback URLs. Confirm Signup and Reset Password templates should link through the Supabase ConfirmationURL placeholder. Apply database/15_profile_gender_preference.sql after migration 14 to enable Prefer not to disclose. Use a project role with Auth configuration and SQL Editor permissions.

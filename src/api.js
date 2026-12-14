@@ -47,6 +47,8 @@ api.use(async (req, res, next) => {
 
 api.get('/profile', async (req, res) => res.json(await getProfile(req.db, req.userId)));
 api.put('/profile', async (req, res) => {
+  requireInput(typeof req.body?.gender === 'string' && req.body.gender.length > 0,
+    'Choose a gender or Prefer not to disclose.');
   const value = profile(req.body ?? {});
   res.json(await result(req.db.from('profiles').upsert({ ...value, user_id: req.userId }).select().single()));
 });
@@ -196,7 +198,13 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
   }
 });
 api.post('/chat', aiLimit, async (req, res) => {
+  let timeZone;
+  if (typeof req.body?.timeZone === 'string' && req.body.timeZone.length <= 100) {
+    try { timeZone = new Intl.DateTimeFormat('en', { timeZone: req.body.timeZone }).resolvedOptions().timeZone; }
+    catch { /* Use the application default. */ }
+  }
   const { diagnostics, ...response } = await arangcoAnswer(chatMessages(req.body?.messages), {
+    timeZone,
     profile: () => getProfile(req.db, req.userId),
     recommendation: () => result(req.db.from('ai_recommendations').select('content, generated_at')
       .eq('user_id', req.userId).order('generated_at', { ascending: false }).order('id').limit(1).maybeSingle()),

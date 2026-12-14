@@ -185,7 +185,7 @@ test('verified user token is forwarded to Supabase, while invalid tokens are rej
     const saved = await fetch(route, {
       method: 'PUT', headers: { Authorization: 'Bearer fixture-good', 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        display_name: 'Fictional tester', age_years: 25, height_cm: 170, weight_kg: 65,
+        display_name: 'Fictional tester', age_years: 25, gender: 'prefer-not-to-disclose', height_cm: 170, weight_kg: 65,
         experience_level: 'beginner', workout_preferences: { objective: 'General Fitness', minutes: 73, frequency: 3, equipment: [] },
         avatar_path: '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000003.webp',
       }),

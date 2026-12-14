@@ -1,4 +1,4 @@
-import { equipmentGroups, equipmentId, equipmentLabel, equipmentPresets } from './equipment.js';
+import { equipmentGroups, equipmentId, equipmentLabel, equipmentMatches, equipmentPresets } from './equipment.js';
 
 export function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -78,34 +78,38 @@ export function equipmentPicker(values = []) {
     values: [...equipmentPresets].map(([id, [label]]) => [id, label]), value: 'custom',
   });
   const presetControl = preset.querySelector('select');
-  const groups = equipmentGroups.map(([title, equipment]) => {
+  const groups = [['No equipment', [['none', 'Bodyweight']]], ...equipmentGroups].map(([title, equipment]) => {
     const rows = equipment.map(([id, label]) => {
-      const input = h('input', { type: 'checkbox', name: 'equipment', value: id, checked: selected.has(id) });
+      const input = h('input', { type: 'checkbox', name: 'equipment', value: id,
+        checked: id === 'none' || selected.has(id), disabled: id === 'none' });
       return { id, label, input, node: h('label', { class: 'checkbox' }, input, h('span', {}, label)) };
     });
     return { rows, node: h('fieldset', { class: 'equipment-group' }, h('legend', { class: 'fs-6' }, title), rows.map(row => row.node)) };
   });
   const rows = groups.flatMap(group => group.rows);
   const updateCount = () => {
-    const chosen = rows.filter(row => row.input.checked);
+    const chosen = rows.filter(row => row.id !== 'none' && row.input.checked);
     count.textContent = chosen.length + ' equipment items selected';
     selectedLabels.replaceChildren(pill('Bodyweight'), ...chosen.map(row => pill(row.label)));
   };
   presetControl.addEventListener('change', () => {
     if (presetControl.value === 'custom') return;
     const choices = new Set(equipmentPresets.get(presetControl.value)[1]);
-    for (const row of rows) row.input.checked = choices.has(row.id);
+    for (const row of rows) row.input.checked = row.id === 'none' || choices.has(row.id);
     updateCount();
   });
   const search = field('Search equipment', 'equipment_search', { type: 'search', oninput: event => {
     const query = event.target.value.trim().toLowerCase();
     for (const group of groups) {
-      for (const row of group.rows) row.node.hidden = !row.label.toLowerCase().includes(query);
+      for (const row of group.rows) row.node.hidden = !equipmentMatches(row.id, query);
       group.node.hidden = group.rows.every(row => row.node.hidden);
     }
     noMatches.hidden = groups.some(group => !group.node.hidden);
   } });
   noMatches.hidden = true;
+  const chosen = new Set(rows.filter(row => row.id !== 'none' && row.input.checked).map(row => row.id));
+  presetControl.value = [...equipmentPresets].find(([id, [, items]]) =>
+    id !== 'custom' && chosen.size === items.length && items.every(item => chosen.has(item)))?.[0] ?? 'custom';
   updateCount();
   const list = h('div', { class: 'equipment-list grid' }, groups.map(group => group.node));
   list.addEventListener('change', () => { presetControl.value = 'custom'; updateCount(); });
