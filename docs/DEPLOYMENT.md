@@ -44,3 +44,9 @@ A project account with permission to manage Auth settings and run migrations in 
 ### Account confirmation screen
 
 In Authentication ? URL Configuration, add https://gymdaybigday-ai.onrender.com/?verify=1 and http://localhost:3001/?verify=1 to the redirect allowlist. Keep the existing root and password-reset callback URLs. Confirm Signup and Reset Password templates should link through the Supabase ConfirmationURL placeholder. Apply database/15_profile_gender_preference.sql after migration 14 to enable Prefer not to disclose. Use a project role with Auth configuration and SQL Editor permissions.
+
+### Support-assisted confirmation
+
+The sign-in screen directs users with missing or expired verification emails to check spam or contact app support. A trusted operator can check the pending Auth record and SMTP logs. For an eligible pending account, use the documented Supabase Auth signup resend operation from a controlled support environment with the original address and the approved /?verify=1 redirect. Let Supabase send the new confirmation link to that inbox and apply its rate limits. Ask the user to open the email themselves. Keep email ownership verification enabled and keep passwords and tokens out of support messages.
+
+[Supabase signup resend reference](https://supabase.com/docs/reference/javascript/auth-resend)

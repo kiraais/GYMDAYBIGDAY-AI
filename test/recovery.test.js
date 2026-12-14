@@ -31,8 +31,8 @@ test('reset redirects stay on Render in production and preserve the local reques
     'https://sample.onrender.com/?reset=1');
 });
 
-test('signup awaits verification and resend preserves the callback', async () => {
-  const origin = 'https://gym.example.com/';
+test('signup awaits verification and preserves the confirmation callback', async () => {
+  const origin = 'https://gym.example.com/?verify=1';
   const email = 'pending@example.com';
   const requests = [];
   const client = createClient('https://fixture.supabase.co', 'sb_publishable_fixture', {
@@ -47,10 +47,6 @@ test('signup awaits verification and resend preserves the callback', async () =>
           { status: 400, headers: { 'x-supabase-api-version': '2024-01-01' } });
       }
       assert.equal(url.searchParams.get('redirect_to'), origin);
-      if (url.pathname === '/auth/v1/resend') {
-        assert.equal(body.type, 'signup');
-        return Response.json({});
-      }
       return Response.json({ id: 'fictional-pending', email });
     } },
   });
@@ -59,8 +55,7 @@ test('signup awaits verification and resend preserves the callback', async () =>
   assert.equal(signup.error, null);
   assert.equal(signup.data.session, null);
   assert.equal((await client.auth.signInWithPassword(credentials)).error.code, 'email_not_confirmed');
-  assert.equal((await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: origin } })).error, null);
-  assert.deepEqual(requests, ['/auth/v1/signup', '/auth/v1/token', '/auth/v1/resend']);
+  assert.deepEqual(requests, ['/auth/v1/signup', '/auth/v1/token']);
 });
 
 test('managed recovery verifies the token, updates with the session and signs out', async () => {

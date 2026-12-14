@@ -262,3 +262,17 @@ Run node ai/training/evaluate-runtime.js to reproduce the current deterministic 
 | LLM calls and tokens | 0 | 0 |
 
 Live review, cancellation, and replacement tests require a dedicated test member and administrator. Browser checks used local assets and fictional state.
+
+## Authentication refinement
+
+| Scenario | Result | Evidence |
+| --- | --- | --- |
+| Resend verification option removed | PASS | Source inspection and isolated Edge sign-in renders at requested 390 × 844 and 1280 × 900 window sizes. |
+| Existing sign-in, create-account, and forgot-password controls | PASS | Present on both local Edge renders. |
+| Signup waits for confirmation and uses the verification redirect | PASS | Mocked Supabase SDK test verified the callback and the unconfirmed login error. |
+| Successful and invalid confirmation links | PASS | Isolated Edge rendered the verified-account page and invalid-link feedback from synthetic Auth callbacks. |
+| Forgot Password and password reset | PASS | Mocked tests verified redirect selection, token verification, update, sign-out, and throttling. |
+| Live external email delivery, confirmation, verified-account login and reset | BLOCKED | Requires a controlled inbox, valid links, and a live test account. |
+| Full browser console audit and production deploy | BLOCKED | Smoke renders and syntax validation ran. A full navigation and console audit on Render remains pending. |
+
+npm.cmd test passed 193/193.
