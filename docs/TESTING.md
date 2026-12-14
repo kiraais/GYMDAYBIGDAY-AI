@@ -276,3 +276,16 @@ Live review, cancellation, and replacement tests require a dedicated test member
 | Full browser console audit and production deploy | BLOCKED | Smoke renders and syntax validation ran. A full navigation and console audit on Render remains pending. |
 
 npm.cmd test passed 193/193.
+
+## Reroll, chatbot rendering, and manual schedule refinements
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Reroll | PASS | Twenty attempts after the initial request for each of three controlled profiles. Exercise IDs never repeated. The bodyweight, intermediate dumbbell, and beginner cardio profiles returned 2, 3, and 3 total batches respectively before reporting exhaustion. All returned plans passed equipment and duration assertions. |
+| Chat rendering | PASS | Headless Edge reproduced the original extra zero with an empty sources array. Fixed rendering preserved replies ending in 10 and 100, plus a multiline sourced reply ending in 20. Tested suggestion click, manual messages, and the retained conversation after close and reopen. API responses are non-streaming. |
+| Manual calendar | PASS | Headless Edge kept past dates navigable, blocked creating a plan on a historical date, and rendered a minimum date when opening today's editor. Auto Fill absent from the UI and its API returned 404. Mocked API rejected past creation and rescheduling and accepted today and tomorrow. Timezone checks covered midnight and month and year boundaries. |
+| Hosted enforcement and live data | BLOCKED | The rollback-only manual-schedule database fixture requires a disposable Supabase project with migration 17. Live authenticated data isolation, email-independent browser login, and representative live Gemini response remain unverified. |
+
+The 77-entry catalog provided 15 beginner bodyweight exercises. A comparison over three profiles with 21 attempts each measured 1,510 exercise appearances before the change, with 53 total unique IDs summed per profile and 1,457 repetitions (96.5%). Adjacent batches shared 1,383 appearances. The revised selection returned the same 53 unique IDs with zero repetitions or adjacent overlap. Exhaustion responses count as zero returned exercises. The comparison therefore measures variety and limited supply, rather than an equal number of successful batches. No dataset entries were added and ranking used zero LLM calls.
+
+npm.cmd test passed 197/197. The eight-query lexical benchmark retained 8/8 recall@5.

@@ -304,18 +304,15 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
       return Response.json([]);
     }
     if (url.pathname === '/rest/v1/workout_schedules') return Response.json([]);
-    if (url.pathname === '/rest/v1/rpc/fill_workout_week') {
-      const body = JSON.parse(options.body);
-      assert.equal(body.local_today, new Date().toISOString().slice(0, 10));
-      assert.equal(body.plans.length, 3);
-      assert.ok(body.plans.every(plan => plan.items.length && plan.items.every(item => item.target_sets > 0)));
-      assert.equal(new Headers(options.headers).get('authorization'), 'Bearer fixture');
-      return Response.json(3);
-    }
     if (url.pathname === '/rest/v1/rpc/save_workout') {
       const workout = JSON.parse(options.body);
-      assert.equal(workout.items[0].duration_seconds, 45);
-      assert.ok(workout.session_end);
+      if (workout.kind === 'schedule') {
+        assert.equal(new Headers(options.headers).get('x-gdbd-time-zone'), 'UTC');
+        assert.ok(workout.plan_date >= new Date().toISOString().slice(0, 10));
+      } else {
+        assert.equal(workout.items[0].duration_seconds, 45);
+        assert.ok(workout.session_end);
+      }
       return Response.json(workout.record_id);
     }
     assert.equal(url.pathname, '/rest/v1/ai_recommendations');
@@ -351,16 +348,23 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
       ...completed, items: [{ exercise_id: completed.items[0].exercise_id, duration_seconds: 45 }],
     });
     assert.equal(valid.status, 200);
+    const requestedExercises = new Set();
     let previousBatch = null;
     for (let number = 2; number <= 3; number += 1) {
       const id = '00000000-0000-4000-8000-00000000000' + number;
       const response = await submit('/recommendations/' + id, 'PUT', { previousBatch });
       const body = await response.json();
       assert.equal(response.status, 200, body.error);
-      assert.equal(body.source, 'ai');
-      assert.match(body.generator_version, /arangco-v2$/);
-      assert.equal(body.content.options.length, 3);
-      previousBatch = id;
+      if (number === 2) {
+        assert.equal(body.source, 'ai');
+        assert.match(body.generator_version, /arangco-v2$/);
+        for (const exercise of body.content.options.flatMap(plan => plan.exercises)) {
+          assert.ok(!requestedExercises.has(exercise.exercise_id));
+          requestedExercises.add(exercise.exercise_id);
+        }
+        assert.ok(requestedExercises.size);
+        previousBatch = id;
+      } else assert.deepEqual(body, { noAlternatives: true });
     }
     const ask = async text => {
       const response = await submit('/chat', 'POST', { messages: [{ role: 'user', text }] });
@@ -375,9 +379,19 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
     assert.equal(personalReads, 1);
     assert.equal((await ask('Who is the president of the Philippines?')).source, 'out_of_scope');
     assert.equal(personalReads, 1);
-    const fill = await submit('/schedule/auto-fill', 'POST', { today: new Date().toISOString().slice(0, 10) });
-    assert.equal(fill.status, 200);
-    assert.deepEqual(await fill.json(), { added: 3 });
+    const fill = await submit('/schedule/auto-fill', 'POST', {});
+    assert.equal(fill.status, 404);
+    const scheduledDay = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+    const plan = { title: 'Fixture schedule', editing: false, timeZone: 'UTC',
+      items: [{ exercise_id: completed.items[0].exercise_id, target_sets: 1, target_reps: 10 }] };
+    const path = '/workouts/schedule/00000000-0000-4000-8000-000000000007';
+    const past = await submit(path, 'PUT', { ...plan, scheduled_date: scheduledDay(-1) });
+    assert.equal(past.status, 400);
+    assert.match((await past.json()).error, /You cannot schedule a workout on a past date/);
+    assert.equal((await submit(path, 'PUT', { ...plan, editing: true, scheduled_date: scheduledDay(-1) })).status, 400);
+    for (const offset of [0, 1]) {
+      assert.equal((await submit(path, 'PUT', { ...plan, scheduled_date: scheduledDay(offset) })).status, 200);
+    }
   } finally {
     await new Promise(resolve => server.close(resolve));
     globalThis.fetch = originalFetch;

@@ -57,6 +57,8 @@ export function loadKnowledge(version = modelVersion) {
   const currentAnswers = {
     workout_draft: 'To finish an existing incomplete workout, open Workout Log, select Continue, and choose Complete Workout after entering your sets and times. New workouts are saved on completion.',
     logging: 'Start a planned or recommended workout, or use Log workout to record a past session. Enter each completed set and the workout times, then choose Complete Workout.',
+    schedule: 'Open Schedule, choose New plan, and select today or a future date. Use Edit or reschedule on an active plan to move it.',
+    week_fill: 'Schedule plans manually. Open Schedule, select New plan, and choose today or a future date. Existing plans stay on your calendar.',
   };
   return chunksFor(entries.map(entry => Object.hasOwn(currentAnswers, entry.id)
     ? { ...entry, answer: currentAnswers[entry.id] } : entry), version);
@@ -127,6 +129,11 @@ export async function ragAnswer(question, { search, generate = groundedAnswer, t
   } catch {
     vectorFailed = true;
   }
+  semantic = semantic.filter(chunk => {
+    const key = chunk.id?.split(':')[1];
+    if (key !== 'week_fill' && key !== 'schedule') return true;
+    return knowledge().chunks.some(current => current.id === chunk.id && current.hash === chunk.hash);
+  });
   const configuredBudget = Number(process.env.RAG_CONTEXT_CHARACTERS ?? 3000);
   let budget = Number.isInteger(configuredBudget) ? Math.max(1000, Math.min(10000, configuredBudget)) : 3000;
   const evidence = fuse(lexical, semantic, limit).filter(chunk => {

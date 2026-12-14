@@ -234,6 +234,10 @@ async function personal(question, readers, now) {
 
 async function localAnswer(messages, readers, now) {
   const current = messages.at(-1).text;
+  if (/\b(?:auto[- ]?fill|fill (?:the )?open days)\b/i.test(current)) {
+    return reply('Open Schedule and select New plan to schedule each workout manually. Choose today or a future date.',
+      [exerciseSource()]);
+  }
   const earlier = messages.slice(0, -1).findLast(item => item.role === 'user')?.text;
   if (privateSubject.test(current) && /\b(?:workouts?|history|progress|schedule|goals?|measurements?|profile|recommendations?)\b/i.test(current)) {
     return { ...reply('I can only show fitness records from your signed-in account.'), intent: 'PERSONAL_DATA',
@@ -414,6 +418,10 @@ async function localAnswer(messages, readers, now) {
   if (!equipmentFollowup && AUTO_TOPICS.has(intent)) {
     const answer = retrieve(question, intent);
     if (!answer) return null;
+    if (answer.id === 'schedule' || answer.id === 'week_fill') {
+      const currentEntry = knowledge().chunks.find(chunk => chunk.id.split(':')[1] === answer.id);
+      if (currentEntry) return reply(currentEntry.body, [currentEntry.source]);
+    }
     if (answer.id === 'workout_draft') {
       return reply('To finish an existing incomplete workout, open Workout Log, select Continue, and choose Complete Workout after entering your sets and times. New workouts are saved on completion.', [answer.source]);
     }

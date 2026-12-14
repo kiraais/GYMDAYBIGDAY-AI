@@ -4,19 +4,31 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { createUserClient } from './supabase.js';
 import { getProfile, getCatalog, getDrafts, getSessions, getSchedules, getGoals, getProgress, getPlans, getExerciseRequests, result } from './data.js';
-import { choice, date, goal, InputError, measurement, profile, requireInput, text, uuid, workout } from './validation.js';
-import { recommendOptions, selectWorkoutBatch, workoutSignature, VERSION } from './recommendation.js';
+import { choice, goal, InputError, measurement, profile, requireInput, text, uuid, workout } from './validation.js';
+import { recommendOptions, selectFreshWorkoutBatch, VERSION } from './recommendation.js';
 import { modelVersion, rankWorkouts } from '../ai/inference/models.js';
 import { arangcoAnswer, chatMessages } from './arangco.js';
 import { vectorSearch } from './rag.js';
 import { admin, hasAdminMembership } from './admin.js';
+import { DEFAULT_TIME_ZONE, PAST_SCHEDULE_MESSAGE, scheduleToday } from '../public/schedule-date.js';
+
+function clientTimeZone(value) {
+  if (typeof value === 'string' && value.length <= 100) {
+    try {
+      const zone = new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions().timeZone;
+      if (/^[A-Za-z][A-Za-z0-9_+/-]*$/.test(zone)) return zone;
+    } catch { /* Use the application default. */ }
+  }
+  return DEFAULT_TIME_ZONE;
+}
 
 export async function authenticate(req, res, next) {
   res.set('Cache-Control', 'no-store');
   const token = req.get('authorization')?.match(/^Bearer ([^\s]+)$/i)?.[1];
   if (!token || token.length > 8192) throw new InputError('Sign in to continue.', 401);
   try {
-    req.db = createUserClient(token);
+    req.timeZone = clientTimeZone(req.body?.timeZone);
+    req.db = createUserClient(token, req.timeZone);
     const { data, error } = await req.db.auth.getUser(token);
     if (error) {
       const invalid = [400, 401, 403, 422].includes(error.status);
@@ -78,6 +90,8 @@ api.put('/workouts/:kind/:id', async (req, res) => {
   const body = req.body ?? {};
   requireInput(typeof body.editing === 'boolean', 'Specify whether this is an edit.');
   const recordId = uuid(req.params.id);
+  const params = workout(body, kind, recordId, body.editing);
+  if (kind === 'schedule') requireInput(params.plan_date >= scheduleToday(req.timeZone), PAST_SCHEDULE_MESSAGE);
   if (body.editing && kind === 'session') {
     const draft = await result(req.db.from('workout_sessions').select('id').eq('user_id', req.userId)
       .eq('id', recordId).is('completed_at', null).maybeSingle());
@@ -90,7 +104,6 @@ api.put('/workouts/:kind/:id', async (req, res) => {
       throw new InputError('Only planned workouts may be changed.', 409);
     }
   }
-  const params = workout(body, kind, recordId, body.editing);
   if (kind === 'session') {
     const exerciseIds = [...new Set(params.items.map(item => item.exercise_id))];
     const exercises = await result(req.db.from('exercises').select('*').in('id', exerciseIds));
@@ -141,28 +154,6 @@ for (const [path, table, validate] of [
 
 const recommendationRequests = new Set();
 
-api.post('/schedule/auto-fill', aiLimit, async (req, res) => {
-  const localToday = date(req.body?.today);
-  requireInput(Math.abs(Date.parse(localToday) - Date.parse(new Date().toISOString().slice(0, 10))) <= 86400000,
-    'Choose a date in the current week.');
-  const [account, history, catalog] = await Promise.all([
-    getProfile(req.db, req.userId), getSessions(req.db, weekAgo()), getCatalog(req.db),
-  ]);
-  const pool = rankWorkouts(recommendOptions(account, history, catalog), account, history, catalog);
-  const options = selectWorkoutBatch(pool, new Set(), new Set()).options;
-  const frequency = account.workout_preferences.frequency;
-  const candidates = [...options, ...pool.filter(plan => !options.includes(plan))].slice(0, frequency);
-  const plans = candidates.map(plan => ({
-    title: plan.title,
-    items: plan.exercises.map(exercise => ({
-      exercise_id: exercise.exercise_id, target_sets: exercise.sets,
-      target_reps: exercise.reps, target_seconds: exercise.seconds, rest_seconds: exercise.rest_seconds, rest_seconds: exercise.rest_seconds,
-    })),
-  }));
-  const added = await result(req.db.rpc('fill_workout_week', { local_today: localToday, plans }));
-  res.json({ added });
-});
-
 api.put('/recommendations/:id', aiLimit, async (req, res) => {
   const id = uuid(req.params.id);
   if (recommendationRequests.has(req.userId)) throw new InputError('A recommendation request is already running.', 409);
@@ -172,28 +163,27 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
     const prior = await result(records.select('*').eq('user_id', req.userId).eq('id', id).maybeSingle());
     if (prior) return res.json(prior);
 
-    const [currentProfile, history, catalog, savedBatches] = await Promise.all([
+    const [currentProfile, history, catalog, latest] = await Promise.all([
       getProfile(req.db, req.userId), getSessions(req.db, weekAgo()), getCatalog(req.db),
-      result(records.select('*').eq('user_id', req.userId).order('generated_at', { ascending: false }).order('id').limit(20)),
+      result(records.select('*').eq('user_id', req.userId).order('generated_at', { ascending: false }).order('id').limit(1).maybeSingle()),
     ]);
-    const latest = savedBatches[0];
     if (Object.hasOwn(req.body ?? {}, 'previousBatch') && req.body.previousBatch !== (latest?.id ?? null)) {
       throw new InputError('Your recommendations changed. Refresh this page and try again.', 409);
     }
 
-    const plans = rankWorkouts(recommendOptions(currentProfile, history, catalog), currentProfile, history, catalog);
+    if (!currentProfile) throw new InputError('Complete your fitness profile before generating a workout.', 422);
     const profileKey = createHash('sha256').update(JSON.stringify([
       VERSION, currentProfile.age_years, currentProfile.gender, currentProfile.height_cm, currentProfile.weight_kg,
       currentProfile.experience_level, currentProfile.workout_preferences, currentProfile.training_constraints,
     ])).digest('hex');
-    const poolKey = createHash('sha256').update(JSON.stringify([
-      modelVersion, profileKey, history, plans,
-    ])).digest('hex');
-    const previousOptions = (latest?.content?.options ?? [latest?.content]).slice(0, 3);
-    const displayed = new Set(latest?.content?.profile_key === profileKey
-      ? previousOptions.filter(plan => Array.isArray(plan?.exercises)).map(workoutSignature) : []);
-    const seen = new Set(latest?.content?.pool_key === poolKey ? latest.content.seen : []);
-    const batch = selectWorkoutBatch(plans, displayed, seen, Number(process.env.RECOMMENDATION_DIVERSITY ?? 0.6));
+    const sameProfile = latest?.content?.profile_key === profileKey;
+    const previousOptions = latest?.content?.options ?? (latest?.content ? [latest.content] : []);
+    const previousIds = previousOptions.flatMap(plan =>
+      Array.isArray(plan?.exercises) ? plan.exercises.map(exercise => exercise.exercise_id) : []);
+    const seen = new Set([...(sameProfile ? latest.content.exercise_seen ?? [] : []), ...previousIds]);
+    const batch = selectFreshWorkoutBatch(excluded =>
+      rankWorkouts(recommendOptions(currentProfile, history, catalog, undefined, excluded),
+        currentProfile, history, catalog), seen);
     if (!batch.options.length) {
       return res.json({ noAlternatives: true });
     }
@@ -203,8 +193,8 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
     const saved = await result(records.upsert({
       id, user_id: req.userId, source,
       generator_version: generatorVersion,
-      content: { ...options[0], options, pool_key: poolKey, profile_key: profileKey,
-        seen: batch.seen, previous_batch_id: latest?.id ?? 'initial' },
+      content: { ...options[0], options, profile_key: profileKey,
+        exercise_seen: batch.exerciseSeen, previous_batch_id: latest?.id ?? 'initial' },
     }, { onConflict: 'id', ignoreDuplicates: true }).select().maybeSingle());
     return res.json(saved ?? await result(records.select('*').eq('user_id', req.userId).eq('id', id).single()));
   } finally {
@@ -212,13 +202,8 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
   }
 });
 api.post('/chat', aiLimit, async (req, res) => {
-  let timeZone;
-  if (typeof req.body?.timeZone === 'string' && req.body.timeZone.length <= 100) {
-    try { timeZone = new Intl.DateTimeFormat('en', { timeZone: req.body.timeZone }).resolvedOptions().timeZone; }
-    catch { /* Use the application default. */ }
-  }
   const { diagnostics, ...response } = await arangcoAnswer(chatMessages(req.body?.messages), {
-    timeZone,
+    timeZone: req.timeZone,
     profile: () => getProfile(req.db, req.userId),
     recommendation: () => result(req.db.from('ai_recommendations').select('content, generated_at')
       .eq('user_id', req.userId).order('generated_at', { ascending: false }).order('id').limit(1).maybeSingle()),

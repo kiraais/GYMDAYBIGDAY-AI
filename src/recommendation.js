@@ -16,7 +16,7 @@ const groupArea = {
   'upper-back': 'pull', biceps: 'pull',
 };
 const score = { variety: 5, fresh: 4, recent: 3, strength: 2, endurance: 2 };
-export const VERSION = 'rules-v7';
+export const VERSION = 'rules-v8';
 const MAX_OPTIONS = 36;
 const MAX_SEARCH_CANDIDATES = 300;
 
@@ -51,7 +51,7 @@ export function trainingSummary(history, catalog, now = Date.now()) {
   return { recent, sessions, loadedSets, completedExercises };
 }
 
-export function recommendOptions(rawProfile, history, catalog, now) {
+export function recommendOptions(rawProfile, history, catalog, now, excludedIds) {
   let current;
   try {
     current = profile(rawProfile ?? {});
@@ -61,11 +61,13 @@ export function recommendOptions(rawProfile, history, catalog, now) {
 
   const { objective, equipment, frequency, minutes } = current.workout_preferences;
   const { recent, sessions, loadedSets, completedExercises } = trainingSummary(history, catalog, now);
-  const { eligible, unresolved } = exercisePreferences(current, catalog);
+  const { eligible: compatible, unresolved } = exercisePreferences(current, catalog);
   if (unresolved.length) {
     throw new InputError('Use catalog exercise or muscle names for exclusions in your profile. Review: ' + unresolved.join(', '), 422);
   }
-  if (!eligible.length) throw new InputError('No catalog exercises match your experience, equipment, and exclusions.', 422);
+  if (!compatible.length) throw new InputError('No catalog exercises match your experience, equipment, and exclusions.', 422);
+  const eligible = excludedIds ? compatible.filter(exercise => !excludedIds.has(exercise.id)) : compatible;
+  if (!eligible.length) return [];
 
   const prescription = prescriptions[objective];
   const conservative = current.experience_level === 'beginner' || sessions >= frequency || loadedSets >= 18;
@@ -143,6 +145,7 @@ export function recommendOptions(rawProfile, history, catalog, now) {
   }
 
   const first = buildPlan(eligible);
+  if (!first && excludedIds?.size) return [];
   if (!first) throw new InputError('No suitable workout fits your preferred duration.', 422);
   const plans = [first];
   const signature = workoutSignature;
@@ -182,6 +185,25 @@ export function recommendOptions(rawProfile, history, catalog, now) {
 
 export function workoutSignature(plan) {
   return plan.exercises.map(exercise => exercise.exercise_id).sort().join(',');
+}
+
+export function selectFreshWorkoutBatch(buildRankedPlans, previouslyShown) {
+  const excluded = new Set(previouslyShown);
+  const options = [];
+  let ranked = buildRankedPlans(excluded);
+  const first = ranked[0];
+  const coverage = new Set(ranked.flatMap(plan => plan.exercises.map(exercise => exercise.exercise_id))).size;
+  // Reserve enough movements for a different workout when the catalog can support one.
+  const target = first ? Math.max(1, Math.min(3, Math.floor(coverage / first.exercises.length) - 1)) : 0;
+  for (let position = 0; position < target; position++) {
+    const [best] = ranked;
+    if (!best) break;
+    const title = (best.exercises.slice(0, 2).map(exercise => exercise.name).join(' & ') + ' Workout').slice(0, 100);
+    options.push({ ...best, title });
+    for (const exercise of best.exercises) excluded.add(exercise.exercise_id);
+    if (position + 1 < target) ranked = buildRankedPlans(excluded);
+  }
+  return { options, exerciseSeen: [...excluded] };
 }
 
 export function selectWorkoutBatch(plans, displayed, seen, diversity = 0.6) {

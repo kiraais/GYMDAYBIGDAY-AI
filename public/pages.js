@@ -181,7 +181,7 @@ export function recommendationPage(context) {
       });
       delete context.memory.pendingRecommendation;
       if (record.noAlternatives) {
-        context.notify('No different workouts fit your current profile and session length.');
+        context.notify('You’ve seen all suitable exercise options for your current profile and session length.');
         return;
       }
       await context.refresh('Workout options updated.');
@@ -210,7 +210,7 @@ export function assistantPanel({ request, close, endpoint = '/chat' }) {
     message.source === 'verified' && h('small', { class: 'muted' },
       message.mode === 'rag_grounded' ? 'Based on the sources below' : 'Verified information'),
     message.source === 'personal_records' && h('small', { class: 'muted' }, 'From your records'), h('div', {}, message.text),
-    message.sources?.length && h('div', { class: 'message-sources' }, message.sources.map(source =>
+    Boolean(message.sources?.length) && h('div', { class: 'message-sources' }, message.sources.map(source =>
       h('a', { href: source.url, target: '_blank', rel: 'noopener noreferrer' }, source.title))));
   const render = () => {
     log.replaceChildren(...(conversation.length ? conversation.map(bubble) :

@@ -1,5 +1,6 @@
 import { actions, button, calendarDate, dateTime, empty, exerciseSelect, field, form, grid, h, heading, localValue, panel, pill, stack, submit, today } from './ui.js';
 import { swapExercise, timedExercise } from './exercise-preferences.js';
+import { PAST_SCHEDULE_MESSAGE, scheduleToday } from './schedule-date.js';
 
 const sorted = rows => [...(rows ?? [])].sort((a, b) => a.position - b.position);
 const nameOf = (catalog, id) => catalog.find(exercise => exercise.id === id)?.name || 'Catalog exercise';
@@ -47,6 +48,8 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
   const catalog = context.data.catalog;
   const pick = row => row.querySelector('[name=exercise_id]');
   const started = record.started_at ? localValue(record.started_at) : '';
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const earliest = () => scheduleToday(timeZone);
   const add = (entry = {}) => {
     const row = setRow(catalog, kind, entry, () => row.remove(), !schedule && (() => {
       const selected = pick(row).value;
@@ -88,7 +91,11 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
     });
     const payload = { editing, title: fields.get('title'), notes: fields.get('notes'), items };
     if (!items.length) throw new Error(schedule ? 'Add at least one exercise.' : 'Add at least one completed set.');
-    if (schedule) payload.scheduled_date = fields.get('scheduled_date');
+    if (schedule) {
+      payload.scheduled_date = fields.get('scheduled_date');
+      if (payload.scheduled_date < earliest()) throw new Error(PAST_SCHEDULE_MESSAGE);
+      payload.timeZone = timeZone;
+    }
     else {
       payload.schedule_id = record.schedule_id;
       payload.started_at = live && !fields.get('completed_at') && fields.get('started_at') === started
@@ -101,7 +108,9 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
     delete context.memory.hasUnsavedWorkout;
     await context.refresh(schedule ? 'Plan saved.' : 'Workout completed.');
   }, field('Title', 'title', { value: record.title, maxlength: 100, required: true }),
-  schedule ? field('Workout date', 'scheduled_date', { value: record.scheduled_date ?? today(), type: 'date', required: true })
+  schedule ? field('Workout date', 'scheduled_date', { value: record.scheduled_date ?? earliest(), min: earliest(),
+    type: 'date', required: true, onfocus: event => { event.target.min = earliest(); },
+    oninput: event => { event.target.min = earliest(); } })
     : grid(field('Started', 'started_at', { value: started, type: 'datetime-local', required: true }),
       field(live ? 'Completed (defaults to save time)' : 'Completed', 'completed_at',
         { value: record.completed_at ? localValue(record.completed_at) : '', type: 'datetime-local', required: !live })),
@@ -112,11 +121,22 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
     else context.notify('A workout supports up to 80 rows.', true);
   }), submit(schedule ? 'Save plan' : 'Complete Workout'), button('Close', close))));
   const workoutForm = editor.querySelector('form');
+  if (schedule) {
+    const dateControl = workoutForm.elements.scheduled_date;
+    const refreshMinimum = () => {
+      if (!dateControl.isConnected) return;
+      dateControl.min = earliest();
+      setTimeout(refreshMinimum, 60000 - Date.now() % 60000);
+    };
+    queueMicrotask(refreshMinimum);
+  }
   const validation = h('p', { class: 'error mb-0', role: 'status', hidden: true });
   workoutForm.prepend(validation);
   workoutForm.addEventListener('invalid', event => {
     const label = event.target.closest('label')?.querySelector('.form-label')?.textContent;
-    validation.textContent = label ? label + ': ' + event.target.validationMessage : event.target.validationMessage;
+    validation.textContent = schedule && event.target.name === 'scheduled_date' && event.target.value &&
+      event.target.value < earliest() ? PAST_SCHEDULE_MESSAGE :
+      label ? label + ': ' + event.target.validationMessage : event.target.validationMessage;
     validation.hidden = false;
   }, true);
   workoutForm.addEventListener('input', () => { validation.hidden = true; });
@@ -259,14 +279,10 @@ export function workoutPage(context, kind) {
   return stack(heading(schedule ? 'Workout schedule' : 'Workout log',
     schedule ? 'Plan a session, move it to another date, or log it when completed.' : 'Continue incomplete workouts or review completed sets.'),
   actions(button(schedule ? 'New plan' : 'Log workout',
-    () => showEditor(schedule ? { scheduled_date: context.memory.scheduleDate || today() } : {}, false), 'accent')),
-  schedule && form(async () => {
-    const date = today();
-    const { added } = await context.request('/schedule/auto-fill', 'POST', { today: date });
-    context.memory.scheduleDate = date;
-    context.memory.schedulePeriod = 'week';
-    await context.refresh(added ? 'Added ' + added + (added === 1 ? ' workout' : ' workouts') + ' to this week.'
-      : 'This week already meets your workout target or has no open days remaining.');
-  }, actions(submit('Auto-Fill Week with AI'))),
+    () => {
+      const selected = context.memory.scheduleDate || today();
+      if (schedule && selected < today()) return context.notify(PAST_SCHEDULE_MESSAGE, true);
+      showEditor(schedule ? { scheduled_date: selected } : {}, false);
+    }, 'accent')),
   editor, recordList);
 }

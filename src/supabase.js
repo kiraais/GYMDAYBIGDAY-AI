@@ -12,11 +12,12 @@ export function publicConfig() {
   }
 }
 
-export function createUserClient(accessToken) {
+export function createUserClient(accessToken, timeZone) {
   const config = publicConfig();
   if (!config) throw new Error('Missing Supabase configuration');
   return createClient(config.url, config.publishableKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    global: { headers: { Authorization: `Bearer ${accessToken}`,
+      ...(timeZone ? { 'x-gdbd-time-zone': timeZone } : {}) } },
   });
 }
