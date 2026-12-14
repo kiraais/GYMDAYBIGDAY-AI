@@ -150,8 +150,26 @@ Reset redirects use the configured origin or Render production fallback. Added r
 
 npm test and the in-process run passed 21/21. Frontend syntax and git diff checks passed. Tests used fictional data and mocked Supabase responses for token verification, password update and sign-out. Live email redirects, account updates, browser interaction, profile persistence and deployment remain unverified pending authorization.
 
+<<<<<<< Updated upstream
 ## 2026-12-14 auth request limits
 
 Removed the Express recovery limiter and preserved Supabase rate-limit messages for signup, recovery, token verification and password changes. Signup and password changes already use Supabase directly. npm test and the in-process run passed 22/22, including repeated reset submissions, immediate signup sessions and exact provider messages with fictional fixtures. Frontend syntax and diff checks passed.
 
 Read-only hosted settings showed signup enabled and email auto-confirmation disabled. Dashboard configuration and quota inspection were unavailable without management access. No deployment, live registration or reset email was attempted.
+=======
+2026-12-14 recovery follow-up. Started local preview on port 3000 to match the reported email callback. The health endpoint and recovery page shell returned HTTP 200. npm.cmd test passed 21/21. Supabase redirect settings and live email recovery remain unverified.
+
+Recovery callbacks wait for Supabase verification before opening the dashboard or password form. Startup failures offer Retry and invalid links offer a new request. npm.cmd test passed 21/21. Local callback shell and auth config returned HTTP 200. Live email recovery remains unverified.
+
+Recovery reload follow-up. The browser now restores the verified reset screen after refreshing the same tab and processes recovery fragments opened on an existing app page. npm.cmd test passed 21/21. Live email and browser verification remain pending.
+
+Registration errors now show safe translations of known Supabase Auth codes. npm.cmd test passed 21/21. Live signup and SMTP configuration remain unverified.
+
+Password reset rate limiting now reports retry timing. Verified five attempts per IP in the one-minute window and HTTP 429 on the sixth. npm.cmd test passed 21/21. The signup confirmation quota is managed by Supabase.
+
+Admin AI Models now identifies the intent classifier, knowledge retrieval method, and workout ranker, and shows available held-out sample counts. npm.cmd test passed 21/21. Admin browser verification and deployment remain pending.
+>>>>>>> Stashed changes
+
+## ARANGCO RAG
+
+Added bundled lexical retrieval, optional pgvector search and Gemini synthesis, a staged admin index workflow, and 29 validated bundled chunks. Removed existing merge markers in the recovery route and retained the checked-in provider cooldown behavior. npm.cmd test passed 26/26 and local preview assets returned HTTP 200. Live indexing, Python, authenticated browser, and deployment checks remain pending.

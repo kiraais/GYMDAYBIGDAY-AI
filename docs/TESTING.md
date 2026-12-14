@@ -179,8 +179,26 @@ Reset redirects use the configured origin or Render production fallback. Added r
 
 npm test and the in-process run passed 21/21. Frontend syntax and git diff checks passed. Tests used fictional data and mocked Supabase responses for token verification, password update and sign-out. Live email redirects, account updates, browser interaction, profile persistence and deployment remain unverified pending authorization.
 
+<<<<<<< Updated upstream
 ## 2026-12-14 auth request limits
 
 Removed the Express recovery limiter and preserved Supabase rate-limit messages for signup, recovery, token verification and password changes. Signup and password changes already use Supabase directly. npm test and the in-process run passed 22/22, including repeated reset submissions, immediate signup sessions and exact provider messages with fictional fixtures. Frontend syntax and diff checks passed.
 
 Read-only hosted settings showed signup enabled and email auto-confirmation disabled. Dashboard configuration and quota inspection were unavailable without management access. No deployment, live registration or reset email was attempted.
+=======
+2026-12-14 recovery callback check. Local preview on port 3000 served /health and /?reset=1 with HTTP 200. npm.cmd test passed 21/21, including mocked reset redirect and password update checks. Live email delivery and the browser password change remain unverified.
+
+Recovery startup follow-up. npm.cmd test passed 21/21 and frontend syntax passed. Local port 3000 returned HTTP 200 for the callback shell, auth config, and updated script. Browser verification with a fresh email and a real password update remains pending.
+
+Recovery reload follow-up. npm.cmd test passed 21/21 and frontend syntax passed. Local port 3000 served the updated script. Browser checks still require a fresh recovery email. Verify that reopening or refreshing the reset page in the same tab preserves the form until the password changes or the user signs out.
+
+Registration messages. npm.cmd test passed 21/21 and frontend syntax passed. Hosted signup, confirmation delivery, and actual project SMTP settings remain unverified.
+
+Password reset limit. Local HTTP check forwarded the first five requests to validation and rejected the sixth with HTTP 429 and Retry-After. No emails were sent. npm.cmd test passed 21/21. Hosted email quotas remain unverified.
+
+Admin AI Models tab. Frontend syntax and npm.cmd test passed (21/21). Confirmed local release includes held-out sample sizes. Signed-in browser rendering and Render deployment remain unverified.
+>>>>>>> Stashed changes
+
+## ARANGCO retrieval
+
+The local preview on port 3001 served the app, health endpoint, and updated JavaScript with HTTP 200. Offline checks covered approved-content import, duplicate suppression, fusion, citation validation, provider failure fallback, and the Gemini SDK request format with mocked HTTP responses. npm.cmd test passed 26/26. The runtime recommendation check ran on 45 synthetic profiles. Python launchers did not start, and live migration, RLS, Gemini, indexing, signed-in browser interaction, and Render capacity remain unverified.

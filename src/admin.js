@@ -1,9 +1,12 @@
 import { Router } from 'express';
-import { modelReport } from '../ai/inference/models.js';
+import { modelReport, modelVersion } from '../ai/inference/models.js';
 import { arangcoAnswer, chatMessages } from './arangco.js';
 import { equipmentNames } from '../public/equipment.js';
 import { getCatalog, getMuscleGroups, result } from './data.js';
 import { choice, InputError, levels, requireInput, text, uuid } from './validation.js';
+import rateLimit from 'express-rate-limit';
+import { chunksFor, embeddingModel, knowledge, retrievalStatus, vectorSearch } from './rag.js';
+import { indexStatus, reindexKnowledge, stageKnowledge } from './rag-index.js';
 
 export async function hasAdminMembership(req) {
   const membership = await req.db.from('admin_memberships').select('user_id')
@@ -23,7 +26,39 @@ admin.use(async (req, res, next) => {
 });
 
 admin.get('/ai', (req, res) => res.json(modelReport()));
-admin.post('/ai/chat', async (req, res) => res.json(await arangcoAnswer(chatMessages(req.body?.messages))));
+const knowledgeLimit = rateLimit({ windowMs: 60000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false });
+admin.post('/ai/chat', knowledgeLimit, async (req, res) => res.json(await arangcoAnswer(
+  chatMessages(req.body?.messages), undefined, undefined, undefined,
+  { search: (query, limit, topic) => vectorSearch(req.db, query, modelVersion, limit, topic) })));
+
+admin.get('/ai/knowledge', async (req, res) => {
+  res.json({ rows: await indexStatus(req.db), bundled: knowledge().chunks.length,
+    model: embeddingModel(), retrieval: retrievalStatus() });
+});
+admin.post('/ai/knowledge/stage', knowledgeLimit, async (req, res) => {
+  res.json({ staged: await stageKnowledge(req.db) });
+});
+admin.post('/ai/knowledge/import', knowledgeLimit, async (req, res) => {
+  requireInput(modelVersion && Array.isArray(req.body?.entries) && req.body.entries.length <= 40, 'Invalid knowledge import.');
+  const { chunks, issues } = chunksFor(req.body.entries, modelVersion);
+  requireInput(!issues.length, issues.join('; '));
+  res.json({ staged: await stageKnowledge(req.db, chunks) });
+});
+admin.put('/ai/knowledge/review', knowledgeLimit, async (req, res) => {
+  const id = text(req.body?.id, 'knowledge ID', 220);
+  requireInput(typeof req.body?.approved === 'boolean', 'Choose an approval status.');
+  const row = await result(req.db.from('rag_chunks').update({ approved: req.body.approved }).eq('id', id)
+    .select('id').maybeSingle());
+  if (!row) throw new InputError('Knowledge entry unavailable.', 404);
+  res.json(row);
+});
+admin.post('/ai/knowledge/index', knowledgeLimit, async (req, res) => {
+  try {
+    res.json(await reindexKnowledge(req.db));
+  } catch {
+    throw new InputError('Indexing unavailable. Check embedding configuration, database setup, or provider quota and retry.', 503);
+  }
+});
 
 admin.get('/activity', async (req, res) => {
   const period = choice(req.query.days ?? '7', 'reporting period', ['7', '30', '90']);

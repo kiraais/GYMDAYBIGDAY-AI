@@ -3,6 +3,8 @@ import { exercisePreferences, primaryMuscles, swapExercise } from '../public/exe
 import { trackedGoals } from '../public/analytics.js';
 import { equipmentLabel } from '../public/equipment.js';
 import { generalAnswer } from './gemini.js';
+import { randomUUID } from 'node:crypto';
+import { ragAnswer } from './rag.js';
 import { recommendOptions } from './recommendation.js';
 import { InputError, requireInput, text } from './validation.js';
 
@@ -111,27 +113,40 @@ async function localAnswer(messages, readers, now) {
     /\b(?:how many|how much|how long|did|have i|show|latest|upcoming|logged|scheduled|recorded|completed)\b/i.test(question) &&
     /\b(?:workouts?|sessions?|training|schedule|progress|goals?|measurements?|weight|waist)\b/i.test(question);
   const { intent } = classify(question);
+  const priorMuscleQuestion = messages.slice(0, -1).findLast(item => item.role === 'user' &&
+    [...aliases.values()].some(alias => alias.test(item.text)))?.text;
+  const inheritedMuscles = priorMuscleQuestion && [...aliases].filter(([, alias]) => alias.test(priorMuscleQuestion));
+  const equipmentFollowup = /^\s*(?:which|what|any)\b.*\b(?:those|ones|with)\b/i.test(current) &&
+    /\bdumbbells?\b/i.test(current) && inheritedMuscles?.length;
   if (personalRequest || intent === 'history') {
     if (!readers) return reply('Personal training records are available from a member account.');
     return { ...await personal(question, readers, now), source: 'personal_records' };
   }
-  if (intent === 'unavailable' || intent === 'out_of_scope') return null;
+  if (inheritedMuscles && /^\s*(?:and\s+)?how many sets\b/i.test(current)) {
+    const guidance = retrieve('sets repetitions volume hypertrophy', 'strength');
+    if (guidance) return reply('For the ' + inheritedMuscles.map(([name]) => name.replaceAll('-', ' ')).join(' and ') +
+      ' exercises we discussed, ' + guidance.answer[0].toLowerCase() + guidance.answer.slice(1), [guidance.source]);
+  }
+  if (!equipmentFollowup && (intent === 'unavailable' || intent === 'out_of_scope')) return null;
   if (intent === 'greeting' && /^\s*(?:h(?:i|ey|ello)(?: there| coach| arangco| assistant| fitness assistant)?|good (?:day|morning|afternoon|evening))[!.\s]*$/i.test(current)) {
     return reply('Hello! I’m ARANGCO AI. How can I help with training or the app today?');
   }
-  if (intent === 'ambiguous') return reply(clarify);
-  if (AUTO_TOPICS.has(intent)) {
+  if (intent === 'ambiguous' && !equipmentFollowup) return reply(clarify);
+  if (!equipmentFollowup && AUTO_TOPICS.has(intent)) {
     const answer = retrieve(question, intent);
-    if (!answer) return intent === 'application' ? reply(unknown) : null;
+    if (!answer) return null;
     if (answer.id === 'workout_draft') {
       return reply('To finish an existing incomplete workout, open Workout Log, select Continue, and choose Complete Workout after entering your sets and times. New workouts are saved on completion.', [answer.source]);
     }
     if (answer.id === 'logging') {
       return reply('Start a planned or recommended workout, or use Log workout to record a past session. Enter each completed set and the workout times, then choose Complete Workout.', [answer.source]);
     }
-    return reply(answer.answer, [answer.source]);
+    if (!/\b(?:compare|contrast|explain why|in detail|walk me through)\b/i.test(current)) {
+      return reply(answer.answer, [answer.source]);
+    }
+    return null;
   }
-  if (!['muscle', 'exercise', 'alternative', 'workout'].includes(intent)) return null;
+  if (!equipmentFollowup && !['muscle', 'exercise', 'alternative', 'workout'].includes(intent)) return null;
   if (!readers) return reply('Profile-matched exercise suggestions are available from a member account. You can ask about general fitness or app features here.');
   const [account, catalog] = await Promise.all([readers.profile(), readers.catalog()]);
   if (!account?.workout_preferences?.minutes) return reply('Complete your Fitness Profile so I can suggest movements that fit your experience and equipment.');
@@ -141,7 +156,7 @@ async function localAnswer(messages, readers, now) {
       eligible.slice(0, 3).map(item => item.name).join(', ') + '. Consult a physician before exercising with an injury.')
     : null;
   if (unresolved.length) return reply('Your profile has an exclusion I couldn’t match. Use names from the Exercise Library before requesting movement suggestions.');
-  if (intent === 'workout') {
+  if (!equipmentFollowup && intent === 'workout') {
     const history = await readers.sessions(new Date(now - 7 * DAY).toISOString(), new Date(now + 1).toISOString());
     try {
       const options = recommendOptions(account, history, catalog, now);
@@ -153,10 +168,11 @@ async function localAnswer(messages, readers, now) {
       throw error;
     }
   }
-  if (intent === 'muscle') {
-    const muscles = [...aliases].filter(([, alias]) => alias.test(question)).map(([name]) => name);
+  if (equipmentFollowup || intent === 'muscle') {
+    const muscles = (equipmentFollowup ? inheritedMuscles : [...aliases].filter(([, alias]) => alias.test(question))).map(([name]) => name);
     if (!muscles.length) return reply('Which muscle group would you like to train?');
-    const examples = eligible.filter(exercise => primaryMuscles(exercise).some(group => muscles.includes(group.slug))).slice(0, 3);
+    const examples = eligible.filter(exercise => primaryMuscles(exercise).some(group => muscles.includes(group.slug)) &&
+      (!equipmentFollowup || /dumbbell/i.test(equipmentLabel(exercise.equipment)))).slice(0, 3);
     if (examples.length) return reply('These exercises fit your profile: ' +
       examples.map(item => item.name + ' (' + equipmentLabel(item.equipment) + ')').join(', ') +
       '. Open the Exercise Library for instructions.', [exerciseSource()]);
@@ -183,16 +199,18 @@ async function localAnswer(messages, readers, now) {
   return reply(exercise.name + ': ' + exercise.instructions, [exerciseSource()]);
 }
 
-export async function arangcoAnswer(messages, readers, now = Date.now(), generate = generalAnswer) {
+async function answer(messages, readers, now, generate, rag) {
   const verified = await localAnswer(messages, readers, now);
   if (verified) return verified;
-  const question = messages.at(-1).text;
-  if (/\b(?:arangco|gymdaybigday|admin|dashboard|my account|my records|my profile|my workout|other users?)\b/i.test(question)) {
+  const current = messages.at(-1).text;
+  if (/\b(?:admin|my account|my records|my profile|my workout|other users?|my injury|my pain)\b/i.test(current)) {
     return reply(unknown);
   }
-  if (/^\s*(?:and|what about|how about|can you elaborate|tell me more)\b/i.test(question)) {
-    return reply('Could you specify the topic or question you want me to expand on?');
-  }
+  const followup = /^\s*(?:and|what about|how about|can you elaborate|tell me more)\b/i.test(current);
+  const prior = messages.slice(0, -1).filter(item => item.role === 'user').at(-1)?.text;
+  const priorIntent = prior && classify(prior).intent;
+  const question = followup && AUTO_TOPICS.has(priorIntent) &&
+    !/\b(?:my|injur\w*|pain|diagnos\w*)\b/i.test(prior) ? prior + '\nFollow-up: ' + current : current;
   // Keep injury information local. Never let a general model override the catalog filter.
   if (readers && /\b(exercises?|workouts?|train\w*|movements?|routine|lifting|injur\w*|pain|stretches?|squats?|push[- ]?ups?|cardio)\b/i.test(question)) {
     const account = await readers.profile();
@@ -200,6 +218,20 @@ export async function arangcoAnswer(messages, readers, now = Date.now(), generat
       return reply('Open Recommendations to generate a workout filtered by your physical limitations. Consult a physician before exercising with an injury.');
     }
   }
+  const applicationQuestion = classify(question).intent === 'application' ||
+    /\b(?:arangco|gymdaybigday|dashboard)\b/i.test(question);
+  const grounded = await ragAnswer(question, { ...rag, topic: applicationQuestion ? 'application' : undefined });
+  if (grounded.answer) return { ...reply(grounded.answer, grounded.sources), mode: grounded.mode,
+    diagnostics: grounded.diagnostics };
+  if (applicationQuestion) return { ...reply(unknown), diagnostics: grounded.diagnostics };
+  if (followup && question === current) return reply('Could you specify the topic or question you want me to expand on?');
   const generated = await generate(question);
-  return generated ? reply(generated, [], 'general_ai') : reply(unknown, [], 'fallback_unavailable');
+  return { ...(generated ? reply(generated, [], 'general_ai') : reply(unknown, [], 'fallback_unavailable')),
+    diagnostics: grounded.diagnostics };
+}
+
+export async function arangcoAnswer(messages, readers, now = Date.now(), generate = generalAnswer, rag) {
+  const result = await answer(messages, readers, now, generate, rag);
+  return { ...result, requestId: randomUUID(), mode: result.mode ??
+    (result.source === 'verified' ? 'dataset' : result.source) };
 }

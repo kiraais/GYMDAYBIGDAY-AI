@@ -15,3 +15,7 @@ The full confusion matrix, intent-level report, split sizes, and SHA-256 hashes 
 ## ARANGCO v2 chat evaluation
 
 The independent V5 holdout had 35 English intent questions, 30 correct (85.7%), and macro F1 of 87.3%. The validation-selected threshold accepted 34 of 35 predictions. All nine held-out retrieval checks passed. V1 used a different holdout, so its accuracy is not a direct comparison. The Random Forest is structurally identical to v1. The 45-profile runtime ranking check again reported 100% duration and equipment compliance. Run ai/training/train.py with --chat-v2 and a staging --output directory to reproduce the candidate.
+
+## RAG offline retrieval check
+
+Eight manually labeled paraphrases, separate from training, were evaluated with one target per query. The original routed retriever scored precision@5 0.175, recall@5 0.875, and MRR@5 0.875. The cross-topic lexical retriever scored 0.200, 1.000, and 0.90625, respectively. Empty slots count toward the precision@5 denominator. This small comparison does not measure semantic retrieval, hybrid live quality, generated claims, latency, or Gemini usage. The existing Random Forest runtime comparison executed over 45 synthetic profiles, retaining 100% equipment and duration compliance.

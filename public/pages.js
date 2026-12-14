@@ -163,7 +163,8 @@ export function assistantPanel({ request, close, endpoint = '/chat' }) {
   const bubble = message => h('article', { class: 'message ' + message.role },
     message.role === 'model' && h('strong', { class: 'message-label' }, 'ARANGCO AI'),
     message.source === 'general_ai' && h('small', { class: 'muted' }, 'General AI guidance'),
-    message.source === 'verified' && h('small', { class: 'muted' }, 'Verified information'),
+    message.source === 'verified' && h('small', { class: 'muted' },
+      message.mode === 'rag_grounded' ? 'Based on the sources below' : 'Verified information'),
     message.source === 'personal_records' && h('small', { class: 'muted' }, 'From your records'), h('div', {}, message.text),
     message.sources?.length && h('div', { class: 'message-sources' }, message.sources.map(source =>
       h('a', { href: source.url, target: '_blank', rel: 'noopener noreferrer' }, source.title))));
@@ -181,11 +182,11 @@ export function assistantPanel({ request, close, endpoint = '/chat' }) {
     log.scrollTop = log.scrollHeight;
     status.textContent = 'ARANGCO AI is working…';
     try {
-      const { reply, sources, source } = await request(endpoint, 'POST', {
+      const { reply, sources, source, mode } = await request(endpoint, 'POST', {
         messages: [...conversation.slice(-8), message].map(({ role, text }) => ({ role, text })),
       });
       if (ticket !== generation) return;
-      conversation.push(message, { role: 'model', text: reply, sources, source });
+      conversation.push(message, { role: 'model', text: reply, sources, source, mode });
       element.elements.message.value = '';
     } catch (error) {
       if (ticket === generation) throw error;

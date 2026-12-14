@@ -15,3 +15,7 @@ English is the only evaluated language in this release. The larger exercise, kno
 ## V5 chat release
 
 The v2 chat datasets preserve the original v1 files. The revision adds 16 project-authored intent examples, three workflow entries verified against the app, and an original paraphrase of [CDC activity intensity examples](https://www.cdc.gov/physical-activity-basics/measuring/index.html). The exercise and workout datasets remain v1. No member records were used.
+
+## RAG corpus
+
+ARANGCO v2 supplies 26 approved fitness and application entries. The independent rag-application.v1 supplement adds three repository-verified workflows covering reset links, exercise exclusions, and conversation controls. The combined set produces 29 chunks. Existing source titles, URLs, approval, and review dates are preserved. Existing fitness topics include strength, training frequency, nutrition, recovery, cardio, and weight management. Detailed anatomy and condition-specific advice have limited coverage. Workout exclusions are applied by the existing catalog rules.

@@ -8,6 +8,7 @@ import { choice, date, goal, InputError, measurement, profile, requireInput, uui
 import { recommendOptions, selectWorkoutBatch, workoutSignature, VERSION } from './recommendation.js';
 import { modelVersion, rankWorkouts } from '../ai/inference/models.js';
 import { arangcoAnswer, chatMessages } from './arangco.js';
+import { vectorSearch } from './rag.js';
 import { admin, hasAdminMembership } from './admin.js';
 
 export async function authenticate(req, res, next) {
@@ -194,12 +195,13 @@ api.put('/recommendations/:id', aiLimit, async (req, res) => {
   }
 });
 api.post('/chat', aiLimit, async (req, res) => {
-  res.json(await arangcoAnswer(chatMessages(req.body?.messages), {
+  const { diagnostics, ...response } = await arangcoAnswer(chatMessages(req.body?.messages), {
     profile: () => getProfile(req.db, req.userId),
     catalog: () => getCatalog(req.db),
     sessions: (start, end) => getSessions(req.db, start, end),
     schedules: (start, end) => getSchedules(req.db, start, end),
     goals: () => getGoals(req.db),
     measurements: () => getProgress(req.db),
-  }));
+  }, undefined, undefined, { search: (query, limit, topic) => vectorSearch(req.db, query, modelVersion, limit, topic) });
+  res.json(response);
 });

@@ -57,11 +57,14 @@ let route = 'overview';
 let revision = 0;
 let workspace = null;
 const memory = {};
+const recoveryStorageKey = 'gymdaybigday:password-recovery';
 const callback = new URLSearchParams(location.search);
+const fragment = new URLSearchParams(location.hash.slice(1));
 const recoveryToken = callback.get('type') === 'recovery' && callback.get('token_hash');
-const startingReset = callback.has('reset') || Boolean(recoveryToken);
+const startingReset = callback.has('reset') || Boolean(recoveryToken) || fragment.get('type') === 'recovery';
+let awaitingRecovery = startingReset;
 if (recoveryToken) history.replaceState(null, '', '/');
-const callbackError = new URLSearchParams(location.hash.slice(1)).has('error');
+const callbackError = callback.has('error') || fragment.has('error');
 
 function notify(message, error = false) {
   notice.textContent = message || '';
@@ -111,6 +114,7 @@ function authForm() {
       if (error) throw new Error(authLimitMessage(error) ?? (error.code === 'same_password' ? 'Choose a different password.' :
         error.code === 'weak_password' ? 'Choose a stronger password.' : 'Password could not be updated. Request a fresh link and try again.'));
       recovery = false;
+      sessionStorage.removeItem(recoveryStorageKey);
       passwordChanged = true;
       history.replaceState(null, '', '/');
       await client.auth.signOut({ scope: 'local' });
@@ -145,8 +149,25 @@ function authForm() {
     if (selected === 'register') {
       const { data, error } = await client.auth.signUp({ email: address, password: secret,
         options: { emailRedirectTo: location.origin + '/' } });
+<<<<<<< Updated upstream
       if (error) throw new Error(authLimitMessage(error) ?? 'Registration failed. Check your email, password, and project registration settings.');
       // Supabase emits SIGNED_IN automatically when email confirmation is disabled.
+=======
+      if (error) {
+        const messages = new Map([
+          ['email_address_not_authorized', 'This site cannot send a confirmation email to that address yet. Contact the site administrator.'],
+          ['over_email_send_rate_limit', 'The confirmation email limit has been reached. Please try again later.'],
+          ['over_request_rate_limit', 'Too many sign-up attempts. Please wait and try again.'],
+          ['signup_disabled', 'New account registration is currently closed.'],
+          ['email_provider_disabled', 'Email registration is currently unavailable.'],
+          ['email_address_invalid', 'Enter a valid email address.'],
+          ['weak_password', 'Choose a stronger password and try again.'],
+        ]);
+        throw new Error(messages.get(error.code) || (error.status === 429
+          ? 'Too many sign-up attempts. Please wait and try again.'
+          : 'Registration is unavailable. Try again later or contact the site administrator.'));
+      }
+>>>>>>> Stashed changes
       if (!data.session) {
         changeMode('login');
         notify('Check your email for a confirmation link, then sign in.');
@@ -317,8 +338,12 @@ let renderedUser;
 async function onSession(event, next) {
   session = next;
   if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return;
-  if (event === 'PASSWORD_RECOVERY' && next?.user) {
+  const resumeRecovery = event === 'INITIAL_SESSION' && !startingReset && next?.user &&
+    sessionStorage.getItem(recoveryStorageKey) === next.user.id;
+  if ((event === 'PASSWORD_RECOVERY' && next?.user) || resumeRecovery) {
+    awaitingRecovery = false;
     ++revision;
+    sessionStorage.setItem(recoveryStorageKey, next.user.id);
     history.replaceState(null, '', '/');
     recovery = true;
     isAdmin = null;
@@ -334,6 +359,8 @@ async function onSession(event, next) {
     changeMode('reset');
     return;
   }
+  if (awaitingRecovery || (startingReset && event === 'INITIAL_SESSION')) return;
+  if (!next || event === 'SIGNED_IN') sessionStorage.removeItem(recoveryStorageKey);
   if (session?.user.id && renderedUser === session.user.id) return;
   if (session && recovery) return;
   const version = ++revision;
@@ -399,6 +426,11 @@ window.addEventListener('beforeunload', event => {
   event.returnValue = '';
 });
 
+window.addEventListener('hashchange', () => {
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (params.get('type') === 'recovery' && params.has('access_token')) location.reload();
+});
+
 navigation.addEventListener('click', event => {
   const name = event.target.closest('[data-page]')?.dataset.page;
   if (name) {
@@ -416,6 +448,7 @@ logout.addEventListener('click', async () => {
   }
 });
 
+<<<<<<< Updated upstream
 try {
   const response = await fetch('/api/config');
   const config = await response.json();
@@ -428,4 +461,46 @@ try {
   }
 } catch (error) {
   view.replaceChildren(heading('Service unavailable'), panel(empty(error.message || 'Unable to start the application.')));
+=======
+function showRecoveryLinkError() {
+  awaitingRecovery = false;
+  changeMode('recovery');
+  notify('This link is invalid or expired. Request a new reset link.', true);
+>>>>>>> Stashed changes
 }
+
+async function startAuth() {
+  if (startingReset) {
+    view.replaceChildren(heading('Reset password'), panel(empty('Checking your reset link…')));
+  }
+  try {
+    const response = await fetch('/api/config', { signal: AbortSignal.timeout(15000) });
+    const config = await response.json();
+    if (!response.ok) throw new Error(config.error);
+    client = window.supabase.createClient(config.url, config.publishableKey);
+  } catch (error) {
+    view.replaceChildren(heading(startingReset ? 'Reset password' : 'Service unavailable'),
+      panel(empty(startingReset ? 'Unable to connect to verify your reset link. Please retry.' :
+        error.message || 'Unable to start the application.'), actions(button('Retry', startAuth))));
+    return;
+  }
+  client.auth.onAuthStateChange((event, value) => setTimeout(() => onSession(event, value), 0));
+  if (startingReset) {
+    try {
+      const implicitRecovery = fragment.get('type') === 'recovery' &&
+        fragment.has('access_token') && fragment.has('refresh_token');
+      if (callbackError || (!recoveryToken && !implicitRecovery)) {
+        showRecoveryLinkError();
+        return;
+      }
+      const { error } = recoveryToken
+        ? await client.auth.verifyOtp({ token_hash: recoveryToken, type: 'recovery' })
+        : await client.auth.initialize();
+      if (error) showRecoveryLinkError();
+    } catch {
+      showRecoveryLinkError();
+    }
+  }
+}
+
+await startAuth();

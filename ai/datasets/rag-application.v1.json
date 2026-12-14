@@ -1,0 +1,29 @@
+[
+  {
+    "id": "expired_recovery",
+    "topic": "application",
+    "keywords": "forgot password reset password expired invalid link recovery email newest own account",
+    "answer": "From Sign in, choose Forgot password and request a fresh reset link. Open the newest email and use the Set new password form after the app verifies the link.",
+    "source": { "title": "GYMDAYBIGDAY AI password recovery", "url": "/", "author": "Project documentation" },
+    "reviewed": "2026-12-14",
+    "approval": "approved"
+  },
+  {
+    "id": "exercise_exclusions",
+    "topic": "application",
+    "keywords": "fitness profile physical limitations exclusions remove filter exercise movement equipment recommendations",
+    "answer": "Update your equipment and physical limitation settings in Fitness Profile before generating recommendations. ARANGCO uses the same exercise preference filters when suggesting compatible movements.",
+    "source": { "title": "GYMDAYBIGDAY AI Fitness Profile", "url": "/", "author": "Project documentation" },
+    "reviewed": "2026-12-14",
+    "approval": "approved"
+  },
+  {
+    "id": "assistant_history",
+    "topic": "application",
+    "keywords": "close reopen hide chat conversation history sidebar clear arangco assistant",
+    "answer": "Closing the ARANGCO panel keeps your conversation available when you reopen it. Use Clear conversation to clear the messages in the panel.",
+    "source": { "title": "GYMDAYBIGDAY AI assistant", "url": "/", "author": "Project documentation" },
+    "reviewed": "2026-12-14",
+    "approval": "approved"
+  }
+]

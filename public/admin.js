@@ -7,7 +7,8 @@ const levels = ['beginner', 'intermediate', 'advanced'];
 const exerciseName = item => item.name + (item.archived ? ' (Archived)' : '');
 
 export function adminPage(context) {
-  const sections = [['Activity', adminActivity], ['Exercise Catalog', adminCatalog], ['AI Models', adminModels]];
+  const sections = [['Activity', adminActivity], ['Exercise Catalog', adminCatalog], ['AI Models', adminModels],
+    ['Knowledge', adminKnowledge]];
   const content = h('section', { id: 'admin-content', role: 'tabpanel', tabindex: 0 });
   const controls = sections.map(([label], index) => h('button', {
     id: 'admin-tab-' + index, type: 'button', role: 'tab', 'aria-controls': content.id,
@@ -41,6 +42,60 @@ export function adminPage(context) {
   return stack(heading('Admin'), h('div', { class: 'actions', role: 'tablist', 'aria-label': 'Admin sections' }, controls), content);
 }
 
+function adminKnowledge(context) {
+  const output = h('div', { class: 'stack', 'aria-live': 'polite' });
+  const status = h('p', { role: 'status' });
+  const toolbar = actions();
+  async function run(path, method = 'POST', data) {
+    try {
+      const response = await context.request('/admin/ai/knowledge/' + path, method, data);
+      status.textContent = path === 'index' ? count.format(response.indexed) + ' indexed. ' +
+        count.format(response.remaining) + ' remaining.' : path === 'review' ? 'Review saved.' :
+        count.format(response.staged) + ' chunks staged for review.';
+      await load();
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+  async function load() {
+    try {
+      const { rows, bundled, model, retrieval } = await context.request('/admin/ai/knowledge');
+      if (!output.isConnected) return;
+      toolbar.replaceChildren(button('Stage bundled knowledge', () => run('stage'), 'accent'),
+        button('Index approved chunks', () => run('index')));
+      output.replaceChildren(empty(bundled + ' bundled chunks available for local retrieval.'),
+        panel(h('h2', {}, 'Retrieval since server startup'),
+          empty(retrieval.lookups + ' lookups · ' + retrieval.grounded + ' grounded responses · ' +
+            retrieval.insufficient + ' without evidence · ' + retrieval.vectorFailures + ' vector failures')),
+        rows.length ? stack(rows.map(row => panel(
+          h('h3', {}, row.source.title),
+          actions(pill(row.topic), pill(!row.approved ? 'Not approved' :
+            model && model === row.embedding_model ? 'Indexed' : 'Awaiting indexing')),
+          h('p', {}, row.body), empty(row.source.url + ' · Reviewed ' + row.reviewed),
+          button(row.approved ? 'Revoke approval' : 'Approve', () => run('review', 'PUT', {
+            id: row.id, approved: !row.approved,
+          })),
+        ))) : empty('No chunks staged for review.'));
+    } catch {
+      if (output.isConnected) output.replaceChildren(panel(
+        empty('Knowledge index is unavailable. Verify that migration 12 is applied.'), button('Retry', load)));
+    }
+  }
+  const input = h('textarea', { class: 'form-control', rows: 4, required: true, maxlength: 45000 });
+  const importer = h('details', {}, h('summary', {}, 'Import prepared entries'),
+    h('form', { onsubmit: async event => {
+      event.preventDefault();
+      let entries;
+      try { entries = JSON.parse(input.value); } catch {
+        status.textContent = 'Enter a valid JSON array.';
+        return;
+      }
+      await run('import', 'POST', { entries });
+    } }, h('label', { class: 'form-label w-100' }, 'Prepared knowledge JSON', input), submit('Stage entries')));
+  queueMicrotask(load);
+  return stack(heading('Knowledge'), toolbar, importer, status, output);
+}
+
 function adminModels(context) {
   const output = h('section', { class: 'stack', 'aria-live': 'polite' });
   async function load() {
@@ -54,19 +109,27 @@ function adminModels(context) {
         return;
       }
       const percent = value => Number.isFinite(value) ? (100 * value).toFixed(1) + '%' : 'Unavailable';
+      const sample = (size, label) => Number.isInteger(size) ? ' · ' + count.format(size) + ' ' + label : '';
       output.replaceChildren(
         panel(h('h2', {}, 'Active release'), actions(pill(data.version), pill('Local inference')),
           empty('Model releases require offline evaluation and manual deployment.'),
           h('details', {}, h('summary', {}, 'Release integrity'),
             h('div', { class: 'text-break muted' }, 'SHA-256 ' + data.model_sha256))),
+        panel(h('h2', {}, 'Model components'),
+          h('dl', {},
+            h('dt', {}, 'Intent classification'), h('dd', {}, 'Logistic regression with TF-IDF text features'),
+            h('dt', {}, 'Knowledge retrieval'), h('dd', {}, 'TF-IDF cosine similarity over approved answers'),
+            h('dt', {}, 'Workout ranking'), h('dd', {}, 'Random forest scores compatible workout plans'))),
         grid(Object.entries(data.counts).map(([name, value]) =>
           panel(h('h3', {}, name[0].toUpperCase() + name.slice(1) + ' records'), h('div', { class: 'stat' }, count.format(value))))),
         panel(h('h2', {}, 'Held-out evaluation'),
-          empty('Intent accuracy · ' + percent(data.chat.accuracy)),
+          empty('Intent accuracy · ' + percent(data.chat.accuracy) + sample(data.chat.split_sizes?.test, 'test prompts')),
           empty('Intent macro F1 · ' + percent(data.chat.macro_f1)),
-          empty('Knowledge retrieval accuracy · ' + percent(data.chat.retrieval_accuracy)),
-          empty('Workout precision@3 · ' + percent(data.workout.ranking.precision_at_3)),
-          empty('Workout ranking uses synthetic suitability labels.')));
+          empty('Knowledge retrieval accuracy · ' + percent(data.chat.retrieval_accuracy) +
+            sample(data.chat.retrieval_test_size, 'test queries')),
+          empty('Workout precision@3 · ' + percent(data.workout.ranking.precision_at_3) +
+            sample(data.workout.split_sizes?.test, 'test candidates')),
+          empty('Workout ranking uses synthetic suitability labels. These scores come from offline tests.')));
     } catch (error) {
       if (output.isConnected) output.replaceChildren(panel(empty(error.message), button('Retry', load)));
     }
