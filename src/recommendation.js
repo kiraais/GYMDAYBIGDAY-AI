@@ -16,7 +16,7 @@ const groupArea = {
   'upper-back': 'pull', biceps: 'pull',
 };
 const score = { variety: 5, fresh: 4, recent: 3, strength: 2, endurance: 2 };
-export const VERSION = 'rules-v8';
+export const VERSION = 'rules-v9';
 const MAX_OPTIONS = 36;
 const MAX_SEARCH_CANDIDATES = 300;
 
@@ -61,7 +61,7 @@ export function recommendOptions(rawProfile, history, catalog, now, excludedIds)
 
   const { objective, equipment, frequency, minutes } = current.workout_preferences;
   const { recent, sessions, loadedSets, completedExercises } = trainingSummary(history, catalog, now);
-  const { eligible: compatible, unresolved } = exercisePreferences(current, catalog);
+  const { eligible: compatible, unresolved } = exercisePreferences(current, catalog, completedExercises);
   if (unresolved.length) {
     throw new InputError('Use catalog exercise or muscle names for exclusions in your profile. Review: ' + unresolved.join(', '), 422);
   }

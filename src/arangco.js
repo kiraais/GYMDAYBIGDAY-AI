@@ -62,6 +62,8 @@ const aliases = new Map([
 const normalize = value => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const reply = (message, sources = [], source = sources.length ? 'verified' : 'local') =>
   ({ reply: message, sources, source, modelVersion });
+const exerciseReferences = exercise => /^https:\/\//i.test(exercise?.source_url ?? '')
+  ? [{ title: 'Exercise reference', url: exercise.source_url }, exerciseSource()] : [exerciseSource()];
 
 export function chatMessages(messages) {
   requireInput(Array.isArray(messages) && messages.length > 0 && messages.length <= 9, 'Invalid conversation history.');
@@ -295,7 +297,7 @@ async function localAnswer(messages, readers, now) {
     if (exercise) {
       const muscles = (exercise.exercise_muscle_groups ?? []).map(item => item.muscle_groups?.name).filter(Boolean);
       return reply(exercise.name + ' · Equipment: ' + equipmentLabel(exercise.equipment) +
-        (muscles.length ? ' · Muscles: ' + muscles.join(', ') : '') + '. ' + exercise.instructions, [exerciseSource()]);
+        (muscles.length ? ' · Muscles: ' + muscles.join(', ') : '') + '. ' + exercise.instructions, exerciseReferences(exercise));
     }
   }
   const equipmentFollowupQuery = earlier && savedEquipment.test(earlier) && /\bwhich exercises? use (?:it|them|those)\b/i.test(current);
@@ -303,7 +305,7 @@ async function localAnswer(messages, readers, now) {
     if (!readers?.profile || !readers.catalog) return reply('Sign in as a member to match exercises to your equipment and experience.');
     const [account, catalog] = await Promise.all([readers.profile(), readers.catalog()]);
     if (!account?.workout_preferences?.minutes) return reply('Complete your Fitness Profile to see compatible exercises.');
-    const { eligible, unresolved } = exercisePreferences(account, catalog);
+    const { eligible, unresolved } = exercisePreferences(account, catalog, new Set());
     if (unresolved.length) return reply('Review the exercise exclusions in your Fitness Profile first.');
     const candidates = /\bbeginner-friendly\b/i.test(current) ? eligible.filter(item => item.difficulty === 'beginner') : eligible;
     const matched = equipmentFollowupQuery ? candidates.filter(item => item.equipment !== 'none') : candidates;
@@ -437,7 +439,7 @@ async function localAnswer(messages, readers, now) {
   if (!readers) return reply('Profile-matched exercise suggestions are available from a member account. You can ask about general fitness or app features here.');
   const [account, catalog] = await Promise.all([readers.profile(), readers.catalog()]);
   if (!account?.workout_preferences?.minutes) return reply('Complete your Fitness Profile so I can suggest movements that fit your experience and equipment.');
-  const { eligible, unresolved } = exercisePreferences(account, catalog);
+  const { eligible, unresolved } = exercisePreferences(account, catalog, new Set());
   const filteredAlternatives = () => account.workout_preferences.injuries?.length && eligible.length
     ? reply('I found no matching movement within your profile limits. Other filtered options include ' +
       eligible.slice(0, 3).map(item => item.name).join(', ') + '. Consult a physician before exercising with an injury.')
@@ -483,7 +485,7 @@ async function localAnswer(messages, readers, now) {
   if (!eligible.some(item => item.id === exercise.id)) {
     return filteredAlternatives() ?? reply('That exercise does not match your current equipment, experience, or exclusions.');
   }
-  return reply(exercise.name + ': ' + exercise.instructions, [exerciseSource()]);
+  return reply(exercise.name + ': ' + exercise.instructions, exerciseReferences(exercise));
 }
 
 async function answer(messages, readers, now, rag) {

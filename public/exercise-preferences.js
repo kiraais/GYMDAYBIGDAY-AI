@@ -20,7 +20,7 @@ const limitations = {
 };
 export const injuryTags = Object.keys(limitations);
 
-export function exercisePreferences(account, catalog) {
+export function exercisePreferences(account, catalog, completedAdvanced) {
   const terms = (account?.training_constraints ?? '').split(/[,;\n]+/).map(normalize).filter(Boolean);
   const tags = exercise => [exercise.name, exercise.slug, ...(exercise.exercise_muscle_groups ?? [])
     .flatMap(({ muscle_groups: group }) => group ? [group.name, group.slug] : [])]
@@ -36,6 +36,8 @@ export function exercisePreferences(account, catalog) {
           injuries.some(area => !injuryTags.includes(area) || limitations[area].test(movement))) return false;
     }
     const level = levels.indexOf(exercise.difficulty);
+    if (exercise.difficulty === 'advanced' && completedAdvanced &&
+        (!(account?.age_years >= 18) || !completedAdvanced.has(exercise.id))) return false;
     return !exercise.archived_at && level >= 0 && level <= levels.indexOf(account?.experience_level) &&
       requiredEquipment(exercise.equipment).every(id => equipment.has(id)) &&
       !terms.some(term => tags(exercise).some(tag => contains(tag, term)));
@@ -47,7 +49,7 @@ export function swapExercise(catalog, account, exerciseId, used = []) {
   const exercise = catalog.find(item => item.id === exerciseId);
   if (!exercise) return null;
   const primary = new Set(primaryMuscles(exercise).map(group => group.slug));
-  return exercisePreferences(account, catalog).eligible.find(candidate =>
+  return exercisePreferences(account, catalog, new Set()).eligible.find(candidate =>
     candidate.id !== exerciseId && !used.includes(candidate.id) &&
     timedExercise(candidate) === timedExercise(exercise) &&
     primaryMuscles(candidate).some(group => primary.has(group.slug))) ?? null;

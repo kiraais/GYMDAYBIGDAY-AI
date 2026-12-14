@@ -195,3 +195,5 @@ Removed the public verification resend form and added support guidance for uncon
 Persisted per-profile exercise-ID exclusions for rerolls and added explicit exhaustion, fixed the chat source-count text node, removed weekly Auto Fill, and added browser, API and SQL past-date enforcement. Headless Edge reproduced the old zero and passed the revised renderer and calendar checks. npm.cmd test passed 197/197. Migration 17 and live provider checks remain pending.
 
 Recommendation rerolls now restart the exercise cycle when the unseen pool is exhausted. The restart prefers movements outside the immediately preceding batch, then falls back to a compatible distinct composition or the only compatible result. npm.cmd test passed 198/198.
+
+Fixed admin list node insertion. Added five ACE Advanced movements in migration 18 and added requester review audit fields. Advanced plan generation requires logged completion of that movement and the existing adult, experience, equipment, and limitation checks. Browser fixtures passed and npm.cmd test passed 199/199. Live Postgres verification remains pending.

@@ -291,3 +291,5 @@ The 77-entry catalog provided 15 beginner bodyweight exercises. A comparison ove
 npm.cmd test passed 197/197. The eight-query lexical benchmark retained 8/8 recall@5.
 
 Recommendation cycle follow-up. npm.cmd test passed 198/198. Twenty rollover fixtures kept returning recommendations and alternated distinct workouts when available. A single-workout fixture reused its only compatible plan. The HTTP fixture verified a successful saved rollover. Hosted verification remains pending.
+
+Advanced catalog and request review. Isolated Edge reproduced literal [object HTMLElement] with the original script. The updated script passed request-card rendering, separate approval and rejection, immediate list refresh, and Advanced filter and search using fictional records. The source-backed migration fixture test verified five unique catalog entries, logged-history gating, and catalog citation retrieval. npm.cmd test passed 199/199. Live catalog persistence, reviewer audit fields, approval concurrency, and RLS are BLOCKED until migration 18 is applied and the SQL fixture runs.

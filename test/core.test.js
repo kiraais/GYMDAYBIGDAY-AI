@@ -42,6 +42,33 @@ test('a newly published live catalog exercise is available to recommendations an
   assert.equal(answer.source, 'verified');
 });
 
+test('new Advanced catalog entries have sources and require relevant completed history', async () => {
+  const sql = readFileSync(new URL('../database/18_advanced_exercises_and_request_review.sql', import.meta.url), 'utf8');
+  const rows = [...sql.matchAll(/\('([^']+)', '([^']+)',\s*\n\s*'([^']+)',\s*\n\s*'([^']+)', '([^']+)', '([^']+)', array\[[^\]]+\],\s*\n\s*'(https:\/\/www\.acefitness\.org\/[^']+)'\)/g)];
+  assert.equal(rows.length, 5);
+  assert.equal(new Set(rows.map(row => row[1])).size, 5);
+  const original = JSON.parse(readFileSync(new URL('../ai/datasets/exercise.v1.json', import.meta.url), 'utf8'));
+  assert.ok(rows.every(row => !original.some(item => item.id === row[1] || item.name.toLowerCase() === row[2].toLowerCase())));
+  const catalog = rows.map(([, slug, name, instructions, equipment, exercise_type, muscle, source_url]) =>
+    ({ ...exercise(slug, slug, muscle, equipment, 'advanced'), name, instructions, exercise_type, source_url }));
+  const starter = exercise('starter', 'fixture-starter', 'chest');
+  const all = [starter, ...catalog];
+  const advanced = { ...user, experience_level: 'advanced', workout_preferences: {
+    ...user.workout_preferences, equipment: ['dumbbell', 'stability-ball', 'suspension-trainer'],
+  } };
+  const history = [{ completed_at: new Date(now - 86400000).toISOString(),
+    workout_entries: catalog.map(item => ({ exercise_id: item.id, repetitions: 3 })) }];
+  const IDs = options => new Set(options.flatMap(plan => plan.exercises.map(item => item.exercise_id)));
+  assert.deepEqual([...IDs(recommendOptions(advanced, [], all, now))], ['starter']);
+  assert.deepEqual([...IDs(recommendOptions({ ...advanced, experience_level: 'intermediate' }, history, all, now))], ['starter']);
+  const recommended = IDs(recommendOptions(advanced, history, all, now));
+  assert.ok(catalog.every(item => recommended.has(item.id)));
+  const result = await arangcoAnswer([{ role: 'user', text: 'What is a stability ball knee tuck?' }],
+    { catalog: async () => all }, now);
+  assert.match(result.reply, /Stability ball knee tuck/);
+  assert.ok(result.sources.some(source => /stability-ball-knee-tucks/.test(source.url)));
+});
+
 const user = {
   display_name: 'Alex Example', age_years: 25, height_cm: 170, weight_kg: 67,
   experience_level: 'beginner', workout_preferences: {

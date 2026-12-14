@@ -302,15 +302,16 @@ function adminCatalog(context, reviewRequests = false) {
   function draw() {
     if (!data) return;
     if (reviewRequests) {
-      list.replaceChildren(data.requests.length ? data.requests.map(request => panel(
+      list.replaceChildren(...(data.requests.length ? data.requests.map(request => panel(
         h('h2', {}, request.name), pill(request.status),
         empty(request.requester_name + ' · ' + new Date(request.requested_at).toLocaleDateString()),
         h('p', {}, request.description), h('p', {}, 'Reason for request · ' + request.reason),
         request.equipment && empty('Equipment · ' + request.equipment),
         request.reference && empty('Reference · ' + request.reference),
         request.remarks && empty('Administrator remarks · ' + request.remarks),
+        request.reviewed_at && empty('Reviewed · ' + new Date(request.reviewed_at).toLocaleDateString()),
         request.status === 'pending' && actions(
-          button('Review for approval', () => edit({ name: request.name, instructions: request.description }, request), 'accent'),
+          button('Accept', () => edit({ name: request.name, instructions: request.description }, request), 'accent'),
           button('Reject request', () => editor.replaceChildren(panel(h('h2', {}, 'Reject ' + request.name),
             form(async fields => {
               await context.request('/admin/exercise-requests/' + request.id, 'PUT',
@@ -320,7 +321,7 @@ function adminCatalog(context, reviewRequests = false) {
               await load();
             }, field('Administrator remarks', 'remarks', { maxlength: 1000, multiline: true, required: true }),
             submit('Reject request')))))),
-      )) : empty('No exercise requests.'));
+      )) : [empty('No exercise requests.')]));
       return;
     }
     const search = value('search').trim().toLowerCase();

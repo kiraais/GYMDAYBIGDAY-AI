@@ -117,12 +117,13 @@ admin.get('/exercise-requests', async (req, res) => {
 admin.put('/exercise-requests/:id', async (req, res) => {
   const body = req.body ?? {};
   const decision = choice(body.status, 'review status', ['approved', 'rejected']);
+  const remarks = text(body.remarks, 'remarks', 1000, decision === 'approved');
   const exercise = decision === 'approved' ? catalogExercise(body) : {
     exercise_name: null, exercise_instructions: null, equipment_ids: null,
     exercise_difficulty: null, movement_type: null, primary_ids: null, secondary_ids: null,
   };
   const response = await req.db.rpc('review_exercise_request', {
-    request_key: uuid(req.params.id), decision, reviewer_remarks: text(body.remarks, 'remarks', 1000, true),
+    request_key: uuid(req.params.id), decision, reviewer_remarks: remarks,
     ...exercise,
   });
   if (response.error?.code === '23505') throw new InputError('An exercise with this name already exists.', 409);

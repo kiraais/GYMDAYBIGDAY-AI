@@ -29,6 +29,8 @@ export function catalogPage(context) {
       h('p', { class: 'muted mb-0' }, 'Primary muscles · ' + primaryMuscles(exercise).map(group => group.name).join(', ')),
       h('p', { class: 'muted mb-0' }, timedExercise(exercise) ? 'Timed movement' : 'Repetition-based movement'),
       h('p', { class: 'mb-0' }, exercise.instructions),
+      /^https:\/\//i.test(exercise.source_url ?? '') &&
+        h('a', { href: exercise.source_url, target: '_blank', rel: 'noopener noreferrer' }, 'Exercise reference'),
     )) : [empty('No exercises match these filters.')]));
   };
   filters.addEventListener('input', draw);
@@ -39,6 +41,7 @@ export function catalogPage(context) {
       const records = await context.request('/exercise-requests');
       requests.replaceChildren(records.length ? records.map(record => panel(
         h('h3', {}, record.name), pill(record.status), empty(new Date(record.requested_at).toLocaleDateString()),
+        record.reviewed_at && empty('Reviewed · ' + new Date(record.reviewed_at).toLocaleDateString()),
         record.remarks && h('p', { class: 'mb-0' }, record.remarks),
       )) : empty('You have no exercise requests.'));
     } catch (error) {
