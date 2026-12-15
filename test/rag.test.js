@@ -47,7 +47,8 @@ test('profile gender is optional for existing rows and private chat uses saved v
   const answer = await arangcoAnswer([{ role: 'user', text: 'Show me my fitness profile' }],
     { profile: async () => saved }, undefined, undefined, { search: async () => { calls.push('external'); return []; } });
   assert.equal(answer.source, 'personal_records');
-  assert.match(answer.reply, /Male.*175 cm.*145 kg/);
+  assert.match(answer.reply, /Gender: Male\nAge: 30 years old\nHeight: 175 cm\nProfile weight: 145 kg/);
+  assert.match(answer.reply, /\n\nTraining preferences\n.*\n\nEquipment\n\nBodyweight/s);
   assert.deepEqual(calls, []);
 });
 

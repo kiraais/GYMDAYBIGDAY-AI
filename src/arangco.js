@@ -1,7 +1,7 @@
 import { classify, exerciseSource, modelVersion, rankWorkouts, retrieve } from '../ai/inference/models.js';
 import { exercisePreferences, primaryMuscles, swapExercise } from '../public/exercise-preferences.js';
 import { trackedGoals } from '../public/analytics.js';
-import { equipmentLabel } from '../public/equipment.js';
+import { equipmentGroups, equipmentLabel } from '../public/equipment.js';
 import { randomUUID } from 'node:crypto';
 import { knowledge, ragAnswer, recordKnowledgeGap } from './rag.js';
 import { recommendOptions } from './recommendation.js';
@@ -365,19 +365,30 @@ async function localAnswer(messages, readers, now) {
       return reply(fields.map(([, label, read]) => label + ': ' + (read(account, prefs) || 'Not saved')).join(' · '),
         [], 'personal_records');
     }
-    const details = [
-      account.display_name,
-      account.age_years && account.age_years + ' years old',
-      ({ male: 'Male', female: 'Female', 'prefer-not-to-disclose': 'Prefer not to disclose' })[account.gender],
-      account.height_cm && account.height_cm + ' cm',
-      account.weight_kg && account.weight_kg + ' kg',
-      prefs.objective, account.experience_level && account.experience_level + ' experience',
-      prefs.minutes && prefs.minutes + ' minutes per session',
-      prefs.frequency && prefs.frequency + ' workouts per week',
-      prefs.equipment?.length && 'Equipment: ' + prefs.equipment.map(equipmentLabel).join(', '),
+    const personalDetails = profileFields.slice(1, 5).map(([, label, read]) => {
+      const value = read(account, prefs);
+      return value && label + ': ' + value;
+    }).filter(Boolean);
+    const training = [
+      prefs.objective && 'Goal: ' + prefs.objective,
+      account.experience_level && 'Experience: ' + account.experience_level,
+      prefs.minutes && 'Session duration: ' + prefs.minutes + ' minutes',
+      prefs.frequency && 'Weekly frequency: ' + prefs.frequency + ' workouts',
+    ].filter(Boolean);
+    const equipment = new Set(prefs.equipment ?? []);
+    const groups = equipmentGroups.map(([label, items]) => {
+      const selected = items.filter(([id]) => equipment.delete(id)).map(([, name]) => name);
+      return selected.length && label + ': ' + selected.join(', ');
+    }).filter(Boolean);
+    if (equipment.size) groups.unshift([...equipment].map(equipmentLabel).join(', '));
+    const sections = [
+      'Your saved fitness profile' + (account.display_name ? ': ' + account.display_name : ''),
+      personalDetails.length && personalDetails.join('\n'),
+      training.length && ['Training preferences', ...training].join('\n'),
+      groups.length && ['Equipment', ...groups].join('\n\n'),
       prefs.injuries?.length && 'Saved limitations: ' + prefs.injuries.join(', '),
     ].filter(Boolean);
-    return reply('Your saved fitness profile: ' + details.join(' · '), [], 'personal_records');
+    return reply(sections.join('\n\n'), [], 'personal_records');
   }
   if (/\b(?:recommendations?|recommended workout|recommended for me|match my fitness profile|why was .* recommended)\b/i.test(current) &&
       /\b(?:my|me|latest|saved|why|explain)\b/i.test(current) &&

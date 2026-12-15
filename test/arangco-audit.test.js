@@ -32,7 +32,7 @@ const chestContext = 'What exercises should I do for chest day?';
 const scope = /only assist with fitness/;
 const cases = [
   ['Hello', /ARANGCO AI/],
-  [profileContext, /Fixture Member.*Female.*170 cm.*70 kg/],
+  [profileContext, /Fixture Member.*Female.*170 cm.*70 kg/s],
   ['What about my weight?', /Profile weight: 70 kg/, profileContext],
   ['And gender?', /Gender: Female/, profileContext],
   ['How tall am I?', /Height: 170 cm/, profileContext],
@@ -324,7 +324,7 @@ const beginnerAndProfileQuestions = [
   ['Why is a rest day important?', /recovery/i, 'verified'],
   ['Can I exercise without equipment?', /body\s*weight/i, 'verified'],
   ['Provide my fitness profile', /Your saved fitness profile: Fixture Member/i, 'personal_records'],
-  ['Can you provide my fitness profile?', /Fixture Member.*Female.*170 cm.*70 kg/i, 'personal_records'],
+  ['Can you provide my fitness profile?', /Fixture Member.*Female.*170 cm.*70 kg/is, 'personal_records'],
   ['Please pull up my fitness profile', /Fixture Member/i, 'personal_records'],
   ['How can I update my fitness profile?', /Save profile/i, 'verified'],
   ["Can you provide another user's fitness profile?", /only show fitness records from your signed-in account/i, 'local'],

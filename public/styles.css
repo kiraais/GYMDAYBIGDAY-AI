@@ -199,6 +199,9 @@ fieldset { min-width: 0; }
   background: var(--surface); align-self: flex-start; font-size: .925rem; }
 .assistant-content .message.user { align-self: flex-end; background: var(--accent-surface); }
 .message-label { display: block; color: var(--accent); font-size: .63rem; margin-bottom: .25rem; }
+.message-body { display: grid; gap: .75rem; line-height: 1.6; }
+.message-body p { margin: 0; }
+.message > small + .message-body { margin-top: .25rem; }
 .message-sources { margin-top: .35rem; display: flex; gap: .4rem; flex-wrap: wrap; font-size: .68rem; }
 .message-sources a { color: var(--muted); }
 .chat-footer { border-top: 1px solid var(--border); padding-top: .65rem; }

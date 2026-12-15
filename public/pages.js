@@ -214,12 +214,24 @@ export function assistantPanel({ request, close, endpoint = '/chat' }) {
   send.title = 'Send message';
   const status = h('p', { class: 'muted chat-status', role: 'status' });
   const suggestions = ["What's my workout plan today?", "How's my workout progress?", 'What exercises are recommended for me?'];
+  const sentences = new Intl.Segmenter('en', { granularity: 'sentence' });
+  const paragraphs = text => text.trim().split(/\n\s*\n/).flatMap(block => {
+    if (block.includes('\n') || block.length < 200) return [block];
+    const chunks = [];
+    for (const { segment } of sentences.segment(block)) {
+      if (chunks.length && chunks.at(-1).length + segment.length <= 200) chunks[chunks.length - 1] += segment;
+      else chunks.push(segment);
+    }
+    return chunks.map(chunk => chunk.trim());
+  });
   const bubble = message => h('article', { class: 'message ' + message.role },
     message.role === 'model' && h('strong', { class: 'message-label' }, 'ARANGCO AI'),
     message.source === 'general_ai' && h('small', { class: 'muted' }, 'General AI guidance'),
     message.source === 'verified' && h('small', { class: 'muted' },
       message.mode === 'rag_grounded' ? 'Based on the sources below' : 'Verified information'),
-    message.source === 'personal_records' && h('small', { class: 'muted' }, 'From your records'), h('div', {}, message.text),
+    message.source === 'personal_records' && h('small', { class: 'muted' }, 'From your records'),
+    message.role === 'model' ? h('div', { class: 'message-body' }, paragraphs(message.text).map(part => h('p', {}, part)))
+      : h('div', {}, message.text),
     Boolean(message.sources?.length) && h('div', { class: 'message-sources' }, message.sources.map(source =>
       h('a', { href: source.url, target: '_blank', rel: 'noopener noreferrer' }, source.title))));
   const render = () => {
