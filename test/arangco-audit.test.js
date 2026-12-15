@@ -161,11 +161,21 @@ const scheduled = {
       { title: 'Monday routine', scheduled_date: '2026-12-14',
         workout_schedule_items: [{ exercise_id: 'press', position: 2 }, { exercise_id: 'squat', position: 1 }] },
       { title: 'Tuesday routine', scheduled_date: '2026-12-15' },
+      { title: 'Cancelled Tuesday routine', scheduled_date: '2026-12-15', cancelled_at: '2026-12-14T00:00:00Z' },
     ];
     return records.filter(plan => plan.scheduled_date >= start && plan.scheduled_date <= end);
   },
 };
 const planQuestions = [
+  ['Do I have a schedule today?', /^Yes\. You have 1 workout scheduled today\..*Monday routine/s],
+  ['Do I have any scheduled workouts today?', /Monday routine/],
+  ['Am I scheduled for a workout today?', /Monday routine/],
+  ["What's on my schedule tomorrow?", /Tuesday routine/],
+  ['Any workouts planned tomorrow?', /Tuesday routine/],
+  ['Is there a workout on my calendar tomorrow?', /Tuesday routine/],
+  ['What is on my schedule this week?', /Monday routine.*Tuesday routine/s],
+  ['And today?', /Monday routine/, 'Do I have a schedule tomorrow?'],
+  ['What about tomorrow?', /Tuesday routine/, 'Do I have a schedule today?'],
   ["What's my workout plan today?", /Monday routine.*Bodyweight Squat.*Dumbbell Chest Press/s],
   ['What is my workout plan?', /Monday routine/],
   ['What is my workout today?', /Monday routine/],
@@ -187,15 +197,30 @@ const planQuestions = [
   ['What exercise comes next in my plan?', /Dumbbell Chest Press/, "What's my workout plan today?"],
   ['Are there alternatives?', /Chair Squat/, "What's my workout plan today?"],
   ['Did I complete my scheduled workout today?', /no recorded completion/],
+  ['Do I have anything on the schedule today?', /Monday routine/],
+  ['Am I working out today?', /Monday routine/],
+  ['Am I supposed to train tomorrow?', /Tuesday routine/],
+  ['Is today a rest day for me?', /Monday routine/],
+  ['Is anything scheduled for today?', /Monday routine/],
+  ['What workouts are on the calendar tomorrow?', /Tuesday routine/],
+  ['What workouts are coming up this week?', /Monday routine.*Tuesday routine/s],
+  ['What did I have planned yesterday?', /Sunday routine/],
+  ['What about yesterday?', /Sunday routine/, 'Do I have a schedule today?'],
+  ['When is my next scheduled workout?', /Monday routine/],
+  ['Do I have a training session this week?', /Monday routine.*Tuesday routine/s],
 ];
 for (const [question, expected, previous] of planQuestions) {
-  test('schedule refinement ' + question, async () => {
+  test('schedule refinement ' + question, async t => {
     let providerCalls = 0;
     const provider = async () => { providerCalls++; return null; };
     const result = await ask(question, previous, scheduled, { search: provider, generate: provider });
     assert.match(result.reply, expected);
+    assert.doesNotMatch(result.reply, /Cancelled Tuesday routine|Open Schedule, choose New plan/);
     assert.equal(result.source, 'personal_records');
     assert.equal(providerCalls, 0);
+    if (process.env.GDBD_SCHEDULE_TEST_REPORT === '1') {
+      t.diagnostic('SCHEDULE_REPLY ' + JSON.stringify({ question, previous, reply: result.reply }));
+    }
   });
 }
 test('schedule refinement respects browser calendar dates and reports missing plans', async () => {
@@ -203,6 +228,12 @@ test('schedule refinement respects browser calendar dates and reports missing pl
   assert.match(result.reply, /Sunday routine/);
   assert.match((await ask("What's my workout plan today?", undefined,
     { ...scheduled, schedules: async () => [] })).reply, /no workout scheduled today/);
+  assert.equal((await ask('Do I have a schedule today?', undefined,
+    { ...scheduled, schedules: async () => [{ title: 'Cancelled', scheduled_date: '2026-12-14', cancelled_at: '2026-12-14T00:00:00Z' }] })).reply,
+  'You have no workout scheduled today.');
+  const help = await ask('How do I schedule a workout today?', undefined,
+    { ...scheduled, schedules: async () => assert.fail('How-to should not read private schedules') });
+  assert.match(help.reply, /Open Schedule.*New plan/s);
 });
 const refinementQuestions = [
   ['What is my fitness profile?', /Fixture Member/],

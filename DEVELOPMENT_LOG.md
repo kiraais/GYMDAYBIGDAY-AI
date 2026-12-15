@@ -217,3 +217,7 @@ Added feet and inches height entry and 4 ft and 50 kg minimums for profile saves
 Renamed the public app brand to GymDayBigDay in the page title, shared logo label, verification message, and chatbot replies. npm.cmd test passed 201/201. Hosted rendering remains unverified.
 
 Added the signed-out GymDayBigDay landing page with Sign in and Create account actions and a return link from both forms. Existing verification and recovery routes retain their dedicated screens. npm.cmd test passed 201/201. Edge browser verification was blocked by GPU startup.
+
+Routed ARANGCO personal schedule questions to the signed-in member's calendar and prioritized the date in follow-ups. Confirmed direct yes/no responses and preserved scheduling help. npm.cmd test passed 210/210. Live verification remains pending.
+
+Expanded the schedule chatbot audit and fixed seven date-specific phrasings that missed personal schedule routing. Recorded 41 actual responses in docs/SCHEDULE_CHATBOT_TEST_RESULTS.md. npm.cmd test passed 221/221. Hosted verification remains pending.

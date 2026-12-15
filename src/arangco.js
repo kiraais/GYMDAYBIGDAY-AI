@@ -121,10 +121,23 @@ export function chatPeriod(question, now, timeZone) {
 
 const planSubject = /\b(?:my (?:current )?workout (?:plan|routine)|my workout today|my (?:workout|routine)\b.*\b(?:today|tomorrow)|my plan for today|today['’]s (?:routine|workout)|exercises? am i scheduled|anything planned|my next scheduled workout|my scheduled workout|rest day today|exercise today|workout tomorrow|equipment is required for today['’]s workout)\b/i;
 const planDetails = /\b(?:equipment|first exercise|exercise comes next|how many exercises|alternatives?)\b/i;
+const planPeriod = /\b(?:today|tomorrow|yesterday|this week)\b/i;
+const scheduleDateFollowup = /^(?:and |what about |how about )?(?:today|tomorrow|yesterday|this week)[?.!\s]*$/i;
+
+function asksForSavedPlan(question) {
+  if (planSubject.test(question)) return true;
+  return planPeriod.test(question) && !/\b(?:completed|finished|logged)\b/i.test(question) && (
+    /\b(?:do i have|have i got|am i)\b.*\b(?:schedule|scheduled|workouts?|sessions?)\b/i.test(question) ||
+    /\b(?:my (?:workout )?(?:schedule|calendar)|on my schedule|scheduled for (?:me|my account))\b/i.test(question) ||
+    /\b(?:am i (?:working out|training|supposed to (?:train|work out))|did i have planned|rest day for me)\b/i.test(question) ||
+    /\bworkouts?\b.*\b(?:on the calendar|coming up)\b/i.test(question) ||
+    /^(?:any|is anything|is there (?:a|any))\b.*\b(?:scheduled|planned|workouts?|sessions?)\b/i.test(question)
+  );
+}
 
 async function savedPlan(question, previous, readers, now) {
   if (!readers?.schedules) return reply('Sign in as a member to view your scheduled workouts.');
-  const context = question + ' ' + (previous ?? '');
+  const context = planPeriod.test(question) ? question : question + ' ' + (previous ?? '');
   const today = localCalendar(now, readers.timeZone);
   const day = /\byesterday\b/i.test(context) ? -1 : /\btomorrow\b/i.test(context) ? 1 : 0;
   const label = day === -1 ? 'yesterday' : day === 1 ? 'tomorrow' : 'today';
@@ -174,7 +187,10 @@ async function savedPlan(question, previous, readers, now) {
     return reply(candidate ? candidate.name + ' is a compatible alternative to the first exercise in ' + plan.title + '.' :
       'I could not find a compatible alternative to the first exercise in this plan.', [], 'personal_records');
   }
-  return reply(plans.slice(0, 5).map(entry => {
+  const introduction = /^do i have\b|^have i got\b|^am i scheduled\b|^is there\b/i.test(question)
+    ? 'Yes. You have ' + plans.length + (plans.length === 1 ? ' workout scheduled ' : ' workouts scheduled ') +
+      (week ? 'this week' : label) + '.\n\n' : '';
+  return reply(introduction + plans.slice(0, 5).map(entry => {
     const names = entry === plan ? items.map(item => exercises.get(item.exercise_id)?.name).filter(Boolean) : [];
     return entry.scheduled_date + ' · ' + entry.title + (names.length ? '\n' + names.join(', ') : '');
   }).join('\n\n'), [], 'personal_records');
@@ -255,12 +271,14 @@ async function localAnswer(messages, readers, now) {
     return reply('Open Workout Log and look for your completed sessions. Progress shows summary charts.', [exerciseSource()]);
   }
   const verb = /\b(?:create|cancel|reschedule|edit|update|change|generate)\b/i;
+  const scheduleFollowup = scheduleDateFollowup.test(current);
   const planContext = messages.slice(0, -1).filter(item => item.role === 'user').reverse()
-    .find(item => planSubject.test(item.text) || !planDetails.test(item.text))?.text;
-  const planFollowup = planContext && planSubject.test(planContext) && planDetails.test(current) &&
+    .find(item => asksForSavedPlan(item.text) || (!planDetails.test(item.text) && !scheduleDateFollowup.test(item.text)))?.text;
+  const planFollowup = planContext && asksForSavedPlan(planContext) && (planDetails.test(current) || scheduleFollowup) &&
     !/\b(?:my equipment|my (?:fitness |training )?profile|my progress|my recommendations)\b/i.test(current);
   const scheduleList = /\b(?:show|list|view)\b.*\b(?:my )?(?:workout )?schedule this week\b/i.test(current);
-  if (!verb.test(current) && (planSubject.test(current) || planFollowup || scheduleList)) {
+  if (!verb.test(current) && !/^\s*how (?:do|can|should) i (?:schedule|plan)\b/i.test(current) &&
+      (asksForSavedPlan(current) || planFollowup || scheduleList)) {
     return savedPlan(current, planFollowup ? planContext : undefined, readers, now);
   }
   if (/\b(?:workout progress|recent workout activity|how consistent.*workouts|what progress information)\b/i.test(current)) {

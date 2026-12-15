@@ -318,3 +318,7 @@ Profile units and defaults. npm.cmd test passed 201/201. A conversion check pres
 GymDayBigDay branding update. npm.cmd test passed 201/201, including the app shell page-title assertion. Browser and hosted rendering were not checked.
 
 Public landing page. npm.cmd test passed 201/201. Headless navigation check was blocked by Edge GPU process startup. Live auth and callback flows were not retested.
+
+ARANGCO personal schedule routing. Reproduced the exact question returning schedule setup instructions. npm.cmd test passed 210/210. Schedule fixtures verified today, tomorrow, week, follow-ups, cancellation, empty schedules, and how-to requests. Personal schedule fixtures made no provider calls. Live Render was not tested.
+
+Expanded ARANGCO schedule audit to 41 realistic questions. All 41 recorded actual personal-record replies and zero provider calls. npm.cmd test passed 221/221. Render was not tested. See SCHEDULE_CHATBOT_TEST_RESULTS.md.
