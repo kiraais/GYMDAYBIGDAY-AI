@@ -39,6 +39,9 @@ const directTopics = [
   [/\b(?:where|how)\b.*\b(?:find|view|see)\b.*\brecommendations\b/i, 'recommendations'],
   [/\bwhat can arangco\b/i, 'assistant'],
   [/\b(?:can i exercise without equipment|workouts? without equipment|bodyweight exercises? without equipment)\b/i, 'equipment'],
+  [/\b(?:how (?:often|many (?:times|days))\b.*\b(?:should|can|could|do i need to)\b.*\b(?:gym|train|exercise|work out|lift)\b|(?:healthy|good|balanced|beginner)\b.*\b(?:schedul\w*|weekly routine)\b.*\b(?:workouts?|exercise|training|gym)\b)\b/i, 'frequency'],
+  [/\b(?:first (?:day|time|visit)\b.*\b(?:gym|working out)|how (?:do|can|should) i start\b.*\b(?:exercise|exercising|working out|training|gym)|start\w*\b.*\b(?:gym|exercis\w*)\b.*\bas a beginner)\b/i, 'consistency'],
+  [/\b(?:how|should i|do i need to)\b.*\bwarm[- ]?up\b/i, 'warmup'],
   [/\b(?:rest day|why is rest important|what is exercise recovery)\b/i, 'recovery'],
   [/\b(?:cool[- ]?down)\b/i, 'cool_down'],
   [/\bstrength\b.*\bendurance\b|\bendurance\b.*\bstrength\b/i, 'strength_endurance'],
@@ -351,7 +354,7 @@ async function localAnswer(messages, readers, now) {
     (/\b(?:my|i)\b/i.test(current) || (earlier && profileRequest.test(earlier))) &&
     profileFields.filter(([pattern]) => pattern.test(current));
   const profileSummary = (profileRequest.test(current) || /\bmy personal fitness information\b/i.test(current)) &&
-    /\b(?:show|view|what|tell|summari[sz]e|read|display|see|list)\b/i.test(current) &&
+    /\b(?:show|view|what|tell|summari[sz]e|read|display|see|list|provide|give|pull up)\b/i.test(current) &&
     !/\b(?:edit|change|update|set up|other|someone)\b/i.test(current);
   if (profileSummary || fields?.length) {
     if (!readers?.profile) return reply('Sign in as a member to view your fitness profile.', [], 'local');
@@ -397,6 +400,10 @@ async function localAnswer(messages, readers, now) {
     const matched = directTopics.find(([pattern]) => pattern.test(current));
     const entry = matched && knowledge().chunks.find(chunk => chunk.id.split(':')[1] === matched[1]);
     if (entry) {
+      if (matched[1] === 'frequency') {
+        return reply('If you are new to the gym, two strength sessions a week is a practical starting point. ' +
+          'Space them out so you have time to recover. Walking or other activity outside the gym also counts. ' + entry.body, [entry.source]);
+      }
       if (/\bhypertrophy\b/i.test(current) && !/\bprogressive overload\b/i.test(current)) {
         return reply('Muscle hypertrophy means an increase in muscle size. ' + entry.body, [entry.source]);
       }

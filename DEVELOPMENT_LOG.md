@@ -223,3 +223,5 @@ Routed ARANGCO personal schedule questions to the signed-in member's calendar an
 Expanded the schedule chatbot audit and fixed seven date-specific phrasings that missed personal schedule routing. Recorded 41 actual responses in docs/SCHEDULE_CHATBOT_TEST_RESULTS.md. npm.cmd test passed 221/221. Hosted verification remains pending.
 
 Routed future and upcoming schedule queries to personal calendar records. Added next-week handling, excluded cancelled and completed plans from future lookups, and recorded 12 actual replies in the schedule audit. npm.cmd test passed 233/233.
+
+Updated single-workout copy and routed beginner gym questions to approved guidance. Added profile request phrasing while retaining edit guidance and access checks. npm.cmd test passed 248/248. Hosted verification remains pending.

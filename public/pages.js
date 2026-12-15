@@ -197,7 +197,7 @@ export function recommendationPage(context) {
       await context.refresh(record.content?.cycle_restarted ? 'Started a new recommendation cycle.' : 'Workout options updated.');
     }, actions(submit(options.length ? 'Reroll recommendations' : 'Generate recommendations')))),
     options.length ? stack(
-      options.length < 3 && empty('Fewer than three different workouts fit your current profile and session length.'),
+      options.length === 1 && empty('A workout that fits your taste.'),
       grid(options.map(plan => recommendationCard(context, latest, plan))),
     ) : empty(saved.length ? 'Generate recommendations to match your current profile.' : 'No recommendations generated yet.'),
     h('small', { class: 'muted' }, 'Note: Workout suggestions are AI-generated. Consult a physician before exercising with an existing injury.'));

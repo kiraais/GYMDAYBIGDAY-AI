@@ -324,3 +324,5 @@ ARANGCO personal schedule routing. Reproduced the exact question returning sched
 Expanded ARANGCO schedule audit to 41 realistic questions. All 41 recorded actual personal-record replies and zero provider calls. npm.cmd test passed 221/221. Render was not tested. See SCHEDULE_CHATBOT_TEST_RESULTS.md.
 
 Future schedule intent. npm.cmd test passed 233/233, including all 12 new future-calendar cases with zero AI provider calls. Long-range records, next-week ranges, follow-ups, and empty calendars passed. Render was not tested.
+
+Recommendations copy and ARANGCO beginner/profile routing. npm.cmd test passed 248/248, including 15 new question cases. Covered gym frequency, beginner routines, warm-up, recovery, profile reads and edits, and denial of access to another user's profile. New question tests made zero AI provider calls. Browser and hosted checks remain pending.
