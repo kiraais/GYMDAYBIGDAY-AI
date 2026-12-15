@@ -362,11 +362,20 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
     });
     assert.equal(valid.status, 200);
     const draftPath = '/workouts/session/00000000-0000-4000-8000-000000000018';
-    const draft = { ...completed, incomplete: true, completed_at: null,
-      items: [{ exercise_id: completed.items[0].exercise_id }] };
+    const draft = { ...completed, incomplete: true, completed_at: null };
+    const exercise_id = completed.items[0].exercise_id;
+    for (const invalid of [
+      { ...draft, items: [] },
+      { ...draft, items: [{ exercise_id }] },
+      draft,
+      { ...draft, title: ' ', items: [{ exercise_id, duration_seconds: 45 }] },
+      { ...draft, started_at: null, items: [{ exercise_id, duration_seconds: 45 }] },
+      { ...draft, incomplete: false, items: [{ exercise_id, duration_seconds: 45 }] },
+    ]) assert.equal((await submit(draftPath, 'PUT', invalid)).status, 400);
+    draft.items = [{ exercise_id, duration_seconds: 45 }];
     assert.equal((await submit(draftPath, 'PUT', draft)).status, 200);
     const loadFitness = async () => (await fetch(base + '/fitness', { headers: { Authorization: 'Bearer fixture' } })).json();
-    assert.equal((await loadFitness()).drafts[0].draft_items[0].duration_seconds, null);
+    assert.equal((await loadFitness()).drafts[0].draft_items[0].duration_seconds, 45);
     assert.equal((await submit(draftPath, 'PUT', { ...completed, editing: true,
       items: [{ exercise_id: completed.items[0].exercise_id, duration_seconds: 45 }],
     })).status, 200);

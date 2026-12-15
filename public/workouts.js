@@ -18,9 +18,9 @@ function setRow(catalog, kind, record, remove, swap) {
     grid(...exerciseSelect(catalog, record.exercise_id),
       schedule
         ? field('Sets', 'target_sets', { type: 'number', min: 1, max: 20, value: record.target_sets ?? 1, required: true })
-        : field('Load (kg)', 'weight_kg', { type: 'number', min: 0, max: 750, step: '.01', value: record.weight_kg }),
+        : field('Load (kg, optional)', 'weight_kg', { type: 'number', min: 0, max: 750, step: '.01', value: record.weight_kg }),
       reps, duration, rest,
-      !schedule && field('Set notes', 'set_notes', { maxlength: 500, value: record.notes }),
+      !schedule && field('Set notes (optional)', 'set_notes', { maxlength: 500, value: record.notes }),
     ), actions(swap && button('Swap', swap), button(schedule ? 'Remove exercise' : 'Remove set', remove)));
   if (!schedule) {
     const update = () => {
@@ -78,8 +78,14 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
   form(async (fields, element, submitter) => {
     validation.textContent = '';
     const incomplete = !schedule && submitter?.value === 'incomplete';
-    if (incomplete && [...element.elements].some(control => control.validity?.badInput)) {
-      throw new Error('Correct invalid dates or numbers before saving.');
+    if (incomplete) {
+      const finish = element.elements.completed_at;
+      finish.disabled = true;
+      try {
+        if (!element.reportValidity()) throw new Error('Fill in the required workout fields before saving.');
+      } finally {
+        finish.disabled = false;
+      }
     }
     const items = [...rows.children].map(row => {
       const exercise_id = pick(row).value;
@@ -93,10 +99,8 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
         : { exercise_id, repetitions: number('repetitions'), duration_seconds: number('duration_seconds'),
           weight_kg: number('weight_kg'), notes: read('set_notes'), rest_seconds: number('rest_seconds') };
     });
-    const savedItems = incomplete ? items.filter(item => item.exercise_id || item.repetitions !== null ||
-      item.duration_seconds !== null || item.weight_kg !== null || item.rest_seconds !== null || item.notes.trim()) : items;
-    const payload = { editing, title: fields.get('title'), notes: fields.get('notes'), items: savedItems };
-    if (!incomplete && !items.length) throw new Error(schedule ? 'Add at least one exercise.' : 'Add at least one completed set.');
+    const payload = { editing, title: fields.get('title'), notes: fields.get('notes'), items };
+    if (!items.length) throw new Error(schedule ? 'Add at least one exercise.' : 'Add at least one completed set.');
     if (schedule) {
       payload.scheduled_date = fields.get('scheduled_date');
       if (payload.scheduled_date < earliest()) throw new Error(PAST_SCHEDULE_MESSAGE);
@@ -107,24 +111,24 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
       payload.incomplete = incomplete;
       const startValue = fields.get('started_at');
       if (!startValue) throw new Error('Enter the workout start time.');
-      payload.started_at = live && (incomplete || !fields.get('completed_at')) && startValue === started
+      payload.started_at = live && startValue === started
         ? record.started_at : new Date(startValue).toISOString();
-      payload.completed_at = incomplete ? null : fields.get('completed_at')
-        ? new Date(fields.get('completed_at')).toISOString() : new Date().toISOString();
+      payload.completed_at = incomplete ? null : new Date(fields.get('completed_at')).toISOString();
     }
     await context.request('/workouts/' + kind + '/' + id, 'PUT', payload);
     element.inert = true;
     delete context.memory.hasUnsavedWorkout;
     await context.refresh(schedule ? 'Plan saved.' : incomplete ? 'Incomplete workout saved.' : 'Workout completed.');
   }, field('Title', 'title', { value: record.title, maxlength: 100, required: true }),
-  schedule ? field('Workout date', 'scheduled_date', { value: record.scheduled_date ?? earliest(), min: earliest(),
+  schedule ? field('Workout date', 'scheduled_date', {
+    value: record.scheduled_date >= earliest() ? record.scheduled_date : earliest(), min: earliest(),
     type: 'date', required: true, onfocus: event => { event.target.min = earliest(); },
     oninput: event => { event.target.min = earliest(); } })
     : grid(field('Started', 'started_at', { value: started, type: 'datetime-local', required: true }),
-      field(live ? 'Completed (defaults to save time)' : 'Completed', 'completed_at',
-        { value: record.completed_at ? localValue(record.completed_at) : '', type: 'datetime-local', required: !live })),
-  !schedule && empty('Use your actual start and finish times for accurate training totals.'),
-  field('Workout notes', 'notes', { value: record.notes, multiline: true, maxlength: 1000 }), rows,
+      field('Finished (required to complete)', 'completed_at',
+        { value: record.completed_at ? localValue(record.completed_at) : '', type: 'datetime-local', required: true })),
+  !schedule && empty('Enter the title, start time, and exercise details for each set. Enter a finish time when completing the workout.'),
+  field(schedule ? 'Workout notes' : 'Workout notes (optional)', 'notes', { value: record.notes, multiline: true, maxlength: 1000 }), rows,
   actions(button(schedule ? 'Add exercise' : 'Add set', () => {
     if (rows.children.length < 80) add();
     else context.notify('A workout supports up to 80 rows.', true);
@@ -190,6 +194,11 @@ export function workoutPage(context, kind) {
     return true;
   };
   const showEditor = (record, editing) => {
+    if (schedule && !editing && record.scheduled_date &&
+        record.scheduled_date < scheduleToday(Intl.DateTimeFormat().resolvedOptions().timeZone)) {
+      context.notify(PAST_SCHEDULE_MESSAGE, true);
+      return;
+    }
     if (!closeEditor()) return;
     editor.replaceChildren(workoutEditor(context, kind, record, editing, closeEditor));
     editor.querySelector('input')?.focus();
@@ -288,11 +297,10 @@ export function workoutPage(context, kind) {
     showEditor(record, editing);
   }
   return stack(heading(schedule ? 'Workout schedule' : 'Workout log',
-    schedule ? 'Plan a session, move it to another date, or log it when completed.' : 'Continue incomplete workouts or review completed sets.'),
+    schedule ? 'Schedule workouts for today or later. Use the calendar to review earlier plans.' : 'Continue incomplete workouts or review completed sets.'),
   actions(button(schedule ? 'New plan' : 'Log workout',
     () => {
       const selected = context.memory.scheduleDate || today();
-      if (schedule && selected < today()) return context.notify(PAST_SCHEDULE_MESSAGE, true);
       showEditor(schedule ? { scheduled_date: selected } : {}, false);
     }, 'accent')),
   editor, recordList);

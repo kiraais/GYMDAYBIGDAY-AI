@@ -308,3 +308,7 @@ Workout Log completion choices. npm.cmd test passed 201/201. The HTTP fixture sa
 Progress and Recommendations copy update. npm.cmd test passed 201/201. Browser and hosted rendering were not checked.
 
 Admin Knowledge tab removal. npm.cmd test passed 201/201. Browser and hosted rendering were not checked.
+
+Workout Log required fields. npm.cmd test passed 201/201. HTTP fixtures rejected missing title, start time, sets, required metrics, and finish time on completion. Valid draft-to-complete passed. Browser and hosted UI checks remain pending.
+
+Schedule date handling. npm.cmd test passed 201/201, including existing API past-date rejection and today/future acceptance checks. Browser and hosted checks remain pending.

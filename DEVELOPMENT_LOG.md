@@ -207,3 +207,7 @@ Added Save as Incomplete alongside Complete Workout. Drafts reuse migration 11 s
 Removed the Exercise performance chart and removed the fixed workout count from the Recommendations subtitle. npm.cmd test passed 201/201. Browser and hosted rendering remain unverified.
 
 Removed the Admin Knowledge tab and its frontend controls. Chatbot retrieval, knowledge data, and protected backend routes were retained. npm.cmd test passed 201/201. Browser and hosted rendering remain unverified.
+
+Enforced workout title, start time, exercise and applicable set metric for both save actions, plus finish time for completion. Load and notes remain optional. npm.cmd test passed 201/201. Browser and hosted UI checks remain pending.
+
+Unified past-date checks at the schedule editor entry point and initialized rescheduling of an older plan to today. npm.cmd test passed 201/201. Browser and hosted checks remain pending.

@@ -73,8 +73,7 @@ export function workout(body, kind, id, editing) {
   const schedule = kind === 'schedule';
   const incomplete = !schedule && body.incomplete === true;
   requireInput(!incomplete || body.completed_at == null, 'An incomplete workout cannot have a completion time.');
-  requireInput(Array.isArray(body.items) && body.items.length >= (incomplete ? 0 : 1) && body.items.length <= 80,
-    incomplete ? 'Enter up to 80 sets.' : 'Enter 1 to 80 exercises or sets.');
+  requireInput(Array.isArray(body.items) && body.items.length >= 1 && body.items.length <= 80, 'Enter 1 to 80 exercises or sets.');
   const params = {
     kind, record_id: uuid(id), editing,
     title_text: text(body.title, 'workout title', 100),
@@ -88,7 +87,7 @@ export function workout(body, kind, id, editing) {
       const exercise_id = uuid(item.exercise_id);
       const reps = number(item[schedule ? 'target_reps' : 'repetitions'], 'repetitions', 1, 1000, true, true);
       const seconds = number(item[schedule ? 'target_seconds' : 'duration_seconds'], 'duration', 1, 86400, true, true);
-      requireInput(incomplete || reps !== null || seconds !== null, 'Enter repetitions or duration for every exercise row.');
+      requireInput(reps !== null || seconds !== null, 'Enter repetitions or duration for every exercise row.');
       const rest_seconds = number(item.rest_seconds, 'rest time', 0, 3600, true, true);
       if (schedule) return { exercise_id, rest_seconds, target_reps: reps, target_seconds: seconds,
         target_sets: number(item.target_sets, 'sets', 1, 20, true) };

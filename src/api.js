@@ -113,7 +113,7 @@ api.put('/workouts/:kind/:id', async (req, res) => {
       const exercise = catalog.get(item.exercise_id);
       requireInput(exercise, 'Choose a valid exercise for set ' + (index + 1) + '.');
       const timed = timedExercise(exercise);
-      requireInput(params.session_end === null || (timed ? item.duration_seconds !== null : item.repetitions !== null),
+      requireInput(timed ? item.duration_seconds !== null : item.repetitions !== null,
         'Set ' + (index + 1) + ' requires ' + (timed ? 'a duration' : 'repetitions') + '.');
     }
   }
