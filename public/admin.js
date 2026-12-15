@@ -8,7 +8,7 @@ const exerciseName = item => item.name + (item.archived ? ' (Archived)' : '');
 
 export function adminPage(context) {
   const sections = [['Activity', adminActivity], ['Exercise Catalog', adminCatalog], ['AI Models', adminModels],
-    ['Knowledge', adminKnowledge], ['Exercise Requests', context => adminCatalog(context, true)]];
+    ['Exercise Requests', context => adminCatalog(context, true)]];
   const content = h('section', { id: 'admin-content', role: 'tabpanel', tabindex: 0 });
   const controls = sections.map(([label], index) => h('button', {
     id: 'admin-tab-' + index, type: 'button', role: 'tab', 'aria-controls': content.id,
@@ -40,66 +40,6 @@ export function adminPage(context) {
   }
   select(0);
   return stack(heading('Admin'), h('div', { class: 'actions', role: 'tablist', 'aria-label': 'Admin sections' }, controls), content);
-}
-
-function adminKnowledge(context) {
-  const output = h('div', { class: 'stack', 'aria-live': 'polite' });
-  const status = h('p', { role: 'status' });
-  const toolbar = actions();
-  async function run(path, method = 'POST', data) {
-    try {
-      const response = await context.request('/admin/ai/knowledge/' + path, method, data);
-      status.textContent = path === 'index' ? count.format(response.indexed) + ' indexed. ' +
-        count.format(response.remaining) + ' remaining.' : path === 'review' ? 'Review saved.' :
-        typeof response.updated === 'boolean' ? (response.updated ? 'Entry updated and ready for review.' : 'No content changed.') :
-        count.format(response.staged) + ' chunks staged for review.';
-      await load();
-    } catch (error) {
-      status.textContent = error.message;
-    }
-  }
-  async function load() {
-    try {
-      const { rows, bundled, model, retrieval, gaps } = await context.request('/admin/ai/knowledge');
-      if (!output.isConnected) return;
-      toolbar.replaceChildren(button('Stage bundled knowledge', () => run('stage'), 'accent'),
-        button('Index approved chunks', () => run('index')));
-      output.replaceChildren(empty(bundled + ' bundled chunks available for local retrieval.'),
-        panel(h('h2', {}, 'Retrieval since server startup'),
-          empty(retrieval.lookups + ' lookups · ' + retrieval.grounded + ' grounded responses · ' +
-            retrieval.insufficient + ' without evidence · ' + retrieval.vectorFailures + ' vector failures')),
-        gaps?.length && panel(h('h2', {}, 'Recent knowledge gaps'), h('ul', {}, gaps.slice(0, 10).map(gap =>
-          h('li', {}, new Date(gap.at).toLocaleString() + ' · ' + gap.intent + ' · ' + gap.reason +
-            ' · ' + gap.evidenceCount + ' chunks')))),
-        rows.length ? stack(rows.map(row => panel(
-          h('h3', {}, row.source.title),
-          actions(pill(row.topic), pill(!row.approved ? 'Not approved' :
-            model && model === row.embedding_model ? 'Indexed' : 'Awaiting indexing')),
-          h('p', {}, row.body), empty(row.source.url + ' · Reviewed ' + row.reviewed),
-          button(row.approved ? 'Revoke approval' : 'Approve', () => run('review', 'PUT', {
-            id: row.id, approved: !row.approved,
-          })),
-        ))) : empty('No chunks staged for review.'));
-    } catch {
-      if (output.isConnected) output.replaceChildren(panel(
-        empty('Knowledge index is unavailable. Verify that migration 12 is applied.'), button('Retry', load)));
-    }
-  }
-  const input = h('textarea', { class: 'form-control', rows: 4, required: true, maxlength: 45000 });
-  const replace = h('input', { type: 'checkbox', class: 'form-check-input' });
-  const importer = h('details', {}, h('summary', {}, 'Import prepared entries'),
-    h('form', { onsubmit: async event => {
-      event.preventDefault();
-      let entries;
-      try { entries = JSON.parse(input.value); } catch {
-        status.textContent = 'Enter a valid JSON array.';
-        return;
-      }
-      await run('import', 'POST', { entries, replace: replace.checked });
-    } }, h('label', { class: 'form-label w-100' }, 'Prepared knowledge JSON', input),
-    h('label', { class: 'form-label d-block' }, replace, ' Update one existing chunk'), submit('Stage entries')));
-  queueMicrotask(load);
-  return stack(heading('Knowledge'), toolbar, importer, status, output);
 }
 
 function adminModels(context) {

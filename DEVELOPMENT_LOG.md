@@ -203,3 +203,7 @@ Removed redundant Overview actions and tied saved recommendations to the profile
 Clarified how to populate the goal progress and exercise performance charts. npm.cmd test passed 201/201. Browser and hosted rendering remain unverified.
 
 Added Save as Incomplete alongside Complete Workout. Drafts reuse migration 11 storage and stay out of completed session reads. npm.cmd test passed 201/201. Live browser and database verification remain pending.
+
+Removed the Exercise performance chart and removed the fixed workout count from the Recommendations subtitle. npm.cmd test passed 201/201. Browser and hosted rendering remain unverified.
+
+Removed the Admin Knowledge tab and its frontend controls. Chatbot retrieval, knowledge data, and protected backend routes were retained. npm.cmd test passed 201/201. Browser and hosted rendering remain unverified.

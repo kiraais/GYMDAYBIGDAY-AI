@@ -178,7 +178,7 @@ export function recommendationPage(context) {
     plan.exercises.every(exercise => available.has(exercise.exercise_id))
   ));
   const id = context.memory.pendingRecommendation ??= crypto.randomUUID();
-  return stack(heading('Workout recommendations', 'Explore three personalized workout options at a time.'),
+  return stack(heading('Workout recommendations', 'Explore workouts that match your fitness profile.'),
     panel(form(async () => {
       let record;
       try {
