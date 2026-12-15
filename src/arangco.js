@@ -121,11 +121,16 @@ export function chatPeriod(question, now, timeZone) {
 
 const planSubject = /\b(?:my (?:current )?workout (?:plan|routine)|my workout today|my (?:workout|routine)\b.*\b(?:today|tomorrow)|my plan for today|today['’]s (?:routine|workout)|exercises? am i scheduled|anything planned|my next scheduled workout|my scheduled workout|rest day today|exercise today|workout tomorrow|equipment is required for today['’]s workout)\b/i;
 const planDetails = /\b(?:equipment|first exercise|exercise comes next|how many exercises|alternatives?)\b/i;
-const planPeriod = /\b(?:today|tomorrow|yesterday|this week)\b/i;
-const scheduleDateFollowup = /^(?:and |what about |how about )?(?:today|tomorrow|yesterday|this week)[?.!\s]*$/i;
+const planPeriod = /\b(?:today|tomorrow|yesterday|this week|next week)\b/i;
+const upcomingPeriod = /\b(?:future|upcoming|coming up|later on|scheduled ahead)\b/i;
+const upcomingSubject = /\b(?:schedules?|scheduled|workouts?|sessions?|calendar|plans?|planned)\b/i;
+const scheduleDateFollowup = /^(?:and |what about |how about )?(?:today|tomorrow|yesterday|this week|next week|future(?: schedules?| workouts?| plans?)?|upcoming(?: workouts?| sessions?| plans?)?)[?.!\s]*$/i;
 
 function asksForSavedPlan(question) {
   if (planSubject.test(question)) return true;
+  if (upcomingPeriod.test(question) && upcomingSubject.test(question) &&
+      /\b(?:i|my|me|show|list|view|any|what|which|when)\b/i.test(question) &&
+      !/\b(?:completed|finished|logged)\b/i.test(question)) return true;
   return planPeriod.test(question) && !/\b(?:completed|finished|logged)\b/i.test(question) && (
     /\b(?:do i have|have i got|am i)\b.*\b(?:schedule|scheduled|workouts?|sessions?)\b/i.test(question) ||
     /\b(?:my (?:workout )?(?:schedule|calendar)|on my schedule|scheduled for (?:me|my account))\b/i.test(question) ||
@@ -137,21 +142,25 @@ function asksForSavedPlan(question) {
 
 async function savedPlan(question, previous, readers, now) {
   if (!readers?.schedules) return reply('Sign in as a member to view your scheduled workouts.');
-  const context = planPeriod.test(question) ? question : question + ' ' + (previous ?? '');
+  const context = planPeriod.test(question) || upcomingPeriod.test(question) ? question : question + ' ' + (previous ?? '');
   const today = localCalendar(now, readers.timeZone);
   const day = /\byesterday\b/i.test(context) ? -1 : /\btomorrow\b/i.test(context) ? 1 : 0;
   const label = day === -1 ? 'yesterday' : day === 1 ? 'tomorrow' : 'today';
   const date = offset => new Date(today.getTime() + offset * DAY).toISOString().slice(0, 10);
-  const upcoming = !/\b(?:today|tomorrow|yesterday|this week)\b/i.test(context) && /\bnext scheduled workout\b/i.test(context);
-  const week = /\bthis week\b/i.test(context);
-  const weekStart = -((today.getUTCDay() + 6) % 7);
-  const start = date(week ? weekStart : day);
-  const end = date(upcoming ? 14 : week ? weekStart + 6 : day);
+  const next = /\bnext scheduled workout\b/i.test(context);
+  const upcoming = !planPeriod.test(context) && (upcomingPeriod.test(context) || next);
+  const future = upcoming && /\bfuture\b/i.test(context);
+  const nextWeek = /\bnext week\b/i.test(context);
+  const week = nextWeek || /\bthis week\b/i.test(context);
+  const periodLabel = upcoming ? (future ? 'on future dates' : 'from today onward') : nextWeek ? 'next week' : week ? 'this week' : label;
+  const weekStart = -((today.getUTCDay() + 6) % 7) + (nextWeek ? 7 : 0);
+  const start = date(upcoming ? (future ? 1 : 0) : week ? weekStart : day);
+  const end = upcoming ? undefined : date(week ? weekStart + 6 : day);
   let plans = (await readers.schedules(start, end)).filter(plan => !plan.cancelled_at &&
-    plan.scheduled_date >= start && plan.scheduled_date <= end);
-  if (upcoming) plans = plans.filter(plan => !plan.workout_sessions?.length).slice(0, 1);
-  if (!plans.length) return reply(upcoming ? 'You have no upcoming workouts in the next two weeks.' :
-    'You have no workout scheduled ' + (week ? 'this week' : label) + '.', [], 'personal_records');
+    plan.scheduled_date >= start && (!end || plan.scheduled_date <= end) &&
+    (!(upcoming || nextWeek) || !plan.workout_sessions?.length));
+  if (upcoming && next) plans = plans.slice(0, 1);
+  if (!plans.length) return reply('You have no workout scheduled ' + periodLabel + '.', [], 'personal_records');
   if (plans.length > 1 && planDetails.test(question)) {
     return reply('Which scheduled workout do you mean? ' + plans.slice(0, 5).map(plan => plan.title).join(', ') + '.',
       [], 'personal_records');
@@ -189,11 +198,11 @@ async function savedPlan(question, previous, readers, now) {
   }
   const introduction = /^do i have\b|^have i got\b|^am i scheduled\b|^is there\b/i.test(question)
     ? 'Yes. You have ' + plans.length + (plans.length === 1 ? ' workout scheduled ' : ' workouts scheduled ') +
-      (week ? 'this week' : label) + '.\n\n' : '';
+      periodLabel + '.\n\n' : '';
   return reply(introduction + plans.slice(0, 5).map(entry => {
     const names = entry === plan ? items.map(item => exercises.get(item.exercise_id)?.name).filter(Boolean) : [];
     return entry.scheduled_date + ' · ' + entry.title + (names.length ? '\n' + names.join(', ') : '');
-  }).join('\n\n'), [], 'personal_records');
+  }).join('\n\n') + (plans.length > 5 ? '\n\nShowing the first 5 of ' + plans.length + ' workouts.' : ''), [], 'personal_records');
 }
 
 async function personal(question, readers, now) {

@@ -163,7 +163,7 @@ const scheduled = {
       { title: 'Tuesday routine', scheduled_date: '2026-12-15' },
       { title: 'Cancelled Tuesday routine', scheduled_date: '2026-12-15', cancelled_at: '2026-12-14T00:00:00Z' },
     ];
-    return records.filter(plan => plan.scheduled_date >= start && plan.scheduled_date <= end);
+    return records.filter(plan => plan.scheduled_date >= start && (!end || plan.scheduled_date <= end));
   },
 };
 const planQuestions = [
@@ -235,6 +235,43 @@ test('schedule refinement respects browser calendar dates and reports missing pl
     { ...scheduled, schedules: async () => assert.fail('How-to should not read private schedules') });
   assert.match(help.reply, /Open Schedule.*New plan/s);
 });
+const futurePlans = [
+  { title: 'Today strength', scheduled_date: '2026-12-14' },
+  { title: 'Tomorrow mobility', scheduled_date: '2026-12-15' },
+  { title: 'Cancelled cardio', scheduled_date: '2026-12-16', cancelled_at: '2026-12-14T00:00:00Z' },
+  { title: 'Completed plan', scheduled_date: '2026-12-17', workout_sessions: [{ id: 'fixture' }] },
+  { title: 'Next week strength', scheduled_date: '2026-12-22' },
+  { title: 'January circuit', scheduled_date: '2027-01-12' },
+];
+const futureQuestions = [
+  ['do i have future schedules?', /Yes\. You have 3 workouts scheduled on future dates\..*Tomorrow mobility.*January circuit/s],
+  ['Show my future workout plans', /Tomorrow mobility.*January circuit/s],
+  ['Which workouts are scheduled ahead?', /Today strength.*January circuit/s],
+  ['Do I have any upcoming workouts?', /4 workouts scheduled from today onward.*Today strength.*January circuit/s],
+  ['What upcoming workouts do I have?', /Today strength.*January circuit/s],
+  ['What workouts are coming up?', /Today strength.*January circuit/s],
+  ['Do I have workouts next week?', /1 workout scheduled next week.*Next week strength/s],
+  ['Show my schedule next week', /Next week strength/],
+  ['When is my next scheduled workout?', /Today strength/],
+  ['What about future workouts?', /Tomorrow mobility.*January circuit/s, 'Do I have a schedule today?'],
+  ['What about tomorrow?', /Tomorrow mobility/, 'Do I have future schedules?'],
+  ['Do I have future schedules?', /^You have no workout scheduled on future dates\.$/, undefined, []],
+];
+for (const [question, expected, previous, records = futurePlans] of futureQuestions) {
+  test('future schedule ' + question, async t => {
+    const unexpectedProvider = async () => assert.fail('Personal schedules must not reach AI providers');
+    const result = await ask(question, previous, { ...scheduled, schedules: async () => records },
+      { search: unexpectedProvider, generate: unexpectedProvider });
+    assert.equal(result.source, 'personal_records');
+    assert.match(result.reply, expected);
+    assert.doesNotMatch(result.reply, /Cancelled cardio|Completed plan/);
+    if (question.includes('next week')) assert.doesNotMatch(result.reply, /Tomorrow mobility|January circuit/);
+    if (question.includes('future') || question === 'What about tomorrow?') assert.doesNotMatch(result.reply, /Today strength/);
+    if (process.env.GDBD_SCHEDULE_TEST_REPORT === '1') {
+      t.diagnostic('SCHEDULE_REPLY ' + JSON.stringify({ question, previous, reply: result.reply }));
+    }
+  });
+}
 const refinementQuestions = [
   ['What is my fitness profile?', /Fixture Member/],
   ['Show my personal fitness information.', /Fixture Member/],

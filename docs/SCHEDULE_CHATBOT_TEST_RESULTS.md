@@ -45,3 +45,22 @@
 | 39 | What about yesterday? (after "Do I have a schedule today?") | 2026-12-13 · Sunday routine | PASS |
 | 40 | When is my next scheduled workout? | 2026-12-14 · Monday routine<br>Bodyweight Squat, Dumbbell Chest Press | PASS |
 | 41 | Do I have a training session this week? | Yes. You have 2 workouts scheduled this week.<br>2026-12-14 · Monday routine<br>Bodyweight Squat, Dumbbell Chest Press<br>2026-12-15 · Tuesday routine | PASS |
+
+## Future and upcoming schedules
+
+12/12 checks passed using fictional records. The test calendar includes a plan more than two weeks away, a cancelled plan, and a completed plan. All replies came from personal records with zero AI provider calls.
+
+| # | Question | Actual response | Result |
+| --- | --- | --- | --- |
+| 1 | do i have future schedules? | Yes. You have 3 workouts scheduled on future dates.\n\n2026-12-15 · Tomorrow mobility\n\n2026-12-22 · Next week strength\n\n2027-01-12 · January circuit | PASS |
+| 2 | Show my future workout plans | 2026-12-15 · Tomorrow mobility\n\n2026-12-22 · Next week strength\n\n2027-01-12 · January circuit | PASS |
+| 3 | Which workouts are scheduled ahead? | 2026-12-14 · Today strength\n\n2026-12-15 · Tomorrow mobility\n\n2026-12-22 · Next week strength\n\n2027-01-12 · January circuit | PASS |
+| 4 | Do I have any upcoming workouts? | Yes. You have 4 workouts scheduled from today onward.\n\n2026-12-14 · Today strength\n\n2026-12-15 · Tomorrow mobility\n\n2026-12-22 · Next week strength\n\n2027-01-12 · January circuit | PASS |
+| 5 | What upcoming workouts do I have? | 2026-12-14 · Today strength\n\n2026-12-15 · Tomorrow mobility\n\n2026-12-22 · Next week strength\n\n2027-01-12 · January circuit | PASS |
+| 6 | What workouts are coming up? | 2026-12-14 · Today strength\n\n2026-12-15 · Tomorrow mobility\n\n2026-12-22 · Next week strength\n\n2027-01-12 · January circuit | PASS |
+| 7 | Do I have workouts next week? | Yes. You have 1 workout scheduled next week.\n\n2026-12-22 · Next week strength | PASS |
+| 8 | Show my schedule next week | 2026-12-22 · Next week strength | PASS |
+| 9 | When is my next scheduled workout? | 2026-12-14 · Today strength | PASS |
+| 10 | What about future workouts? (after "Do I have a schedule today?") | 2026-12-15 · Tomorrow mobility\n\n2026-12-22 · Next week strength\n\n2027-01-12 · January circuit | PASS |
+| 11 | What about tomorrow? (after "Do I have future schedules?") | 2026-12-15 · Tomorrow mobility | PASS |
+| 12 | Do I have future schedules? (empty calendar) | You have no workout scheduled on future dates. | PASS |
