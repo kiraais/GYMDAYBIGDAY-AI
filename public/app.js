@@ -204,17 +204,38 @@ function authForm() {
   brand.classList.add('auth-brand');
   const resetMode = selected === 'recovery' || selected === 'reset';
   return h('div', { class: resetMode ? 'auth-layout password-recovery' : 'auth-layout' }, brand,
-    panel(h('h1', { class: 'auth-title' }, labels[selected]), form(authenticate, email, password, confirmPassword, actions(submit(labels[selected]))),
+    panel(h('h1', { class: 'auth-title', tabindex: -1 }, labels[selected]), form(authenticate, email, password, confirmPassword, actions(submit(labels[selected]))),
       confirmation,
       selected === 'reset' ? actions(button('Sign out', () => logout.click())) : actions(
         selected !== 'login' && button('Sign in', () => changeMode('login')),
         selected !== 'register' && button('Create account', () => changeMode('register')),
         selected !== 'recovery' && button('Forgot password', () => changeMode('recovery')),
-      )));
+      )), !resetMode && button('Back to home', showLanding, 'link auth-home'));
+}
+
+function showLanding() {
+  shell.classList.add('auth-shell', 'landing-shell');
+  notify('');
+  const brand = shell.querySelector('.rail .brand').cloneNode(true);
+  const pickMode = value => {
+    changeMode(value);
+    view.querySelector('h1').focus();
+  };
+  view.replaceChildren(h('div', { class: 'landing' },
+    h('header', { class: 'landing-header' }, brand, button('Sign in', () => pickMode('login'))),
+    h('section', { class: 'landing-hero' },
+      h('div', { class: 'landing-copy' },
+        h('h1', { tabindex: -1 }, 'Plan your next workout.'),
+        h('p', {}, 'Find workouts that fit your equipment and goals. Schedule your sessions, log your sets, and track your progress.'),
+        actions(button('Create account', () => pickMode('register'), 'accent'))),
+      h('div', { class: 'landing-art', 'aria-hidden': 'true' },
+        h('img', { src: '/silverback.svg', alt: '', width: 240, height: 240 })))));
+  view.querySelector('h1').focus();
 }
 
 function changeMode(value) {
   shell.classList.add('auth-shell');
+  shell.classList.remove('landing-shell');
   mode = value;
   notify('');
   view.replaceChildren(authForm());
@@ -418,18 +439,19 @@ async function onSession(event, next) {
   if (!session) {
     recovery = false;
     route = 'overview';
-    changeMode('login');
     if (passwordChanged) {
+      changeMode('login');
       passwordChanged = false;
       notify('Password changed. Sign in with your new password.');
     } else if (callbackError && !startingReset) {
+      changeMode('login');
       history.replaceState(null, '', '/');
       notify('This email link is invalid or expired. ' + verificationHelp, true);
-    }
+    } else showLanding();
     return;
   }
 
-  shell.classList.remove('auth-shell');
+  shell.classList.remove('auth-shell', 'landing-shell');
   const loadDashboard = async () => {
     try {
       view.replaceChildren(empty('Checking account access…'));

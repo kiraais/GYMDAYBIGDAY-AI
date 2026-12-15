@@ -66,6 +66,36 @@ p { overflow-wrap: anywhere; }
 .auth-brand .brand-mark { width: clamp(3.5rem, 14vw, 5rem); height: auto; aspect-ratio: 1; padding: .45rem; }
 .auth-title { font-size: 1.65rem; letter-spacing: -.02em; margin: 0; }
 .auth-layout form .btn-accent { width: 100%; }
+.auth-home { justify-self: center; --bs-btn-color: var(--muted); --bs-btn-hover-color: var(--ink); }
+.auth-shell.landing-shell > main { max-width: 78rem; margin-block: 0; }
+.landing-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.landing-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  align-items: stretch;
+  min-height: min(34rem, 72vh);
+  margin-top: clamp(2rem, 8vh, 6rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.landing-copy { align-self: center; padding: clamp(1.5rem, 5vw, 4.5rem); }
+.landing-copy h1 { max-width: 13ch; font-size: clamp(2.75rem, 6.8vw, 6rem); line-height: .98; }
+.landing-copy p { max-width: 36ch; margin-block: 1.5rem; color: var(--muted); font-size: clamp(1rem, 2vw, 1.25rem); }
+.landing-copy .btn { padding: .7rem 1.1rem; }
+.landing-art {
+  display: grid;
+  place-items: center;
+  min-height: 11rem;
+  border-inline-start: 1px solid var(--border);
+  background: radial-gradient(ellipse at center, var(--accent-surface), transparent 70%),
+    repeating-linear-gradient(135deg, var(--sidebar) 0 17px, var(--border) 17px 18px);
+}
+.landing-art img { width: clamp(6rem, 20vw, 15rem); height: auto; filter: drop-shadow(0 1rem 2rem var(--background)); }
+@media (max-width: 700px) {
+  .landing-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .landing-art { border-inline-start: 0; border-block-start: 1px solid var(--border); }
+}
 #assistant-toggle {
   position: fixed;
   z-index: 5;

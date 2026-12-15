@@ -316,3 +316,5 @@ Schedule date handling. npm.cmd test passed 201/201, including existing API past
 Profile units and defaults. npm.cmd test passed 201/201. A conversion check preserved every stored height from 30.00 to 300.00 cm at 0.01 cm increments. Browser and hosted profile saves were not checked.
 
 GymDayBigDay branding update. npm.cmd test passed 201/201, including the app shell page-title assertion. Browser and hosted rendering were not checked.
+
+Public landing page. npm.cmd test passed 201/201. Headless navigation check was blocked by Edge GPU process startup. Live auth and callback flows were not retested.

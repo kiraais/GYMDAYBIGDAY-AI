@@ -215,3 +215,5 @@ Unified past-date checks at the schedule editor entry point and initialized resc
 Added feet and inches height entry and 4 ft and 50 kg minimums for profile saves. Removed the static Session length line while retaining editable hours and minutes and the existing duration validation. npm.cmd test passed 201/201. Browser and hosted checks remain pending.
 
 Renamed the public app brand to GymDayBigDay in the page title, shared logo label, verification message, and chatbot replies. npm.cmd test passed 201/201. Hosted rendering remains unverified.
+
+Added the signed-out GymDayBigDay landing page with Sign in and Create account actions and a return link from both forms. Existing verification and recovery routes retain their dedicated screens. npm.cmd test passed 201/201. Edge browser verification was blocked by GPU startup.
