@@ -312,3 +312,5 @@ Admin Knowledge tab removal. npm.cmd test passed 201/201. Browser and hosted ren
 Workout Log required fields. npm.cmd test passed 201/201. HTTP fixtures rejected missing title, start time, sets, required metrics, and finish time on completion. Valid draft-to-complete passed. Browser and hosted UI checks remain pending.
 
 Schedule date handling. npm.cmd test passed 201/201, including existing API past-date rejection and today/future acceptance checks. Browser and hosted checks remain pending.
+
+Profile units and defaults. npm.cmd test passed 201/201. A conversion check preserved every stored height from 30.00 to 300.00 cm at 0.01 cm increments. Browser and hosted profile saves were not checked.

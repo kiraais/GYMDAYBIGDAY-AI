@@ -211,3 +211,5 @@ Removed the Admin Knowledge tab and its frontend controls. Chatbot retrieval, kn
 Enforced workout title, start time, exercise and applicable set metric for both save actions, plus finish time for completion. Load and notes remain optional. npm.cmd test passed 201/201. Browser and hosted UI checks remain pending.
 
 Unified past-date checks at the schedule editor entry point and initialized rescheduling of an older plan to today. npm.cmd test passed 201/201. Browser and hosted checks remain pending.
+
+Added feet and inches height entry and 4 ft and 50 kg minimums for profile saves. Removed the static Session length line while retaining editable hours and minutes and the existing duration validation. npm.cmd test passed 201/201. Browser and hosted checks remain pending.

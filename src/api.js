@@ -11,7 +11,7 @@ import { arangcoAnswer, chatMessages } from './arangco.js';
 import { vectorSearch } from './rag.js';
 import { admin, hasAdminMembership } from './admin.js';
 import { DEFAULT_TIME_ZONE, PAST_SCHEDULE_MESSAGE, scheduleToday } from '../public/schedule-date.js';
-import { recommendationPredatesProfile } from '../public/profile-fields.js';
+import { MIN_PROFILE_HEIGHT_CM, MIN_PROFILE_WEIGHT_KG, recommendationPredatesProfile } from '../public/profile-fields.js';
 
 function clientTimeZone(value) {
   if (typeof value === 'string' && value.length <= 100) {
@@ -78,6 +78,8 @@ api.put('/profile', async (req, res) => {
   requireInput(typeof req.body?.gender === 'string' && req.body.gender.length > 0,
     'Choose a gender or Prefer not to disclose.');
   const value = profile(req.body ?? {});
+  requireInput(value.height_cm >= MIN_PROFILE_HEIGHT_CM, 'Enter a height of at least 4 feet.');
+  requireInput(value.weight_kg >= MIN_PROFILE_WEIGHT_KG, 'Enter a weight of at least 50 kg.');
   res.json(await result(req.db.from('profiles').upsert({ ...value, user_id: req.userId }).select().single()));
 });
 api.get('/fitness', async (req, res) => {

@@ -5,7 +5,7 @@ import { progressPage } from './progress.js';
 import { adminPage } from './admin.js';
 import { injuryTags } from './exercise-preferences.js';
 import { authLimitMessage } from './auth-errors.js';
-import { missingProfileFields } from './profile-fields.js';
+import { heightInCentimeters, heightParts, MIN_PROFILE_WEIGHT_KG, missingProfileFields } from './profile-fields.js';
 
 const view = document.querySelector('#view');
 const navigation = document.querySelector('#navigation');
@@ -237,9 +237,8 @@ function preferredDuration(savedMinutes = 0) {
       : value < 5 ? 'Enter at least 5 minutes.' : '';
     feedback.hidden = !feedback.textContent;
   };
-  const node = h('fieldset', { 'aria-describedby': 'session-duration-help session-duration-total session-duration-error', oninput: update },
-    h('legend', { class: 'fs-6' }, 'Preferred session duration'), grid(hours, minutes), output,
-    h('p', { id: 'session-duration-help', class: 'muted mb-0' }, 'Session length: 5–120 minutes total.'), feedback);
+  const node = h('fieldset', { 'aria-describedby': 'session-duration-total session-duration-error', oninput: update },
+    h('legend', { class: 'fs-6' }, 'Preferred session duration'), grid(hours, minutes), output, feedback);
   update();
   return { node, total };
 }
@@ -261,6 +260,7 @@ function injuryPicker(preferences) {
 function profilePage() {
   const current = account ?? {};
   const preferences = current.workout_preferences ?? {};
+  const height = heightParts(current.height_cm);
   const duration = preferredDuration(preferences.minutes);
   return h('div', { class: 'stack' },
     heading(completeProfile() ? 'Fitness profile' : 'Set up your fitness profile',
@@ -272,7 +272,8 @@ function profilePage() {
       }
       account = await request('/profile', 'PUT', {
         display_name: fields.get('display_name'), age_years: numeric(fields, 'age_years'),
-        height_cm: numeric(fields, 'height_cm'), weight_kg: numeric(fields, 'weight_kg'),
+        height_cm: heightInCentimeters(numeric(fields, 'height_feet'), numeric(fields, 'height_inches')),
+        weight_kg: numeric(fields, 'weight_kg'),
         ...(fields.get('gender') || Object.hasOwn(current, 'gender') ? { gender: fields.get('gender') } : {}),
         experience_level: fields.get('experience_level'),
         ...(Object.hasOwn(current, 'training_constraints') || fields.get('training_constraints')?.trim()
@@ -289,8 +290,9 @@ function profilePage() {
       field('Age (18+) *', 'age_years', { type: 'number', value: current.age_years, min: 18, max: 120, required: true }),
       field('Gender *', 'gender', { required: true, values: [['', 'Select gender'], ['male', 'Male'], ['female', 'Female'],
         ['prefer-not-to-disclose', 'Prefer not to disclose']], value: current.gender ?? '' }),
-      field('Height (cm) *', 'height_cm', { type: 'number', value: current.height_cm, min: 30, max: 300, step: '.01', required: true }),
-      field('Weight (kg) *', 'weight_kg', { type: 'number', value: current.weight_kg, min: 2, max: 750, step: '.01', required: true }),
+      field('Height (feet) *', 'height_feet', { type: 'number', value: height.feet, min: 4, max: 9, step: 1, required: true }),
+      field('Height (inches) *', 'height_inches', { type: 'number', value: height.inches, min: 0, max: 11.999, step: '.001', required: true }),
+      field('Weight (kg) *', 'weight_kg', { type: 'number', value: current.weight_kg ?? MIN_PROFILE_WEIGHT_KG, min: MIN_PROFILE_WEIGHT_KG, max: 750, step: '.01', required: true }),
       field('Exercise experience *', 'experience_level', { required: true, values: [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']], value: current.experience_level }),
       field('Fitness objective *', 'objective', { required: true, values: ['', 'General Fitness', 'Weight Management', 'Muscle Building', 'Strength Improvement', 'Endurance Improvement'], value: preferences.objective ?? '' }),
       field('Workouts per week', 'frequency', { type: 'number', value: preferences.frequency, min: 1, max: 7, required: true }),
