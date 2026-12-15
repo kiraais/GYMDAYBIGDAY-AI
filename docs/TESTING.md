@@ -302,3 +302,5 @@ Advanced catalog and request review. Isolated Edge reproduced literal [object HT
 - BLOCKED — Hosted authenticated workflows were outside local verification.
 
 Progress empty-state guidance. npm.cmd test passed 201/201. Browser and hosted rendering were not checked.
+
+Workout Log completion choices. npm.cmd test passed 201/201. The HTTP fixture saved a draft with a blank set metric, reloaded it, completed it, and verified its removal from drafts. Live browser and Supabase persistence were not checked.

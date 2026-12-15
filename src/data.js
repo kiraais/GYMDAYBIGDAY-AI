@@ -41,7 +41,7 @@ export const getExerciseRequests = (db, userId) => list(() => {
 });
 export function getSessions(db, start, end) {
   return list(() => {
-    let query = db.from('workout_sessions').select('*, workout_entries(*)')
+    let query = db.from('workout_sessions').select('*, workout_entries(*)').not('completed_at', 'is', null)
       .order('completed_at', { ascending: false }).order('id');
     if (start) query = query.gte('completed_at', start);
     if (end) query = query.lt('completed_at', end);

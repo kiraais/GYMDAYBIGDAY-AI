@@ -201,3 +201,5 @@ Fixed admin list node insertion. Added five ACE Advanced movements in migration 
 Removed redundant Overview actions and tied saved recommendations to the profile revision that generated them. Updated deterministic explanations to reflect actual profile and workout inputs, gave compatible cardio a modest endurance ranking boost, and added stale-plan guidance in Arangco. No SQL migration required. npm.cmd test passed 201/201 and local Edge fixtures passed at desktop and mobile widths. Hosted authenticated checks remain unverified.
 
 Clarified how to populate the goal progress and exercise performance charts. npm.cmd test passed 201/201. Browser and hosted rendering remain unverified.
+
+Added Save as Incomplete alongside Complete Workout. Drafts reuse migration 11 storage and stay out of completed session reads. npm.cmd test passed 201/201. Live browser and database verification remain pending.

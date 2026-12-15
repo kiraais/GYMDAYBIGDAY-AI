@@ -105,7 +105,7 @@ api.put('/workouts/:kind/:id', async (req, res) => {
       throw new InputError('Only planned workouts may be changed.', 409);
     }
   }
-  if (kind === 'session') {
+  if (kind === 'session' && params.items.length) {
     const exerciseIds = [...new Set(params.items.map(item => item.exercise_id))];
     const exercises = await result(req.db.from('exercises').select('*').in('id', exerciseIds));
     const catalog = new Map(exercises.map(exercise => [exercise.id, exercise]));
@@ -113,7 +113,7 @@ api.put('/workouts/:kind/:id', async (req, res) => {
       const exercise = catalog.get(item.exercise_id);
       requireInput(exercise, 'Choose a valid exercise for set ' + (index + 1) + '.');
       const timed = timedExercise(exercise);
-      requireInput(timed ? item.duration_seconds !== null : item.repetitions !== null,
+      requireInput(params.session_end === null || (timed ? item.duration_seconds !== null : item.repetitions !== null),
         'Set ' + (index + 1) + ' requires ' + (timed ? 'a duration' : 'repetitions') + '.');
     }
   }

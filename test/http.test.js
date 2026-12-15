@@ -273,6 +273,7 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
     exercise_muscle_groups: [{ is_primary: true, muscle_groups: { slug: group, name: group } }],
   }));
   const batches = [];
+  let savedDraft;
   let personalReads = 0;
   globalThis.fetch = async (input, options) => {
     const url = new URL(typeof input === 'string' ? input : input.url ?? input);
@@ -297,6 +298,9 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
     if (['/rest/v1/fitness_goals', '/rest/v1/progress_records'].includes(url.pathname)) return Response.json([]);
     if (url.pathname === '/rest/v1/workout_sessions') {
       assert.equal(new Headers(options.headers).get('authorization'), 'Bearer fixture');
+      if (url.searchParams.get('completed_at') === 'is.null' && savedDraft) {
+        return Response.json([savedDraft]);
+      }
       if (url.searchParams.getAll('completed_at').some(filter => filter.startsWith('lt.'))) {
         personalReads += 1;
         assert.ok(url.searchParams.getAll('completed_at').some(filter => filter.startsWith('gte.')));
@@ -310,9 +314,16 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
       if (workout.kind === 'schedule') {
         assert.equal(new Headers(options.headers).get('x-gdbd-time-zone'), 'UTC');
         assert.ok(workout.plan_date >= new Date().toISOString().slice(0, 10));
+      } else if (workout.session_end === null) {
+        savedDraft = { id: workout.record_id, title: workout.title_text, started_at: workout.session_start,
+          completed_at: null, draft_items: workout.items };
       } else {
         assert.equal(workout.items[0].duration_seconds, 45);
         assert.ok(workout.session_end);
+        if (workout.editing) {
+          assert.equal(workout.record_id, savedDraft.id);
+          savedDraft = undefined;
+        }
       }
       return Response.json(workout.record_id);
     }
@@ -350,6 +361,16 @@ test('local model ranks recommendations, rerolls, and reads only the signed-in u
       ...completed, items: [{ exercise_id: completed.items[0].exercise_id, duration_seconds: 45 }],
     });
     assert.equal(valid.status, 200);
+    const draftPath = '/workouts/session/00000000-0000-4000-8000-000000000018';
+    const draft = { ...completed, incomplete: true, completed_at: null,
+      items: [{ exercise_id: completed.items[0].exercise_id }] };
+    assert.equal((await submit(draftPath, 'PUT', draft)).status, 200);
+    const loadFitness = async () => (await fetch(base + '/fitness', { headers: { Authorization: 'Bearer fixture' } })).json();
+    assert.equal((await loadFitness()).drafts[0].draft_items[0].duration_seconds, null);
+    assert.equal((await submit(draftPath, 'PUT', { ...completed, editing: true,
+      items: [{ exercise_id: completed.items[0].exercise_id, duration_seconds: 45 }],
+    })).status, 200);
+    assert.deepEqual((await loadFitness()).drafts, []);
     const requestedExercises = new Set();
     let previousBatch = null;
     for (let number = 2; number <= 3; number += 1) {

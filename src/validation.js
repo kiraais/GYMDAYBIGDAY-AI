@@ -71,22 +71,24 @@ export function profile(body) {
 }
 export function workout(body, kind, id, editing) {
   const schedule = kind === 'schedule';
-  requireInput(schedule || body.incomplete !== true, 'Complete the workout before saving.');
-  requireInput(Array.isArray(body.items) && body.items.length >= 1 && body.items.length <= 80, 'Enter 1 to 80 exercises or sets.');
+  const incomplete = !schedule && body.incomplete === true;
+  requireInput(!incomplete || body.completed_at == null, 'An incomplete workout cannot have a completion time.');
+  requireInput(Array.isArray(body.items) && body.items.length >= (incomplete ? 0 : 1) && body.items.length <= 80,
+    incomplete ? 'Enter up to 80 sets.' : 'Enter 1 to 80 exercises or sets.');
   const params = {
     kind, record_id: uuid(id), editing,
     title_text: text(body.title, 'workout title', 100),
     plan_date: schedule ? date(body.scheduled_date) : null,
     linked_schedule: !schedule && body.schedule_id ? uuid(body.schedule_id) : null,
     session_start: schedule ? null : timestamp(body.started_at),
-    session_end: schedule ? null : timestamp(body.completed_at),
+    session_end: schedule || incomplete ? null : timestamp(body.completed_at),
     note_text: text(body.notes, 'notes', 1000, true),
     items: body.items.map(item => {
       requireInput(item && typeof item === 'object', 'Invalid exercise row.');
       const exercise_id = uuid(item.exercise_id);
       const reps = number(item[schedule ? 'target_reps' : 'repetitions'], 'repetitions', 1, 1000, true, true);
       const seconds = number(item[schedule ? 'target_seconds' : 'duration_seconds'], 'duration', 1, 86400, true, true);
-      requireInput(reps !== null || seconds !== null, 'Enter repetitions or duration for every exercise row.');
+      requireInput(incomplete || reps !== null || seconds !== null, 'Enter repetitions or duration for every exercise row.');
       const rest_seconds = number(item.rest_seconds, 'rest time', 0, 3600, true, true);
       if (schedule) return { exercise_id, rest_seconds, target_reps: reps, target_seconds: seconds,
         target_sets: number(item.target_sets, 'sets', 1, 20, true) };
@@ -96,7 +98,7 @@ export function workout(body, kind, id, editing) {
         notes: text(item.notes, 'set notes', 500, true) };
     }),
   };
-  requireInput(schedule || params.session_start <= params.session_end, 'Completion must be at or after the start time.');
+  requireInput(schedule || incomplete || params.session_start <= params.session_end, 'Completion must be at or after the start time.');
   if (schedule) {
     const sets = params.items.reduce((total, item) => total + item.target_sets, 0);
     requireInput(sets <= 80, 'A schedule can contain up to 80 total sets.');

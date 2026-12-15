@@ -74,9 +74,13 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
   else add();
 
   const editor = panel(h('h2', {}, editing ? (schedule ? 'Edit or reschedule plan' : 'Edit session')
-    : (schedule ? 'Plan a workout' : live ? 'Workout in progress' : 'Log a completed workout')),
-  form(async (fields, element) => {
+    : (schedule ? 'Plan a workout' : live ? 'Workout in progress' : 'Log a workout')),
+  form(async (fields, element, submitter) => {
     validation.textContent = '';
+    const incomplete = !schedule && submitter?.value === 'incomplete';
+    if (incomplete && [...element.elements].some(control => control.validity?.badInput)) {
+      throw new Error('Correct invalid dates or numbers before saving.');
+    }
     const items = [...rows.children].map(row => {
       const exercise_id = pick(row).value;
       const read = name => {
@@ -89,8 +93,10 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
         : { exercise_id, repetitions: number('repetitions'), duration_seconds: number('duration_seconds'),
           weight_kg: number('weight_kg'), notes: read('set_notes'), rest_seconds: number('rest_seconds') };
     });
-    const payload = { editing, title: fields.get('title'), notes: fields.get('notes'), items };
-    if (!items.length) throw new Error(schedule ? 'Add at least one exercise.' : 'Add at least one completed set.');
+    const savedItems = incomplete ? items.filter(item => item.exercise_id || item.repetitions !== null ||
+      item.duration_seconds !== null || item.weight_kg !== null || item.rest_seconds !== null || item.notes.trim()) : items;
+    const payload = { editing, title: fields.get('title'), notes: fields.get('notes'), items: savedItems };
+    if (!incomplete && !items.length) throw new Error(schedule ? 'Add at least one exercise.' : 'Add at least one completed set.');
     if (schedule) {
       payload.scheduled_date = fields.get('scheduled_date');
       if (payload.scheduled_date < earliest()) throw new Error(PAST_SCHEDULE_MESSAGE);
@@ -98,15 +104,18 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
     }
     else {
       payload.schedule_id = record.schedule_id;
-      payload.started_at = live && !fields.get('completed_at') && fields.get('started_at') === started
-        ? record.started_at : new Date(fields.get('started_at')).toISOString();
-      payload.completed_at = fields.get('completed_at')
+      payload.incomplete = incomplete;
+      const startValue = fields.get('started_at');
+      if (!startValue) throw new Error('Enter the workout start time.');
+      payload.started_at = live && (incomplete || !fields.get('completed_at')) && startValue === started
+        ? record.started_at : new Date(startValue).toISOString();
+      payload.completed_at = incomplete ? null : fields.get('completed_at')
         ? new Date(fields.get('completed_at')).toISOString() : new Date().toISOString();
     }
     await context.request('/workouts/' + kind + '/' + id, 'PUT', payload);
     element.inert = true;
     delete context.memory.hasUnsavedWorkout;
-    await context.refresh(schedule ? 'Plan saved.' : 'Workout completed.');
+    await context.refresh(schedule ? 'Plan saved.' : incomplete ? 'Incomplete workout saved.' : 'Workout completed.');
   }, field('Title', 'title', { value: record.title, maxlength: 100, required: true }),
   schedule ? field('Workout date', 'scheduled_date', { value: record.scheduled_date ?? earliest(), min: earliest(),
     type: 'date', required: true, onfocus: event => { event.target.min = earliest(); },
@@ -119,7 +128,9 @@ function workoutEditor(context, kind, record = {}, editing = false, close) {
   actions(button(schedule ? 'Add exercise' : 'Add set', () => {
     if (rows.children.length < 80) add();
     else context.notify('A workout supports up to 80 rows.', true);
-  }), submit(schedule ? 'Save plan' : 'Complete Workout'), button('Close', close))));
+  }), submit(schedule ? 'Save plan' : 'Complete Workout'),
+    !schedule && h('button', { type: 'submit', value: 'incomplete', formnovalidate: true, class: 'btn btn-outline-light' }, 'Save as Incomplete'),
+    button('Close', close))));
   const workoutForm = editor.querySelector('form');
   if (schedule) {
     const dateControl = workoutForm.elements.scheduled_date;
