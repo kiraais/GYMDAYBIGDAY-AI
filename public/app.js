@@ -525,7 +525,7 @@ async function finishConfirmation() {
   brand.classList.add('auth-brand');
   view.replaceChildren(h('div', { class: 'auth-layout' }, brand,
     panel(h('h1', { class: 'auth-title' }, 'Account Successfully Created!'),
-      h('p', {}, 'Your email has been verified. You can now log in to GymDayBigDay AI and complete your fitness profile.'),
+      h('p', {}, 'Your email has been verified. You can now log in to GymDayBigDay and complete your fitness profile.'),
       button('Go to Login', () => {
         awaitingConfirmation = false;
         changeMode('login');

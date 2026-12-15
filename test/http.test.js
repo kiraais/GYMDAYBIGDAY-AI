@@ -173,7 +173,7 @@ test('HTTP shell, assets, security headers, and configuration failure', async ()
     const response = await fetch(base);
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-security-policy'), /script-src 'self'/);
-    assert.match(await response.text(), /GYMDAYBIGDAY AI/);
+    assert.match(await response.text(), /<title>GymDayBigDay<\/title>/);
     assert.deepEqual(await (await fetch(base + '/health')).json(), { status: 'ok' });
     for (const asset of ['/vendor/bootstrap.css', '/vendor/supabase.js', '/vendor/chart.js', '/app.js']) {
       const file = await fetch(base + asset);

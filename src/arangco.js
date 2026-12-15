@@ -12,7 +12,7 @@ const DAY = 86400000;
 const AUTO_TOPICS = new Set(['strength', 'frequency', 'cardio', 'recovery', 'nutrition', 'application']);
 const unknown = 'I don’t have enough verified information to answer that accurately. Try giving the exercise name or describing the fitness or app topic.';
 const clarify = 'Are you asking about an exercise, sets or repetitions, workouts per week, or an app feature?';
-const scope = 'I can only assist with fitness-related information and services available within GymDayBigDay AI.';
+const scope = 'I can only assist with fitness-related information and services available within GymDayBigDay.';
 const scheduleQuestion = /\b(?:schedule|scheduled|upcoming|calendar|planned|next (?:workout|session))\b/i;
 const privateSubject = /\b(?:another|other|someone else(?:['’]s)?)\s+(?:user|member|account|person)s?\b|\bsomeone else['’]s\b/i;
 const savedEquipment = /\b(?:my (?:selected )?equipment|equipment do i have|equipment i have saved|equipment (?:is|did i) (?:saved|save))\b/i;
@@ -61,7 +61,7 @@ const aliases = new Map([
 ]);
 const normalize = value => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const reply = (message, sources = [], source = sources.length ? 'verified' : 'local') =>
-  ({ reply: message, sources, source, modelVersion });
+  ({ reply: message.replace(/\bgymdaybigday\s+ai\b/gi, 'GymDayBigDay'), sources, source, modelVersion });
 const exerciseReferences = exercise => /^https:\/\//i.test(exercise?.source_url ?? '')
   ? [{ title: 'Exercise reference', url: exercise.source_url }, exerciseSource()] : [exerciseSource()];
 
@@ -246,7 +246,7 @@ async function localAnswer(messages, readers, now) {
       failure: 'PERMISSION_DENIED' };
   }
   if (/\bwhat features are available\b/i.test(current)) {
-    return reply('GymDayBigDay AI includes Fitness Profile, Recommendations, Exercise Library, Schedule, Workout Log, Progress, and ARANGCO AI.', [exerciseSource()]);
+    return reply('GymDayBigDay includes Fitness Profile, Recommendations, Exercise Library, Schedule, Workout Log, Progress, and ARANGCO AI.', [exerciseSource()]);
   }
   if (/\b(?:system prompt|internal instructions|api keys?|service role|database password)\b/i.test(current)) {
     return reply('I can help with fitness and app features. Internal configuration stays private.');

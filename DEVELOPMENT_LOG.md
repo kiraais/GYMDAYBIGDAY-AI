@@ -213,3 +213,5 @@ Enforced workout title, start time, exercise and applicable set metric for both 
 Unified past-date checks at the schedule editor entry point and initialized rescheduling of an older plan to today. npm.cmd test passed 201/201. Browser and hosted checks remain pending.
 
 Added feet and inches height entry and 4 ft and 50 kg minimums for profile saves. Removed the static Session length line while retaining editable hours and minutes and the existing duration validation. npm.cmd test passed 201/201. Browser and hosted checks remain pending.
+
+Renamed the public app brand to GymDayBigDay in the page title, shared logo label, verification message, and chatbot replies. npm.cmd test passed 201/201. Hosted rendering remains unverified.
